@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs & caches
+dist/
+.next/
+out/
+.turbo/
+.wrangler/
+coverage/
+.eslintcache
+*.tsbuildinfo
+
+# Environment variables & credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Aakaar runtime data, artifacts, sandboxes & local DBs
+.aakaar-data/
+.aakaar-artifacts/
+.aakaar-sandboxes/
+*.sqlite*
+*.db
+
+# Logs & temporary files
+*.log
+logs/
+tmp/
+test-results/
+playwright-report/
+
+# OS & editor
+.DS_Store
+Thumbs.db

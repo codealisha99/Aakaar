@@ -1,0 +1,24 @@
+{
+  "name": "@aakaar/sample-generation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/run-sample-bakery.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@aakaar/agents": "workspace:*",
+    "@aakaar/ai": "workspace:*",
+    "@aakaar/database": "workspace:*",
+    "@aakaar/sandbox": "workspace:*",
+    "@aakaar/shared": "workspace:*",
+    "@aakaar/tools": "workspace:*",
+    "@aakaar/workflow": "workspace:*",
+    "ai": "^4.1.45"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

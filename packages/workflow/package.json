@@ -1,0 +1,33 @@
+{
+  "name": "@aakaar/workflow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@aakaar/agents": "workspace:*",
+    "@aakaar/ai": "workspace:*",
+    "@aakaar/database": "workspace:*",
+    "@aakaar/sandbox": "workspace:*",
+    "@aakaar/shared": "workspace:*",
+    "@aakaar/tools": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241218.0",
+    "@types/node": "^22.10.2",
+    "ai": "^4.1.45",
+    "typescript": "^5.7.2"
+  }
+}

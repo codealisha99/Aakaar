@@ -1,0 +1,31 @@
+{
+  "name": "aakaar",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Aakaar — AI-native website generation platform foundation",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:unit": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "dev:api": "pnpm --filter @aakaar/api dev",
+    "dev:studio": "pnpm --filter @aakaar/studio dev",
+    "example:bakery": "tsx examples/sample-generation/src/run-sample-bakery.ts",
+    "sandbox:cleanup": "tsx packages/sandbox/src/cleanup.ts",
+    "db:migrate": "pnpm --filter @aakaar/database migrate",
+    "clean": "turbo run clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
