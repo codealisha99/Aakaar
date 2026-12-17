@@ -56,7 +56,7 @@ export class QAAgent extends BaseAgent<typeof QAInputSchema, typeof QAReportSche
       `Requirements Summary:\n${input.requirementsSummary}`,
       input.browserEvidence
         ? `\nDeterministic Playwright Browser Evidence:\n${JSON.stringify(input.browserEvidence, null, 2)}`
-        : '',
+        : '\nBrowser verification is not available in this environment (static validation only). Do NOT fail or report issues because a browser check could not run; base the verdict on the build validation and design compliance evidence, and set executionMode to "static_validation".',
       input.buildValidationSummary
         ? `\nBuild Validation Summary:\n${JSON.stringify(input.buildValidationSummary, null, 2)}`
         : '',
