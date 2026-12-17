@@ -275,9 +275,8 @@ export class GenerationWorkflowRunner {
       this.buildAgentDeps('designer', generationId, projectId, 1)
     );
 
-    // Identity is the workflow's, not the model's: LLM-chosen ids collide across generations.
-    const designSpec = { ...result.output, id: `ds_${generationId}`, generationId };
-    await this.deps.repository.saveDesignSpecification(generationId, designSpec);
+    // The repository mints the id (model-chosen ids collide across generations).
+    const designSpec = await this.deps.repository.saveDesignSpecification(generationId, result.output);
     await this.deps.repository.updateTaskStatus(task.id, 'completed');
     await this.deps.repository.saveTaskResult({
       taskId: task.id,

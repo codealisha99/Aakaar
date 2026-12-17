@@ -348,7 +348,7 @@ export class InMemoryAakaarRepository implements AakaarRepository {
   async saveDesignSpecification(generationId: string, spec: DesignSpecification): Promise<DesignSpecification> {
     const saved: DesignSpecification = {
       ...spec,
-      id: spec.id ?? `dspec_${randomUUID().slice(0, 8)}`,
+      id: `dspec_${randomUUID().slice(0, 8)}`, // never trust model-supplied ids: they collide across runs
       generationId,
     };
     this.designSpecs.set(generationId, saved);
@@ -362,7 +362,7 @@ export class InMemoryAakaarRepository implements AakaarRepository {
   async saveQAReport(generationId: string, report: QAReport): Promise<QAReport> {
     const saved: QAReport = {
       ...report,
-      id: report.id ?? `qa_${randomUUID().slice(0, 8)}`,
+      id: `qa_${randomUUID().slice(0, 8)}`, // never trust model-supplied ids: they collide across runs
       generationId,
       createdAt: report.createdAt ?? new Date().toISOString(),
     };
@@ -942,7 +942,7 @@ export class PostgresAakaarRepository implements AakaarRepository {
   }
 
   async saveDesignSpecification(generationId: string, spec: DesignSpecification): Promise<DesignSpecification> {
-    const id = spec.id ?? `dspec_${randomUUID().slice(0, 8)}`;
+    const id = `dspec_${randomUUID().slice(0, 8)}`; // never trust model-supplied ids: they collide across runs
     await this.db.insert(schema.designSpecifications).values({
       id,
       generationId,
@@ -964,7 +964,7 @@ export class PostgresAakaarRepository implements AakaarRepository {
   }
 
   async saveQAReport(generationId: string, report: QAReport): Promise<QAReport> {
-    const id = report.id ?? `qa_${randomUUID().slice(0, 8)}`;
+    const id = `qa_${randomUUID().slice(0, 8)}`; // never trust model-supplied ids: they collide across runs
     await this.db.insert(schema.qaReports).values({
       id,
       generationId,
