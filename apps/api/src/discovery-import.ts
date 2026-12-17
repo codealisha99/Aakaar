@@ -123,7 +123,26 @@ function formatHours(ld: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
-const SOCIAL = /(instagram\.com|facebook\.com|x\.com|twitter\.com|linkedin\.com|youtube\.com|wa\.me|maps\.app\.goo\.gl|google\.com\/maps)/i;
+const SOCIAL_HOSTS = /^(?:www\.|m\.)?(instagram\.com|facebook\.com|x\.com|twitter\.com|linkedin\.com|youtube\.com|wa\.me|maps\.app\.goo\.gl)$/i;
+const ASSET_PATH = /\.(css|js|webp|png|jpe?g|svg|ico|woff2?)(\?|$)/i;
+
+function isSocialProfile(url: string): boolean {
+  try {
+    const u = new URL(url);
+    if (ASSET_PATH.test(u.pathname) || /^\/(help|legal|privacy|policies|terms|about\/|share|sharer|intent)/i.test(u.pathname)) return false;
+    return SOCIAL_HOSTS.test(u.hostname) || (/(^|\.)google\.[a-z.]+$/i.test(u.hostname) && u.pathname.startsWith('/maps'));
+  } catch {
+    return false;
+  }
+}
+
+/** Instagram/Facebook pages wrap the real name and bio in boilerplate ("Name (@handle) • Instagram photos…"). */
+function cleanSocialProfile(name: string | undefined, description: string | undefined, pageUrl: string) {
+  if (!/(^|\.)instagram\.com$/i.test(new URL(pageUrl).hostname)) return { name, description };
+  const cleanName = name?.replace(/\s*•\s*Instagram.*$/i, '').replace(/\s*\(@[^)]+\)\s*$/, '').trim();
+  const bio = description?.match(/on Instagram:\s*["“](.+)["”]\s*$/i)?.[1]?.trim();
+  return { name: cleanName || name, description: bio || undefined };
+}
 
 export function extractBusinessDetails(html: string, pageUrl: string): ImportedBusinessDetails {
   const ld = jsonLdBusiness(html) ?? {};
@@ -146,7 +165,11 @@ export function extractBusinessDetails(html: string, pageUrl: string): ImportedB
 
   const sameAs = Array.isArray(ld.sameAs) ? ld.sameAs.filter((x): x is string => typeof x === 'string') : [];
   const socialLinks = Array.from(
-    new Set([...sameAs, ...hrefs.filter((h) => SOCIAL.test(h))].map(absolutize).filter((x): x is string => Boolean(x)))
+    new Set(
+      [...sameAs, ...hrefs]
+        .map(absolutize)
+        .filter((x): x is string => Boolean(x) && isSocialProfile(x!) && new URL(x!).hostname.replace(/^www\./, '') !== new URL(pageUrl).hostname.replace(/^www\./, ''))
+    )
   ).slice(0, 8);
 
   const images = [ld.logo, ld.image, metaContent(html, 'og:image')]
@@ -156,9 +179,15 @@ export function extractBusinessDetails(html: string, pageUrl: string): ImportedB
     .map(absolutize)
     .filter((x): x is string => Boolean(x));
 
-  return {
+  const profile = cleanSocialProfile(
     businessName,
-    description: clean(ld.description, 800) ?? metaContent(html, 'description') ?? metaContent(html, 'og:description'),
+    clean(ld.description, 800) ?? metaContent(html, 'description') ?? metaContent(html, 'og:description'),
+    pageUrl
+  );
+
+  return {
+    businessName: profile.name,
+    description: profile.description,
     phone: clean(ld.telephone, 40) ?? clean(tel ? decodeURIComponent(tel) : undefined, 40),
     email: clean(ld.email, 120)?.replace(/^mailto:/i, '') ?? clean(mail ? decodeURIComponent(mail) : undefined, 120),
     address: formatAddress(ld.address),

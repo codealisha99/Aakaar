@@ -184,3 +184,17 @@ describe('cross-device drafts', () => {
     expect((await app.request(`http://api.test/discovery/drafts/${id}`, { method: 'PUT', body: '{"nope":1}' })).status).toBe(400);
   });
 });
+
+describe('website import: social profile pages', () => {
+  it('strips Instagram boilerplate and ignores CDN asset links', () => {
+    const html = `<html><head><title>x</title>
+      <meta property="og:title" content="Morrow &amp; Crumb (@morrowcrumb) • Instagram photos and videos">
+      <meta name="description" content="1,204 Followers, 310 Following, 88 Posts - Morrow &amp; Crumb (@morrowcrumb) on Instagram: &quot;Sourdough, baked daily in Mysuru 🍞&quot;">
+      <link rel="stylesheet" href="https://static.cdninstagram.com/rsrc.php/a.css"></head>
+      <body><a href="https://www.facebook.com/morrowcrumb">fb</a></body></html>`;
+    const d = extractBusinessDetails(html, 'https://www.instagram.com/morrowcrumb/');
+    expect(d.businessName).toBe('Morrow & Crumb');
+    expect(d.description).toBe('Sourdough, baked daily in Mysuru 🍞');
+    expect(d.socialLinks).toEqual(['https://www.facebook.com/morrowcrumb']);
+  });
+});
