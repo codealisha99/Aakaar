@@ -130,9 +130,9 @@ export class FileAakaarRepository extends InMemoryAakaarRepository {
     return super.listUserGenerations(userId);
   }
 
-  override async claimProject(projectId: string, userId: string): Promise<boolean> {
+  override async claimProject(projectId: string, userId: string, claimTokenHash: string): Promise<boolean> {
     this.syncFromDiskIfChanged();
-    return super.claimProject(projectId, userId);
+    return super.claimProject(projectId, userId, claimTokenHash);
   }
 
   override async listTasks(generationId: string): Promise<Task[]> {
@@ -175,7 +175,7 @@ export class FileAakaarRepository extends InMemoryAakaarRepository {
     return super.listFileArtifacts(generationId);
   }
 
-  override async createProject(input: { id?: string; name: string; businessSpec: BusinessSpecification }): Promise<Project> {
+  override async createProject(input: { id?: string; userId?: string | null; claimTokenHash?: string; name: string; businessSpec: BusinessSpecification }): Promise<Project> {
     const res = await super.createProject(input);
     this.onMutate();
     return res;

@@ -15,6 +15,7 @@ import type { SandboxManager } from '@aakaar/sandbox';
 import { buildZipArchive } from './zip.js';
 import { CreateEditRequestSchema, createManualVersion } from './edits.js';
 import { createAccountApp, resolveUser } from './account.js';
+import { newSessionToken } from './passwords.js';
 
 export const CreateGenerationRequestSchema = z.object({
   projectName: z.string().min(1),
@@ -250,8 +251,11 @@ export function createApiApp(deps: ApiDependencies): Hono {
 
     // Signed-in builds belong to the account; anonymous ones can be claimed after signing up.
     const owner = deps.authStore ? await resolveUser(c, deps.authStore) : null;
+    // Only the builder's browser gets this token, so only it can attach the site to an account later.
+    const claim = owner ? null : await newSessionToken();
     const project = await deps.repository.createProject({
       ...(owner ? { userId: owner.id } : {}),
+      ...(claim ? { claimTokenHash: claim.tokenHash } : {}),
       name: parsed.data.projectName,
       businessSpec: parsed.data.businessSpec,
     });
@@ -274,6 +278,7 @@ export function createApiApp(deps: ApiDependencies): Hono {
         projectId: project.id,
         status: generation.status,
         mode: parsed.data.mode ?? 'live',
+        ...(claim ? { claimToken: claim.token } : {}),
       },
       202
     );

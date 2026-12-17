@@ -64,6 +64,7 @@ describe('Phase 1 & 2: Migrations & Cloudflare Worker Foundation', () => {
       '0005_stored_objects.sql',
       '0006_versions_and_revisions.sql',
       '0007_users_and_sessions.sql',
+      '0008_project_claim_tokens.sql',
     ]);
     expect(first.skipped).toEqual([]);
     expect(first.totalStatementsExecuted).toBeGreaterThan(10);

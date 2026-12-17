@@ -74,19 +74,41 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return payload;
 }
 
-export function rememberUnclaimedSite(generationId: string) {
-  if (getToken()) return;
-  const ids = JSON.parse(readStore(UNCLAIMED_KEY) ?? '[]') as string[];
-  window.localStorage.setItem(UNCLAIMED_KEY, JSON.stringify([...ids, generationId].slice(-10)));
+interface UnclaimedSite {
+  generationId: string;
+  claimToken: string;
+}
+
+/** Sites kept from before this change were bare ids without a token; they can no longer be claimed. */
+function readUnclaimed(): UnclaimedSite[] {
+  try {
+    const parsed: unknown = JSON.parse(readStore(UNCLAIMED_KEY) ?? '[]');
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (s): s is UnclaimedSite =>
+            typeof s?.generationId === 'string' && typeof s?.claimToken === 'string',
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberUnclaimedSite(generationId: string, claimToken: string | undefined) {
+  if (getToken() || !claimToken) return;
+  const sites = [...readUnclaimed(), { generationId, claimToken }].slice(-10);
+  window.localStorage.setItem(UNCLAIMED_KEY, JSON.stringify(sites));
 }
 
 async function startSession(path: string, body: unknown): Promise<AccountUser> {
   const { token, user } = await call<{ token: string; user: AccountUser }>(path, body);
   window.localStorage.setItem(TOKEN_KEY, token);
-  const unclaimed = JSON.parse(readStore(UNCLAIMED_KEY) ?? '[]') as string[];
-  if (unclaimed.length > 0) {
-    // Best effort: a failed claim must not block signing in; the ids stay for the next try.
-    await call('/me/claim', { generationIds: unclaimed })
+  const unclaimed = readUnclaimed();
+  if (unclaimed.length === 0) {
+    window.localStorage.removeItem(UNCLAIMED_KEY);
+  } else {
+    // Best effort: a failed claim must not block signing in; the sites stay for the next try.
+    await call('/me/claim', { sites: unclaimed })
       .then(() => window.localStorage.removeItem(UNCLAIMED_KEY))
       .catch(() => undefined);
   }

@@ -95,7 +95,7 @@ export interface ManualVersionInput {
 }
 
 export interface AakaarRepository extends ProjectStateStore {
-  createProject(input: { id?: string; userId?: string | null; name: string; businessSpec: BusinessSpecification }): Promise<Project>;
+  createProject(input: { id?: string; userId?: string | null; claimTokenHash?: string; name: string; businessSpec: BusinessSpecification }): Promise<Project>;
   updateProjectBusinessSpec?(projectId: string, partial: Partial<BusinessSpecification>): Promise<Project>;
   createGeneration(input: {
     id?: string;
@@ -114,7 +114,8 @@ export interface AakaarRepository extends ProjectStateStore {
   /** Every build an account owns, oldest first. */
   listUserGenerations(userId: string): Promise<Generation[]>;
   /** Gives an unowned site (and its builds) to an account. False if it is missing or already owned. */
-  claimProject(projectId: string, userId: string): Promise<boolean>;
+  /** Gives an unowned project to `userId` only when `claimTokenHash` matches the one minted with it. */
+  claimProject(projectId: string, userId: string, claimTokenHash: string): Promise<boolean>;
   setProjectCurrentGeneration(projectId: string, generationId: string): Promise<Project>;
   /**
    * Creates a version that is already `completed` (a direct manual edit, no workflow run).
@@ -173,10 +174,12 @@ export class InMemoryAakaarRepository implements AakaarRepository {
   protected readonly qaReports = new Map<string, QAReport>();
   protected readonly sandboxSessions = new Map<string, SandboxSession>();
   protected readonly fileArtifacts = new Map<string, FileArtifact>();
+  // ponytail: kept apart from Project so it never reaches API responses; the on-disk dev store does not persist it.
+  protected readonly claimTokenHashes = new Map<string, string>();
 
   protected onMutate(): void {}
 
-  async createProject(input: { id?: string; userId?: string | null; name: string; businessSpec: BusinessSpecification }): Promise<Project> {
+  async createProject(input: { id?: string; userId?: string | null; claimTokenHash?: string; name: string; businessSpec: BusinessSpecification }): Promise<Project> {
     const now = new Date().toISOString();
     const project: Project = {
       id: input.id ?? `proj_${randomUUID().slice(0, 8)}`,
@@ -187,6 +190,7 @@ export class InMemoryAakaarRepository implements AakaarRepository {
       updatedAt: now,
     };
     this.projects.set(project.id, project);
+    if (input.claimTokenHash) this.claimTokenHashes.set(project.id, input.claimTokenHash);
     return project;
   }
 
@@ -282,9 +286,11 @@ export class InMemoryAakaarRepository implements AakaarRepository {
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
-  async claimProject(projectId: string, userId: string): Promise<boolean> {
+  async claimProject(projectId: string, userId: string, claimTokenHash: string): Promise<boolean> {
     const project = this.projects.get(projectId);
     if (!project || project.userId != null) return false;
+    if (this.claimTokenHashes.get(projectId) !== claimTokenHash) return false;
+    this.claimTokenHashes.delete(projectId);
     this.projects.set(projectId, { ...project, userId });
     for (const gen of this.generations.values()) {
       if (gen.projectId === projectId && gen.userId == null) this.generations.set(gen.id, { ...gen, userId });
@@ -614,12 +620,13 @@ export interface PersistedStoreSnapshot {
 export class PostgresAakaarRepository implements AakaarRepository {
   constructor(private readonly db: NeonDb) {}
 
-  async createProject(input: { id?: string; userId?: string | null; name: string; businessSpec: BusinessSpecification }): Promise<Project> {
+  async createProject(input: { id?: string; userId?: string | null; claimTokenHash?: string; name: string; businessSpec: BusinessSpecification }): Promise<Project> {
     const id = input.id ?? `proj_${randomUUID().slice(0, 8)}`;
     const now = new Date();
     await this.db.insert(schema.projects).values({
       id,
       userId: input.userId ?? null,
+      claimTokenHash: input.claimTokenHash ?? null,
       name: input.name,
       businessSpec: input.businessSpec,
       createdAt: now,
@@ -659,11 +666,17 @@ export class PostgresAakaarRepository implements AakaarRepository {
     return rows.map(rowToGeneration);
   }
 
-  async claimProject(projectId: string, userId: string): Promise<boolean> {
+  async claimProject(projectId: string, userId: string, claimTokenHash: string): Promise<boolean> {
     const claimed = await this.db
       .update(schema.projects)
-      .set({ userId })
-      .where(and(eq(schema.projects.id, projectId), isNull(schema.projects.userId)))
+      .set({ userId, claimTokenHash: null })
+      .where(
+        and(
+          eq(schema.projects.id, projectId),
+          isNull(schema.projects.userId),
+          eq(schema.projects.claimTokenHash, claimTokenHash)
+        )
+      )
       .returning({ id: schema.projects.id });
     if (claimed.length === 0) return false;
     await this.db

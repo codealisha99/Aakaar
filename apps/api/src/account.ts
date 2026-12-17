@@ -23,7 +23,11 @@ export const SignInSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-const ClaimSchema = z.object({ generationIds: z.array(z.string().min(1).max(100)).max(MAX_CLAIMS) });
+const ClaimSchema = z.object({
+  sites: z
+    .array(z.object({ generationId: z.string().min(1).max(100), claimToken: z.string().regex(/^[0-9a-f]{64}$/) }))
+    .max(MAX_CLAIMS),
+});
 
 /** The signed-in account for this request, or null. Never throws on a bad header. */
 export async function resolveUser(c: Context, store: AuthStore): Promise<UserAccount | null> {
@@ -173,14 +177,10 @@ export function createAccountApp(deps: {
     if (!user) return unauthorized(c);
     const parsed = ClaimSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return invalid(c, parsed.error.issues);
-    const projectIds = new Set<string>();
-    for (const id of parsed.data.generationIds) {
-      const gen = await repository.getGeneration(id);
-      if (gen) projectIds.add(gen.projectId);
-    }
     let claimed = 0;
-    for (const projectId of projectIds) {
-      if (await repository.claimProject(projectId, user.id)) claimed++;
+    for (const site of parsed.data.sites) {
+      const gen = await repository.getGeneration(site.generationId);
+      if (gen && (await repository.claimProject(gen.projectId, user.id, await hashToken(site.claimToken)))) claimed++;
     }
     return c.json({ claimed });
   });

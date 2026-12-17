@@ -27,6 +27,7 @@ function setup() {
   const build = async (token?: string) =>
     (await (await call('/generations', { body: { projectName: 'Chai Corner', businessSpec: spec }, token })).json()) as {
       generationId: string;
+      claimToken?: string;
     };
   return { repo, call, build };
 }
@@ -64,13 +65,33 @@ describe('accounts and dashboard', () => {
     expect((await call('/me/dashboard')).status).toBe(401);
     expect((await call('/me/dashboard', { token: 'f'.repeat(64) })).status).toBe(401);
 
-    await build(token);
-    const claim = await call('/me/claim', { body: { generationIds: [anon.generationId, 'gen_missing'] }, token });
+    const owned = await build(token);
+    expect(owned.claimToken).toBeUndefined();
+    expect(anon.claimToken).toMatch(/^[0-9a-f]{64}$/);
+
+    // Knowing a site's id is not enough: the id is public, the claim token only went to the builder.
+    const other = (await (await call('/auth/signup', { body: { email: 'ravi@example.com', password: 'ravi-1234' } })).json()) as { token: string };
+    const stolen = await call('/me/claim', {
+      body: { sites: [{ generationId: anon.generationId, claimToken: 'a'.repeat(64) }] },
+      token: other.token,
+    });
+    expect(await stolen.json()).toEqual({ claimed: 0 });
+
+    const claim = await call('/me/claim', {
+      body: {
+        sites: [
+          { generationId: anon.generationId, claimToken: anon.claimToken },
+          { generationId: 'gen_missing', claimToken: 'b'.repeat(64) },
+        ],
+      },
+      token,
+    });
     expect(await claim.json()).toEqual({ claimed: 1 });
 
-    // A second account cannot take a site that is already owned.
-    const other = (await (await call('/auth/signup', { body: { email: 'ravi@example.com', password: 'ravi-1234' } })).json()) as { token: string };
-    expect(await (await call('/me/claim', { body: { generationIds: [anon.generationId] }, token: other.token })).json()).toEqual({ claimed: 0 });
+    // A second account cannot take a site that is already owned, even with its token.
+    expect(
+      await (await call('/me/claim', { body: { sites: [{ generationId: anon.generationId, claimToken: anon.claimToken }] }, token: other.token })).json()
+    ).toEqual({ claimed: 0 });
 
     const dash = (await (await call('/me/dashboard', { token })).json()) as {
       usage: { websites: number; builds: number; changes: number; thisMonth: number };

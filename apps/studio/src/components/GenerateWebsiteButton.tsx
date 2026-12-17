@@ -52,7 +52,7 @@ export function GenerateWebsiteButton({
       if (!res.ok || !payload?.generationId) {
         throw new Error(payload?.message ?? `The generation service returned HTTP ${res.status}.`);
       }
-      rememberUnclaimedSite(payload.generationId);
+      rememberUnclaimedSite(payload.generationId, payload.claimToken);
       onStarted?.();
       router.push(`/sites/${payload.generationId}`);
     } catch (err) {

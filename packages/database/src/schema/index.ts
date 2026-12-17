@@ -11,6 +11,7 @@ export const projects = pgTable('projects', {
   name: text('name').notNull(),
   businessSpec: jsonb('business_spec').$type<BusinessSpecification>().notNull(),
   currentGenerationId: text('current_generation_id'),
+  claimTokenHash: text('claim_token_hash'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
