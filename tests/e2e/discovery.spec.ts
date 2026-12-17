@@ -102,7 +102,7 @@ test('a continue-on-another-device link restores answers and uploaded photos in 
   await page.setInputFiles('input[type=file]', { name: 'shop.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('[data-testid=material-thumb][data-status=uploaded]')).toBeVisible();
   await page.getByRole('button', { name: /Continue on another device/ }).click();
-  const link = await page.locator('.share-dialog input').inputValue();
+  const link = await page.locator('dialog[open] input').inputValue();
   expect(link).toMatch(/\/discover\?draft=[A-Za-z0-9_-]{22}$/);
 
   const other = await browser.newContext();

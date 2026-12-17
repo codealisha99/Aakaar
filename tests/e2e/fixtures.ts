@@ -77,7 +77,7 @@ export async function stubApi(page: Page): Promise<ApiStub> {
 }
 
 /** The primary navigation button (Continue / Review answers / Save & review, in any language). */
-export const next = (page: Page) => page.locator('.disc-nav .btn-primary');
+export const next = (page: Page) => page.getByTestId('question-next');
 export const errorBox = (page: Page) => page.getByTestId('question-validation-error');
 
 /** Answers every required question up to (not including) the photos step. */
@@ -89,9 +89,9 @@ export async function answerUpToPhotos(page: Page) {
   await next(page).click();
   await page.getByRole('textbox').first().fill('Thirty-six hour fermentation.');
   await next(page).click();
-  await page.locator('.choice').first().click();
+  await page.locator('[data-choice]').first().click();
   await next(page).click();
-  await page.locator('.choice').first().click();
+  await page.locator('[data-choice]').first().click();
   await next(page).click();
   await page.getByLabel('Product or service 1 name').fill('Country sourdough');
   await next(page).click();

@@ -454,6 +454,7 @@ export function QuestionnaireExperience({
                   </span>
                   <button
                     type="button"
+                    data-testid="question-next"
                     className={cx(button('primary'), liveError && 'opacity-60')}
                     onClick={goNext}
                     aria-describedby="continue-hint"
