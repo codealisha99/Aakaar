@@ -29,6 +29,22 @@ agents a hand-designed starting point instead.
 
 Specs without `stylePresetId` (old generations, revisions) behave exactly as before.
 
+## Stock photos
+
+If the owner uploaded no images, the Designer writes 4-6 `photoQueries` and the workflow
+looks up real photos before the first build (`src/photos.ts`). The Builder hotlinks them
+and adds a "Photo credits" line in the footer. It uses stock photos for heroes, products
+and places, but never presents them as the business's own staff or customers. The kit art
+fills every other slot. A failed lookup never fails the build.
+
+| Provider | Env var (runner) | Notes |
+| --- | --- | --- |
+| Pexels | `PEXELS_API_KEY` | Best quality; new key issuance was paused in Dec 2026. |
+| Unsplash | `UNSPLASH_ACCESS_KEY` | **Set in production.** The demo tier allows 50 searches/hour (about 8 sites/hour); apply for production access to raise it. |
+| Openverse | none | Openly licensed (CC0/CC BY) photos; small anonymous rate limit, so it's only a fallback. |
+
+The photos found for a site are saved to `kit/photos.json` in its workspace.
+
 ## Working on the kit
 
 ```bash
