@@ -109,6 +109,34 @@
   @keyframes dot-in {
     from { background: var(--color-mist); transform: scale(0.6); }
   }
+
+  /* Developer console: a dark indigo workbench in the brand's colours. */
+  --color-dv-bg: #0f1136;
+  --color-dv-panel: #161942;
+  --color-dv-raised: #1e2257;
+  --color-dv-raised-hover: #262b6a;
+  --color-dv-sunk: #0b0d2b;
+  --color-dv-code: #080a22;
+  --color-dv-line: rgb(255 255 255 / 0.09);
+  --color-dv-line-strong: rgb(255 255 255 / 0.18);
+  --color-dv-text: #ecedf8;
+  --color-dv-label: #d4d5ec;
+  --color-dv-muted: #a3a6cf;
+  --color-dv-dim: #7a7daa;
+  --color-dv-ok: #4cc38a;
+  --color-dv-bad: #ff7a6b;
+  --color-dv-cool: #8fb8ff;
+  --color-dv-pink: #ff8fb8;
+
+  --animate-live: live 1.4s ease-in-out infinite;
+  --animate-spinner: spinner 0.8s linear infinite;
+
+  @keyframes live {
+    50% { opacity: 0.3; transform: scale(0.7); }
+  }
+  @keyframes spinner {
+    to { transform: rotate(360deg); }
+  }
 }
 
 /* Anybody's width axis: `wdth-82` sets font-variation-settings, so type can change shape. */

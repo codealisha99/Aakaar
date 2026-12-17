@@ -5,11 +5,12 @@ import { useEffect, useState } from 'react';
 import type { GenerationInspectionPayload } from '../lib/inspector-types';
 import { AgentTimeline } from './dev/AgentTimeline';
 import { ArtifactExplorer } from './dev/ArtifactExplorer';
-import { CopyButton, StatusPill, Tag } from './dev/bits';
+import { CopyButton, Stats, StatusPill, Tag } from './dev/bits';
+import { callout, dvButton, h1, tab, tabIdle } from './dev/classes';
 import { formatDuration, formatRelative } from './dev/format';
 import { InspectorPreview } from './dev/InspectorPreview';
 import { QaPanel } from './dev/QaPanel';
-import './dev/inspector.css';
+import { cx } from './ui';
 
 interface Props {
   data: GenerationInspectionPayload;
@@ -69,52 +70,53 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
 
   return (
     <>
-      <nav className="dv-crumbs" aria-label="Breadcrumb">
-        <Link href="/studio">Generations</Link>
+      <nav className="mb-3.5 flex gap-2 text-[13.5px] text-dv-muted" aria-label="Breadcrumb">
+        <Link href="/studio" className="hover:text-marigold">Generations</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{name}</span>
       </nav>
 
-      <header className="dv-inspect-head">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1>{name}</h1>
-          <div className="dv-inspect-meta">
+          <h1 className={h1}>{name}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-dv-muted">
             <StatusPill status={generation.status} live />
             <Tag tone={isSimulation ? 'warm' : 'cool'}>{isSimulation ? 'Simulation (mocked LLM)' : 'Live (OpenRouter)'}</Tag>
             <code>{generation.id}</code>
             <CopyButton text={generation.id} label="Copy ID" />
             <span>Started {formatRelative(generation.createdAt)}</span>
             {running && (
-              <span className="dv-polling" data-state={pollError ? 'warn' : 'ok'}>
+              <span
+                className={cx(
+                  'inline-flex items-center gap-1.5 before:size-1.5 before:animate-live before:rounded-full before:bg-current before:content-[""]',
+                  pollError ? 'text-marigold' : 'text-dv-ok',
+                )}
+              >
                 {pollError ? `Updates paused: ${pollError}` : 'Updating live'}
               </span>
             )}
           </div>
         </div>
-        <Link href={`/sites/${generation.id}`} className="dv-btn dv-btn--primary">
+        <Link href={`/sites/${generation.id}`} className={dvButton('primary')}>
           Open customer view
         </Link>
       </header>
 
       {generation.errorMessage && (
-        <div className="dv-callout" data-tone="bad" role="alert">
+        <div className={callout} role="alert">
           <strong>Generation failed</strong>
           <p>{generation.errorMessage}</p>
         </div>
       )}
 
-      <dl className="dv-stats dv-stats--5">
-        {stats.map((s) => (
-          <div key={s.label}>
-            <dt>{s.label}</dt>
-            <dd>{s.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Stats stats={stats} />
 
-      <nav className="dv-sections" aria-label="Sections">
+      <nav
+        className="sticky top-[57px] z-20 mb-5 flex w-fit gap-1 rounded-[12px] border border-dv-line bg-dv-panel/90 p-1 backdrop-blur-[10px] max-[760px]:top-[53px] max-[760px]:max-w-full max-[760px]:overflow-x-auto"
+        aria-label="Sections"
+      >
         {SECTIONS.map((s) => (
-          <a key={s.href} href={s.href}>
+          <a key={s.href} href={s.href} className={cx(tab, 'px-3 py-1.5 text-[13px]', tabIdle)}>
             {s.label}
           </a>
         ))}

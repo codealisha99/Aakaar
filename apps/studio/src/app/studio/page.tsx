@@ -1,4 +1,5 @@
 import { Command, Panel } from '../../components/dev/bits';
+import { callout, empty, h1 } from '../../components/dev/classes';
 import { DevShell } from '../../components/dev/DevShell';
 import { GenerationsList, GenerationsSummary } from '../../components/dev/GenerationsList';
 import { PromptSubmissionForm } from '../../components/PromptSubmissionForm';
@@ -19,17 +20,17 @@ export default async function StudioPage() {
 
   return (
     <DevShell apiUrl={apiUrl} apiReachable={apiError === null}>
-      <div className="dv-pagehead">
+      <div className="mb-7">
         <div>
-          <h1>Generations</h1>
-          <p>Every website the agents have built: open the customer view, or inspect the agents, tools, artifacts and QA behind it.</p>
+          <h1 className={h1}>Generations</h1>
+          <p className="mt-2.5 max-w-[64ch] text-dv-muted">Every website the agents have built: open the customer view, or inspect the agents, tools, artifacts and QA behind it.</p>
         </div>
       </div>
 
-      <div className="dv-studio">
-        <div className="dv-studio-main">
+      <div className="grid grid-cols-[minmax(0,1fr)_400px] items-start gap-6 max-[1100px]:grid-cols-1">
+        <div className="min-w-0">
           {apiError ? (
-            <div className="dv-callout" data-tone="bad" role="alert">
+            <div className={callout} role="alert">
               <strong>The API isn&rsquo;t reachable at {apiUrl}.</strong>
               <p>{apiError}. Start it, then refresh this page.</p>
               <Command cmd="pnpm dev:api" />
@@ -39,7 +40,7 @@ export default async function StudioPage() {
               <GenerationsSummary generations={generations} />
               <Panel title="Recent generations" id="recent">
                 {generations.length === 0 ? (
-                  <div className="dv-empty">
+                  <div className={empty}>
                     <p>No generations yet. Start one with the form, or seed the bakery example:</p>
                     <Command cmd="pnpm example:bakery" />
                   </div>
@@ -50,7 +51,7 @@ export default async function StudioPage() {
             </>
           )}
         </div>
-        <aside className="dv-studio-side">
+        <aside className="sticky top-20 max-[1100px]:static">
           <PromptSubmissionForm apiUrl={apiUrl} />
         </aside>
       </div>

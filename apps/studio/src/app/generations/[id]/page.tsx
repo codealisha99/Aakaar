@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Command } from '../../../components/dev/bits';
+import { callout } from '../../../components/dev/classes';
 import { DevShell } from '../../../components/dev/DevShell';
 import { GenerationInspector } from '../../../components/GenerationInspector';
 import { fetchGenerationInspection, type GenerationInspectionPayload } from '../../../lib/inspector-types';
@@ -23,12 +24,14 @@ export default async function GenerationDetailPage({ params }: { params: Promise
       {data ? (
         <GenerationInspector data={data} apiUrl={apiUrl} />
       ) : (
-        <div className="dv-callout" data-tone="bad" role="alert">
+        <div className={callout} role="alert">
           <strong>Couldn&rsquo;t load generation {id}.</strong>
           <p>{error}. Check the API is running at {apiUrl}, then refresh.</p>
           <Command cmd="pnpm dev:api" />
           <p>
-            <Link href="/studio">Back to generations</Link>
+            <Link href="/studio" className="underline">
+              Back to generations
+            </Link>
           </p>
         </div>
       )}
