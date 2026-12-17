@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { BusinessSpecificationSchema, DesignSpecificationSchema } from '@aakaar/shared';
 import { STYLE_PRESETS, presetMenu, sectionMenu } from '@aakaar/design-kit';
 import { BaseAgent } from '../core/base-agent.js';
+import { ownerPhotoBrief, ownerImages } from '../core/owner-photos.js';
 
 export const DesignerInputSchema = z.object({
   generationId: z.string().min(1),
@@ -59,7 +60,10 @@ export class DesignerAgent extends BaseAgent<
         ? `\nPersisted BusinessSpecification:\n${JSON.stringify(input.businessSpec, null, 2)}`
         : '',
       `\nAvailable Assets: ${JSON.stringify(input.availableAssets)}`,
-      input.availableAssets.length === 0
+      ownerPhotoBrief(input.businessSpec)
+        ? `\n${ownerPhotoBrief(input.businessSpec)}\nPlan hero, gallery and about sections around these photos and describe their placement in assetUsage; leave photoQueries empty.`
+        : '',
+      input.availableAssets.length === 0 && ownerImages(input.businessSpec).length === 0
         ? 'No photos were supplied: set photoQueries to 4-6 concrete stock-photo searches of 2-5 words describing things a camera can see for this business (e.g. "sourdough loaves cooling rack", "physiotherapist treating knee"); no brand or business names. Real photos found for them fill the photo slots; the kit\'s abstract art covers the rest. Say so in assetUsage.'
         : '',
       `\nSTYLE PRESET MENU:\n${presetMenu(STYLE_PRESETS)}`,
