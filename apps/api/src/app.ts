@@ -1,9 +1,12 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
 import {
   AakaarError,
   BusinessSpecificationSchema,
+  ConsoleLogger,
+  EditSuggestionsSchema,
+  Generation,
   NotFoundError,
   type ObjectStorageAdapter,
 } from '@aakaar/shared';
@@ -18,20 +21,40 @@ export const CreateGenerationRequestSchema = z.object({
   mode: z.enum(['live', 'simulation']).optional(),
 });
 
+export const CreateRevisionRequestSchema = z.object({
+  instructions: z
+    .string()
+    .min(1)
+    .max(4000)
+    .refine((value) => value.trim().length > 0, 'instructions must not be blank'),
+  source: z.enum(['prompt', 'guided']).optional(),
+});
+
+export const SetCurrentVersionRequestSchema = z.object({
+  generationId: z.string().min(1),
+});
+
+export interface WorkflowTriggerParams {
+  generationId: string;
+  projectId: string;
+  goal?: string;
+  mode?: 'live' | 'simulation';
+  revision?: { parentGenerationId: string; instructions: string };
+}
+
 export interface ApiDependencies {
   repository: AakaarRepository;
   storage?: ObjectStorageAdapter;
   sandboxManager?: SandboxManager;
-  triggerWorkflow: (params: {
-    generationId: string;
-    projectId: string;
-    goal?: string;
-    mode?: 'live' | 'simulation';
-  }) => Promise<void>;
+  triggerWorkflow: (params: WorkflowTriggerParams) => Promise<void>;
   isWorkflowAvailable?: () => boolean;
   workflowUnavailableReason?: string;
   checkPreviewAvailable?: (url: string) => Promise<boolean>;
+  /** Proxies the runner's suggestion call; the response is validated here before it reaches clients. */
+  fetchSuggestions?: (generationId: string) => Promise<Response>;
 }
+
+const logger = new ConsoleLogger('AakaarAPI');
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -73,6 +96,52 @@ export function createApiApp(deps: ApiDependencies): Hono {
   const app = new Hono();
   const activeWorkflows = new Set<string>();
 
+  const workflowUnavailable = (c: Context) =>
+    c.json(
+      {
+        error: 'WORKFLOW_UNAVAILABLE',
+        message:
+          deps.workflowUnavailableReason ?? 'Generation execution is not configured in this runtime.',
+      },
+      503
+    );
+
+  const dispatchWorkflow = (c: Context, generation: Generation, params: WorkflowTriggerParams) => {
+    if (activeWorkflows.has(generation.id)) return;
+    activeWorkflows.add(generation.id);
+    const workflowPromise = deps
+      .triggerWorkflow(params)
+      .catch(async (err) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        logger.error('Background generation workflow error', { generationId: generation.id, message: msg });
+        const cur = await deps.repository.getGeneration(generation.id);
+        if (cur && cur.status !== 'completed' && cur.status !== 'failed') {
+          await deps.repository.updateGenerationStatus(generation.id, 'failed', {
+            errorMessage: msg,
+            executionStatus: 'failed',
+            validationStatus: 'failed',
+          });
+        }
+      })
+      .finally(() => {
+        activeWorkflows.delete(generation.id);
+      });
+
+    // Use Cloudflare Workers waitUntil if available; otherwise detach safely
+    try {
+      c.executionCtx.waitUntil(workflowPromise);
+    } catch {
+      // Detached background promise in Node dev server
+    }
+  };
+
+  const previewUrlFor = async (generationId: string, origin: string): Promise<string | null> => {
+    if (!deps.storage) return null;
+    const artifacts = await deps.repository.listFileArtifacts(generationId);
+    const hasIndex = artifacts.some((a) => a.path === 'workspace/index.html' && Boolean(a.storageKey));
+    return hasIndex ? `${origin}/generations/${generationId}/preview/` : null;
+  };
+
   app.use('*', cors());
 
   app.get('/health', (c) => c.json({ status: 'ok', service: 'aakaar-api' }));
@@ -113,15 +182,7 @@ export function createApiApp(deps: ApiDependencies): Hono {
     }
 
     if (deps.isWorkflowAvailable && !deps.isWorkflowAvailable()) {
-      return c.json(
-        {
-          error: 'WORKFLOW_UNAVAILABLE',
-          message:
-            deps.workflowUnavailableReason ??
-            'Generation execution is not configured in this runtime.',
-        },
-        503
-      );
+      return workflowUnavailable(c);
     }
 
     const project = await deps.repository.createProject({
@@ -134,38 +195,12 @@ export function createApiApp(deps: ApiDependencies): Hono {
       goal: parsed.data.goal,
     });
 
-    if (!activeWorkflows.has(generation.id)) {
-      activeWorkflows.add(generation.id);
-      const workflowPromise = deps
-        .triggerWorkflow({
-          generationId: generation.id,
-          projectId: project.id,
-          goal: parsed.data.goal,
-          mode: parsed.data.mode,
-        })
-        .catch(async (err) => {
-          const msg = err instanceof Error ? err.message : String(err);
-          console.error('Background generation workflow error:', err);
-          const cur = await deps.repository.getGeneration(generation.id);
-          if (cur && cur.status !== 'completed' && cur.status !== 'failed') {
-            await deps.repository.updateGenerationStatus(generation.id, 'failed', {
-              errorMessage: msg,
-              executionStatus: 'failed',
-              validationStatus: 'failed',
-            });
-          }
-        })
-        .finally(() => {
-          activeWorkflows.delete(generation.id);
-        });
-
-      // Use Cloudflare Workers waitUntil if available; otherwise detach safely
-      try {
-        c.executionCtx.waitUntil(workflowPromise);
-      } catch {
-        // Detached background promise in Node dev server
-      }
-    }
+    dispatchWorkflow(c, generation, {
+      generationId: generation.id,
+      projectId: project.id,
+      goal: parsed.data.goal,
+      mode: parsed.data.mode,
+    });
 
     return c.json(
       {
@@ -176,6 +211,164 @@ export function createApiApp(deps: ApiDependencies): Hono {
       },
       202
     );
+  });
+
+  app.post('/generations/:id/revisions', async (c) => {
+    const parentId = c.req.param('id');
+    const parsed = CreateRevisionRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid revision request payload.',
+          issues: parsed.error.issues,
+        },
+        400
+      );
+    }
+
+    const parent = await deps.repository.getGeneration(parentId);
+    if (!parent) {
+      throw new NotFoundError('Generation', parentId);
+    }
+    if (parent.status !== 'completed') {
+      return c.json(
+        {
+          error: 'PARENT_NOT_READY',
+          message: `Generation ${parentId} is ${parent.status}; only completed versions can be edited.`,
+        },
+        409
+      );
+    }
+    if (deps.isWorkflowAvailable && !deps.isWorkflowAvailable()) {
+      return workflowUnavailable(c);
+    }
+
+    const revision = await deps.repository.createGeneration({
+      projectId: parent.projectId,
+      parentGenerationId: parent.id,
+      revisionRequest: parsed.data.instructions,
+    });
+    dispatchWorkflow(c, revision, {
+      generationId: revision.id,
+      projectId: parent.projectId,
+      revision: { parentGenerationId: parent.id, instructions: parsed.data.instructions },
+    });
+
+    return c.json(
+      {
+        generationId: revision.id,
+        projectId: parent.projectId,
+        parentGenerationId: parent.id,
+        status: revision.status,
+      },
+      202
+    );
+  });
+
+  app.get('/projects/:projectId/versions', async (c) => {
+    const projectId = c.req.param('projectId');
+    const project = await deps.repository.getProject(projectId);
+    if (!project) {
+      throw new NotFoundError('Project', projectId);
+    }
+    const generations = await deps.repository.listProjectGenerations(projectId);
+    const latestCompleted = [...generations].reverse().find((g) => g.status === 'completed');
+    const currentGenerationId = project.currentGenerationId ?? latestCompleted?.id ?? null;
+    const origin = new URL(c.req.url).origin;
+
+    // ponytail: one artifact lookup per version; fine for the handful of versions a site accumulates.
+    const versions = await Promise.all(
+      generations.map(async (gen, index) => ({
+        generationId: gen.id,
+        version: index + 1,
+        status: gen.status,
+        createdAt: gen.createdAt,
+        completedAt: gen.completedAt ?? null,
+        parentGenerationId: gen.parentGenerationId ?? null,
+        revisionRequest: gen.revisionRequest ?? null,
+        isCurrent: gen.id === currentGenerationId,
+        previewUrl: await previewUrlFor(gen.id, origin),
+      }))
+    );
+
+    return c.json({
+      projectId,
+      projectName: project.name,
+      currentGenerationId,
+      versions,
+    });
+  });
+
+  app.post('/projects/:projectId/current', async (c) => {
+    const projectId = c.req.param('projectId');
+    const parsed = SetCurrentVersionRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid restore request payload.',
+          issues: parsed.error.issues,
+        },
+        400
+      );
+    }
+    const project = await deps.repository.getProject(projectId);
+    if (!project) {
+      throw new NotFoundError('Project', projectId);
+    }
+    const target = await deps.repository.getGeneration(parsed.data.generationId);
+    if (!target || target.projectId !== projectId) {
+      throw new NotFoundError('Generation', parsed.data.generationId);
+    }
+    if (target.status !== 'completed') {
+      return c.json(
+        {
+          error: 'VERSION_NOT_READY',
+          message: `Generation ${target.id} is ${target.status}; only completed versions can be restored.`,
+        },
+        409
+      );
+    }
+    await deps.repository.setProjectCurrentGeneration(projectId, target.id);
+    return c.json({ projectId, currentGenerationId: target.id });
+  });
+
+  app.get('/generations/:id/suggestions', async (c) => {
+    const id = c.req.param('id');
+    const generation = await deps.repository.getGeneration(id);
+    if (!generation) {
+      throw new NotFoundError('Generation', id);
+    }
+    if (!deps.fetchSuggestions) {
+      return c.json(
+        {
+          error: 'SUGGESTIONS_UNAVAILABLE',
+          message: 'Guided suggestions are not configured in this runtime.',
+        },
+        503
+      );
+    }
+    const suggestionsFailed = (message: string) =>
+      c.json({ error: 'SUGGESTIONS_FAILED', message }, 502);
+
+    let res: Response;
+    try {
+      res = await deps.fetchSuggestions(id);
+    } catch (err) {
+      logger.error('Suggestion runner unreachable', { generationId: id, error: String(err) });
+      return suggestionsFailed('Suggestion runner is unreachable.');
+    }
+    if (!res.ok) {
+      logger.error('Suggestion runner rejected request', { generationId: id, status: res.status });
+      return suggestionsFailed(`Suggestion runner responded with ${res.status}.`);
+    }
+    const parsed = EditSuggestionsSchema.safeParse(await res.json().catch(() => null));
+    if (!parsed.success) {
+      logger.error('Suggestion runner returned invalid payload', { generationId: id });
+      return suggestionsFailed('Suggestion runner returned an invalid payload.');
+    }
+    return c.json(parsed.data);
   });
 
   app.get('/generations/:id', async (c) => {

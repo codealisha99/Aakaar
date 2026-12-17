@@ -7,6 +7,7 @@ import {
   AakaarError,
   BuilderOutput,
   BuildValidationReport,
+  ConfigurationError,
   ConsoleLogger,
   DesignComplianceReport,
   DesignSpecification,
@@ -53,12 +54,25 @@ export class LocalWorkflowStepExecutor implements WorkflowStepExecutor {
   }
 }
 
+export interface GenerationRevisionPayload {
+  parentGenerationId: string;
+  instructions: string;
+}
+
 export interface GenerationWorkflowPayload {
   generationId: string;
   projectId: string;
   goal?: string;
   retainSandboxOnSuccess?: boolean;
+  revision?: GenerationRevisionPayload;
 }
+
+const WORKSPACE_PREFIX = 'workspace/';
+const REVISION_TASK = 'Revise the existing website';
+
+type BuildStageOutcome =
+  | { kind: 'finished'; generation: Generation }
+  | { kind: 'built'; designSpec: DesignSpecification; builderOutput: BuilderOutput };
 
 export interface GenerationWorkflowDependencies {
   repository: AakaarRepository;
@@ -318,7 +332,7 @@ export class GenerationWorkflowRunner {
     project: Project,
     designSpec: DesignSpecification,
     taskDescription: string,
-    options?: { isRepair?: boolean; repairInstructions?: string }
+    options?: { isRepair?: boolean; repairInstructions?: string; revisionInstructions?: string }
   ): Promise<BuilderOutput> {
     const nextStatus = options?.isRepair ? 'repairing' : 'building';
     await this.deps.repository.updateGenerationStatus(generationId, nextStatus);
@@ -335,14 +349,7 @@ export class GenerationWorkflowRunner {
       await this.deps.repository.incrementRepairAttempts(generationId);
     }
 
-    if (this.deps.sandboxManager && !this.deps.sandboxManager.has(generationId)) {
-      const managed = await this.deps.sandboxManager.create({
-        generationId,
-        networkMode: 'bridge',
-        previewContainerPort: 3000,
-      });
-      await this.deps.repository.saveSandboxSession(managed.session);
-    }
+    await this.ensureSandbox(generationId);
 
     const task = await this.deps.repository.createTask({
       generationId,
@@ -364,6 +371,7 @@ export class GenerationWorkflowRunner {
         businessSpec: project.businessSpec,
         designSpec,
         repairInstructions: options?.repairInstructions,
+        revisionInstructions: options?.revisionInstructions,
       },
       this.buildAgentDeps('builder', generationId, project.id)
     );
@@ -408,6 +416,154 @@ export class GenerationWorkflowRunner {
     });
 
     return result.output;
+  }
+
+  private async ensureSandbox(generationId: string): Promise<void> {
+    const manager = this.deps.sandboxManager;
+    if (!manager || manager.has(generationId)) return;
+    const managed = await manager.create({
+      generationId,
+      networkMode: 'bridge',
+      previewContainerPort: 3000,
+    });
+    await this.deps.repository.saveSandboxSession(managed.session);
+  }
+
+  /** Revision seed: copies the parent's DesignSpecification and workspace files into this generation's sandbox. */
+  private async seedRevision(generationId: string, parentGenerationId: string): Promise<DesignSpecification> {
+    const { repository, sandboxManager, storage } = this.deps;
+    if (!sandboxManager || !storage) {
+      throw new ConfigurationError('Revisions require a sandbox manager and artifact storage.');
+    }
+    await repository.updateGenerationStatus(generationId, 'planning');
+
+    const parentSpec = await repository.getDesignSpecification(parentGenerationId);
+    if (!parentSpec) {
+      throw new AakaarError(
+        'WORKFLOW_TRANSITION_ERROR',
+        `Parent generation ${parentGenerationId} has no DesignSpecification to revise.`
+      );
+    }
+    // The repository mints the new id; parent ids are never reused.
+    const designSpec = await repository.saveDesignSpecification(generationId, parentSpec);
+
+    await this.ensureSandbox(generationId);
+    const workspace = sandboxManager.get(generationId);
+    const parentFiles = (await repository.listFileArtifacts(parentGenerationId)).filter(
+      (a) => a.path.startsWith(WORKSPACE_PREFIX) && Boolean(a.storageKey)
+    );
+    if (parentFiles.length === 0) {
+      throw new AakaarError(
+        'WORKFLOW_TRANSITION_ERROR',
+        `Parent generation ${parentGenerationId} has no stored website files to revise.`
+      );
+    }
+    for (const file of parentFiles) {
+      const bytes = await storage.getObject(file.storageKey!);
+      if (!bytes) throw new NotFoundError('StoredObject', file.storageKey!);
+      // ponytail: text files only (write_file is string-based); binary assets would need a byte-level sandbox write.
+      await workspace.filesystem.writeFile(
+        file.path.slice(WORKSPACE_PREFIX.length),
+        Buffer.from(bytes).toString('utf8')
+      );
+    }
+    return designSpec;
+  }
+
+  /** Orchestrator -> (optional) Designer -> Builder for a brand-new generation. */
+  private async runInitialBuild(
+    generationId: string,
+    project: Project,
+    designSpec: DesignSpecification | null,
+    goal: string,
+    step: WorkflowStepExecutor
+  ): Promise<BuildStageOutcome> {
+    // Stage 1: Single initial Orchestrator reasoning call
+    const initialDecision = await step.do('orchestrator-plan-initial', () =>
+      this.planNextStep(generationId, false, goal, { isRepairTriage: false })
+    );
+
+    if (initialDecision.decision === 'fail') {
+      const generation = await step.do('mark-failed', () =>
+        this.deps.repository.updateGenerationStatus(generationId, 'failed', {
+          errorMessage: initialDecision.reason,
+          executionStatus: 'completed',
+          validationStatus: 'failed',
+        })
+      );
+      return { kind: 'finished', generation };
+    }
+
+    if (initialDecision.decision === 'complete' && !this.deps.sandboxManager) {
+      const generation = await step.do('mark-completed-early', () =>
+        this.deps.repository.updateGenerationStatus(generationId, 'completed', {
+          executionStatus: 'completed',
+          validationStatus: 'passed',
+        })
+      );
+      return { kind: 'finished', generation };
+    }
+
+    if (initialDecision.decision === 'delegate' && initialDecision.agent === 'builder') {
+      if (!designSpec) {
+        throw new AakaarError(
+          'WORKFLOW_TRANSITION_ERROR',
+          'Cannot delegate to Builder before a DesignSpecification exists.'
+        );
+      }
+    }
+
+    // Stage 2: Designer executes if no DesignSpecification exists (or Orchestrator delegated to Designer)
+    let spec = designSpec;
+    if (!spec || (initialDecision.decision === 'delegate' && initialDecision.agent === 'designer')) {
+      spec = await step.do('execute-designer', () =>
+        this.executeDesignerStep(
+          generationId,
+          project.id,
+          initialDecision.agent === 'designer' && initialDecision.task
+            ? initialDecision.task
+            : 'Create the DesignSpecification'
+        )
+      );
+    }
+
+    if (!spec) {
+      throw new AakaarError(
+        'WORKFLOW_TRANSITION_ERROR',
+        'Cannot proceed to Builder before a DesignSpecification is persisted.'
+      );
+    }
+
+    // Stage 3: Deterministic transition to Builder
+    const builderOutput = await step.do('execute-builder', () =>
+      this.executeBuilderStep(
+        generationId,
+        project,
+        spec!,
+        initialDecision.agent === 'builder' && initialDecision.task
+          ? initialDecision.task
+          : 'Implement and build the website'
+      )
+    );
+    return { kind: 'built', designSpec: spec, builderOutput };
+  }
+
+  /** Revision path: no Orchestrator or Designer; the parent's spec and files are reused and the Builder edits them. */
+  private async runRevisionBuild(
+    generationId: string,
+    project: Project,
+    revision: GenerationRevisionPayload,
+    step: WorkflowStepExecutor
+  ): Promise<BuildStageOutcome> {
+    const designSpec = await step.do('seed-revision', () =>
+      this.seedRevision(generationId, revision.parentGenerationId)
+    );
+    const builderOutput = await step.do('execute-builder', () =>
+      this.executeBuilderStep(generationId, project, designSpec, REVISION_TASK, {
+        revisionInstructions: revision.instructions,
+      })
+    );
+    return { kind: 'built', designSpec, builderOutput };
   }
 
   async executeQAStep(
@@ -629,71 +785,20 @@ export class GenerationWorkflowRunner {
         validationStatus: 'pending',
       });
 
-      // Stage 1: Single initial Orchestrator reasoning call
-      const initialDecision = await step.do('orchestrator-plan-initial', () =>
-        this.planNextStep(payload.generationId, hasBuild, goal, { isRepairTriage: false })
-      );
-
-      if (initialDecision.decision === 'fail') {
-        return await step.do('mark-failed', () =>
-          this.deps.repository.updateGenerationStatus(payload.generationId, 'failed', {
-            errorMessage: initialDecision.reason,
-            executionStatus: 'completed',
-            validationStatus: 'failed',
-          })
-        );
-      }
-
-      if (initialDecision.decision === 'complete' && !this.deps.sandboxManager) {
-        return await step.do('mark-completed-early', () =>
-          this.deps.repository.updateGenerationStatus(payload.generationId, 'completed', {
-            executionStatus: 'completed',
-            validationStatus: 'passed',
-          })
-        );
-      }
-
-      if (initialDecision.decision === 'delegate' && initialDecision.agent === 'builder') {
-        if (!initial.designSpec) {
-          throw new AakaarError(
-            'WORKFLOW_TRANSITION_ERROR',
-            'Cannot delegate to Builder before a DesignSpecification exists.'
-          );
-        }
-      }
-
-      // Stage 2: Designer executes if no DesignSpecification exists (or Orchestrator delegated to Designer)
-      let designSpec = initial.designSpec;
-      if (!designSpec || (initialDecision.decision === 'delegate' && initialDecision.agent === 'designer')) {
-        designSpec = await step.do('execute-designer', () =>
-          this.executeDesignerStep(
+      const built = payload.revision
+        ? await this.runRevisionBuild(payload.generationId, initial.project, payload.revision, step)
+        : await this.runInitialBuild(
             payload.generationId,
-            initial.project.id,
-            initialDecision.agent === 'designer' && initialDecision.task
-              ? initialDecision.task
-              : 'Create the DesignSpecification'
-          )
-        );
+            initial.project,
+            initial.designSpec,
+            goal,
+            step
+          );
+      if (built.kind === 'finished') {
+        return built.generation;
       }
-
-      if (!designSpec) {
-        throw new AakaarError(
-          'WORKFLOW_TRANSITION_ERROR',
-          'Cannot proceed to Builder before a DesignSpecification is persisted.'
-        );
-      }
-
-      // Stage 3: Deterministic transition to Builder + Build & Compliance Validation
-      lastBuilderOutput = await step.do('execute-builder', () =>
-        this.executeBuilderStep(
-          payload.generationId,
-          initial.project,
-          designSpec!,
-          initialDecision.agent === 'builder' && initialDecision.task
-            ? initialDecision.task
-            : 'Implement and build the website'
-        )
-      );
+      const designSpec = built.designSpec;
+      lastBuilderOutput = built.builderOutput;
       hasBuild = true;
       const initialValidation = await this.runBuildAndComplianceValidation(
         payload.generationId,
@@ -777,7 +882,7 @@ export class GenerationWorkflowRunner {
             this.executeBuilderStep(
               payload.generationId,
               initial.project,
-              designSpec!,
+              designSpec,
               'Repair issues identified by validation and QA',
               { isRepair: true, repairInstructions }
             )

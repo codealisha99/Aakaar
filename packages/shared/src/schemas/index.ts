@@ -58,6 +58,7 @@ export const ProjectSchema = z.object({
   userId: z.string().min(1).nullish(),
   name: z.string().min(1),
   businessSpec: BusinessSpecificationSchema,
+  currentGenerationId: z.string().min(1).nullish(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
@@ -80,6 +81,8 @@ export const GenerationSchema = z.object({
   projectId: z.string().min(1),
   userId: z.string().min(1).nullish(),
   goal: z.string().optional(),
+  parentGenerationId: z.string().min(1).nullish(),
+  revisionRequest: z.string().nullish(),
   status: GenerationStatusSchema,
   executionStatus: ExecutionStatusSchema.optional(),
   validationStatus: ValidationStatusSchema.optional(),
@@ -539,3 +542,18 @@ export const FileArtifactSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 export type FileArtifact = z.infer<typeof FileArtifactSchema>;
+
+export const EditQuestionSchema = z.object({
+  id: z.string().min(1).max(32),
+  question: z.string().min(1).max(300),
+  why: z.string().min(1).max(300),
+  options: z.array(z.string().min(1).max(120)).min(2).max(4),
+  allowFreeText: z.boolean(),
+});
+export type EditQuestion = z.infer<typeof EditQuestionSchema>;
+
+export const EditSuggestionsSchema = z.object({
+  generationId: z.string().min(1),
+  questions: z.array(EditQuestionSchema).min(3).max(5),
+});
+export type EditSuggestions = z.infer<typeof EditSuggestionsSchema>;

@@ -10,6 +10,7 @@ export const projects = pgTable('projects', {
   userId: text('user_id'),
   name: text('name').notNull(),
   businessSpec: jsonb('business_spec').$type<BusinessSpecification>().notNull(),
+  currentGenerationId: text('current_generation_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
@@ -21,6 +22,8 @@ export const generations = pgTable('generations', {
     .references(() => projects.id, { onDelete: 'cascade' }),
   userId: text('user_id'),
   goal: text('goal'),
+  parentGenerationId: text('parent_generation_id'),
+  revisionRequest: text('revision_request'),
   status: text('status').notNull(),
   executionStatus: text('execution_status').notNull().default('pending'),
   validationStatus: text('validation_status').notNull().default('pending'),

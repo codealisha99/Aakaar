@@ -115,7 +115,7 @@ export function PromptSubmissionForm({ apiUrl }: Props) {
       if (!payload?.generationId) {
         throw new Error('API response did not include generationId.');
       }
-      router.push(`/generations/${payload.generationId}`);
+      router.push(`/sites/${payload.generationId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setSubmitting(false);

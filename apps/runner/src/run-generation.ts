@@ -21,6 +21,12 @@ export const RunRequestSchema = z.object({
   generationId: z.string().min(1).max(64),
   projectId: z.string().min(1).max(64),
   goal: z.string().max(4000).optional(),
+  revision: z
+    .object({
+      parentGenerationId: z.string().min(1).max(64),
+      instructions: z.string().min(1).max(4000),
+    })
+    .optional(),
 });
 export type RunRequest = z.infer<typeof RunRequestSchema>;
 

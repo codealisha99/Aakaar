@@ -37,7 +37,7 @@ const app = createApiApp({
   repository,
   storage,
   sandboxManager,
-  triggerWorkflow: async ({ generationId, projectId, goal, mode }) => {
+  triggerWorkflow: async ({ generationId, projectId, goal, mode, revision }) => {
     const effectiveMode = mode ?? (process.env.AAKAAR_MODE === 'simulation' ? 'simulation' : 'live');
     const project = await repository.getProject(projectId);
     if (!project) {
@@ -87,6 +87,7 @@ const app = createApiApp({
         generationId,
         projectId,
         goal,
+        revision,
         retainSandboxOnSuccess: true,
       });
     } finally {

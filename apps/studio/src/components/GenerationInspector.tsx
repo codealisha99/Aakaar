@@ -13,6 +13,8 @@ interface Props {
 
 const cardStyle: React.CSSProperties = {
   background: '#131722',
+  // Dark card on the light app theme: set ink explicitly or text inherits the near-black body color.
+  color: '#e5e7eb',
   border: '1px solid #242b3d',
   borderRadius: 12,
   padding: 20,

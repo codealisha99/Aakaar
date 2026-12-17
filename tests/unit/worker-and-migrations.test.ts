@@ -62,6 +62,7 @@ describe('Phase 1 & 2: Migrations & Cloudflare Worker Foundation', () => {
       '0003_generation_status_and_model_accounting.sql',
       '0004_governance_and_ownership_foundation.sql',
       '0005_stored_objects.sql',
+      '0006_versions_and_revisions.sql',
     ]);
     expect(first.skipped).toEqual([]);
     expect(first.totalStatementsExecuted).toBeGreaterThan(10);

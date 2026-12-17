@@ -41,7 +41,7 @@ export function GenerateWebsiteButton({ normalization }: { normalization: Normal
       if (!res.ok || !payload?.generationId) {
         throw new Error(payload?.message ?? `The generation service returned HTTP ${res.status}.`);
       }
-      router.push(`/generations/${payload.generationId}`);
+      router.push(`/sites/${payload.generationId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start generation. Please try again.');
       setSubmitting(false);

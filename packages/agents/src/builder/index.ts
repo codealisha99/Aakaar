@@ -13,6 +13,7 @@ export const BuilderInputSchema = z.object({
   businessSpec: BusinessSpecificationSchema,
   designSpec: DesignSpecificationSchema,
   repairInstructions: z.string().optional(),
+  revisionInstructions: z.string().optional(),
 });
 export type BuilderInput = z.infer<typeof BuilderInputSchema>;
 
@@ -52,6 +53,7 @@ export class BuilderAgent extends BaseAgent<
         'Default stack: dependency-free static HTML/CSS/JS pages plus server.mjs (node:http, no imports beyond node: builtins) and a package.json whose "build" script genuinely validates the sources (e.g. "node --check server.mjs && node --check app.js"). Fonts load via CSS (e.g. Google Fonts <link>), never via npm.',
         'Only call install_approved_dependencies for real allowlisted npm packages (react, vite, ...) when you deliberately choose a framework.',
         'Traceability contract (checked automatically): put data-section="<kebab-case section name>" on every DesignSpecification section element and data-component="<kebab-case component name>" on every component instance (e.g. section "ContactCta" -> data-section="contact-cta"; component "ClassCard" -> data-component="class-card").',
+        'Revisions (REVISION REQUEST present): the sandbox already contains the previous version of the website. Do NOT rebuild from scratch. Read the files you must change, apply ONLY the requested changes with edit_file or write_file, keep the existing design, pages, sections, and content otherwise, then run_build and publish_preview.',
         'Repairs: shell inspection commands (sed, grep, node -e) are NOT allowed. Read only the files you must change, then fix them with write_file (full rewrite) or edit_file, then run_build and publish_preview. Never finish a repair without changing files.',
         'Workflow: (1) write ALL files with write_file right away — call write_file several times in the same step; do not explore an empty workspace first; (2) run_build; (3) publish_preview; (4) return BuilderOutput.',
         'Run run_build to verify the build succeeds, then call publish_preview to start the preview server.',
@@ -68,6 +70,9 @@ export class BuilderAgent extends BaseAgent<
       `Generation ID: ${input.generationId}`,
       `Task: ${input.taskDescription}`,
       input.repairInstructions ? `REPAIR INSTRUCTIONS:\n${input.repairInstructions}\n` : '',
+      input.revisionInstructions
+        ? `REVISION REQUEST (apply these requested changes to the existing files; keep everything else):\n${input.revisionInstructions}\n`
+        : '',
       `Business Specification:\n${JSON.stringify(input.businessSpec, null, 2)}`,
       '',
       `Design Specification:\n${JSON.stringify(input.designSpec, null, 2)}`,

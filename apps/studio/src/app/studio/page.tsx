@@ -51,28 +51,31 @@ export default async function StudioPage() {
           ) : (
             <div style={{ display: 'grid', gap: 12 }}>
               {generations.map((gen) => (
-                <a
+                <div
                   key={gen.id}
-                  href={`/generations/${gen.id}`}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
+                    gap: 12,
                     padding: 14,
                     borderRadius: 8,
                     background: '#0e111a',
                     border: '1px solid #1f2638',
                     color: '#f4f6fb',
-                    textDecoration: 'none',
                   }}
                 >
-                  <div>
+                  <a href={`/sites/${gen.id}`} style={{ color: '#f4f6fb', textDecoration: 'none' }}>
                     <div style={{ fontWeight: 600 }}>{gen.projectName}</div>
                     <div style={{ fontSize: 12, color: '#9ca3af' }}>
                       <code>{gen.id}</code> • {gen.agentRunCount} agent runs •{' '}
                       {gen.executionMode.toUpperCase()}
                     </div>
-                  </div>
+                  </a>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <a href={`/generations/${gen.id}`} style={{ fontSize: 12, color: '#93c5fd' }}>
+                      Developer view
+                    </a>
                   <span
                     style={{
                       fontSize: 12,
@@ -89,7 +92,8 @@ export default async function StudioPage() {
                   >
                     {gen.status}
                   </span>
-                </a>
+                  </div>
+                </div>
               ))}
             </div>
           )}

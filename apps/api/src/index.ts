@@ -1,5 +1,5 @@
 import type { ExecutionContext } from '@cloudflare/workers-types';
-import { Hono } from 'hono';
+import { type Context, Hono, type Next } from 'hono';
 import {
   createNeonDb,
   InMemoryAakaarRepository,
@@ -142,43 +142,52 @@ export function createWorkerApp(
       : testFallbackRepo);
 
   const maxPerHour = Number.parseInt(env.AAKAAR_MAX_GENERATIONS_PER_HOUR ?? '20', 10);
+  // No auth yet: a global hourly cap keeps anonymous traffic from draining the LLM budget.
+  // ponytail: scans all generations; replace with per-user limits once Better Auth lands.
+  const capGenerationsPerHour = async (c: Context, next: Next) => {
+    const since = Date.now() - 60 * 60 * 1000;
+    const recent = (await repository.listGenerations()).filter(
+      (g) => new Date(g.createdAt).getTime() >= since
+    ).length;
+    if (recent >= maxPerHour) {
+      return c.json(
+        { error: 'RATE_LIMITED', message: 'Generation limit reached for this hour. Try again later.' },
+        429
+      );
+    }
+    return next();
+  };
   if (envStatus.workflowRunnerConfigured) {
-    // No auth yet: a global hourly cap keeps anonymous traffic from draining the LLM budget.
-    // ponytail: scans all generations; replace with per-user limits once Better Auth lands.
-    workerApp.post('/generations', async (c, next) => {
-      const since = Date.now() - 60 * 60 * 1000;
-      const recent = (await repository.listGenerations()).filter(
-        (g) => new Date(g.createdAt).getTime() >= since
-      ).length;
-      if (recent >= maxPerHour) {
-        return c.json(
-          { error: 'RATE_LIMITED', message: 'Generation limit reached for this hour. Try again later.' },
-          429
-        );
-      }
-      return next();
-    });
+    workerApp.post('/generations', capGenerationsPerHour);
+    workerApp.post('/generations/:id/revisions', capGenerationsPerHour);
   }
+
+  const callRunner = (path: string, body: unknown, timeoutMs: number) =>
+    fetch(`${env.EXECUTION_RUNNER_URL!.replace(/\/+$/, '')}${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.EXECUTION_RUNNER_TOKEN}`,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
 
   const apiApp = createApiApp({
     repository,
     storage: env.DATABASE_URL ? new PostgresObjectStorageAdapter(env.DATABASE_URL) : undefined,
     isWorkflowAvailable: () => envStatus.workflowRunnerConfigured,
     workflowUnavailableReason: unavailableMessage,
-    triggerWorkflow: async ({ generationId, projectId, goal }) => {
+    triggerWorkflow: async ({ generationId, projectId, goal, revision }) => {
       if (!envStatus.workflowRunnerConfigured) throw new Error(unavailableMessage);
-      const res = await fetch(`${env.EXECUTION_RUNNER_URL!.replace(/\/+$/, '')}/api/run`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${env.EXECUTION_RUNNER_TOKEN}`,
-        },
-        body: JSON.stringify({ generationId, projectId, goal }),
-      });
+      const res = await callRunner('/api/run', { generationId, projectId, goal, revision }, 30_000);
       if (!res.ok) {
         throw new Error(`Execution runner rejected generation (${res.status}): ${await res.text()}`);
       }
     },
+    fetchSuggestions: envStatus.workflowRunnerConfigured
+      ? (generationId) => callRunner('/api/suggest', { generationId }, 60_000)
+      : undefined,
   });
 
   workerApp.route('/', apiApp);
