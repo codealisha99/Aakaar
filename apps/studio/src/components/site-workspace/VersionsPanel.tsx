@@ -5,7 +5,7 @@ import { setCurrentVersion } from '../../lib/site-api';
 import { describeSiteError } from '../../lib/site-errors';
 import type { VersionsState } from './use-site-versions';
 import { VersionRow } from './VersionRow';
-import { eyebrow, errorText, noticeText, secondaryButton } from './styles';
+import { button, cx, display, errorText, eyebrow, noticeText } from '../ui';
 
 interface Props {
   generationId: string;
@@ -35,7 +35,7 @@ export function VersionsPanel({ generationId, projectId, versions, onRetry, onRe
 
   if (versions.phase === 'loading') {
     return (
-      <p role="status" style={noticeText}>
+      <p role="status" className={noticeText}>
         Loading your versions…
       </p>
     );
@@ -43,12 +43,12 @@ export function VersionsPanel({ generationId, projectId, versions, onRetry, onRe
 
   if (versions.phase === 'unavailable') {
     return (
-      <section aria-labelledby="sw-history-title" style={{ display: 'grid', gap: 10 }}>
-        <p style={eyebrow}>History</p>
-        <h3 id="sw-history-title" className="aakaar-display" style={{ margin: 0, fontSize: 24 }}>
+      <section aria-labelledby="sw-history-title" className="grid gap-2.5">
+        <p className={eyebrow}>History</p>
+        <h3 id="sw-history-title" className={cx(display, 'text-2xl')}>
           Version history will appear here
         </h3>
-        <p style={noticeText}>
+        <p className={noticeText}>
           Every change you make is kept as a version, so you can compare them and return to any
           ready one.
         </p>
@@ -58,15 +58,14 @@ export function VersionsPanel({ generationId, projectId, versions, onRetry, onRe
 
   if (versions.phase === 'error') {
     return (
-      <div style={{ display: 'grid', gap: 12 }}>
-        <p role="alert" style={errorText}>
+      <div className="grid gap-3">
+        <p role="alert" className={errorText}>
           {versions.message}
         </p>
         <button
           type="button"
           onClick={onRetry}
-          className="aakaar-focus-ring"
-          style={{ ...secondaryButton, justifySelf: 'start' }}
+          className={cx(button('ghost', 'sm'), 'justify-self-start')}
         >
           Try again
         </button>
@@ -77,27 +76,21 @@ export function VersionsPanel({ generationId, projectId, versions, onRetry, onRe
   const list = [...versions.payload.versions].sort((a, b) => b.version - a.version);
 
   return (
-    <section aria-labelledby="sw-versions-title" style={{ display: 'grid', gap: 12 }}>
+    <section aria-labelledby="sw-versions-title" className="grid gap-3">
       <div>
-        <p style={eyebrow}>History</p>
-        <h3 id="sw-versions-title" className="aakaar-display" style={{ margin: 0, fontSize: 24 }}>
+        <p className={eyebrow}>History</p>
+        <h3 id="sw-versions-title" className={cx(display, 'text-2xl')}>
           {versions.payload.projectName}
         </h3>
       </div>
       {error && (
-        <p role="alert" style={errorText}>
+        <p role="alert" className={errorText}>
           {error}
         </p>
       )}
       <ol
         aria-label="Versions, newest first"
-        style={{
-          listStyle: 'none',
-          margin: 0,
-          padding: 0,
-          display: 'grid',
-          gap: 10,
-        }}
+        className="m-0 grid list-none gap-2.5 p-0"
       >
         {list.map((version) => (
           <VersionRow

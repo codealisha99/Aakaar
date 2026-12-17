@@ -6,15 +6,31 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 AAKAAR_ENV = "development"
 
+# Sign-up and sign-in: at most 10 attempts per IP per minute. Bindings are not inherited, so each env repeats it.
+[[ratelimits]]
+name = "AUTH_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
 [env.staging]
 name = "aakaar-api-staging"
 [env.staging.vars]
 AAKAAR_ENV = "staging"
 
+[[env.staging.ratelimits]]
+name = "AUTH_RATE_LIMITER"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }
+
 [env.production]
 name = "aakaar-api-production"
 [env.production.vars]
 AAKAAR_ENV = "production"
+
+[[env.production.ratelimits]]
+name = "AUTH_RATE_LIMITER"
+namespace_id = "1003"
+simple = { limit = 10, period = 60 }
 
 # Required secrets (configure via `wrangler secret put <NAME>` or `.dev.vars` locally):
 # - DATABASE_URL (Neon PostgreSQL connection string)

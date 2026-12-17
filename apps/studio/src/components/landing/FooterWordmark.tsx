@@ -45,9 +45,19 @@ export function FooterWordmark() {
   }, []);
 
   return (
-    <div ref={ref} className="lp-giant" aria-hidden="true">
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="-mb-[2.6vw] flex select-none justify-center whitespace-nowrap pt-[2vw] font-display text-[23vw] font-black leading-[0.8] tracking-[-0.04em] text-marigold"
+    >
       {LETTERS.map((ch, i) => (
-        <span key={i}>{ch}</span>
+        // --w (the letter's width axis) is driven by the pointer effect above.
+        <span
+          key={i}
+          className="inline-block [--w:100] [font-variation-settings:'wdth'_var(--w)] transition-[font-variation-settings] duration-500 ease-out"
+        >
+          {ch}
+        </span>
       ))}
     </div>
   );

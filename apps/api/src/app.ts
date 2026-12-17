@@ -1,4 +1,4 @@
-import { type Context, Hono } from 'hono';
+import { type Context, Hono, type Next } from 'hono';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
 import {
@@ -10,10 +10,11 @@ import {
   NotFoundError,
   type ObjectStorageAdapter,
 } from '@aakaar/shared';
-import type { AakaarRepository } from '@aakaar/database';
+import type { AakaarRepository, AuthStore } from '@aakaar/database';
 import type { SandboxManager } from '@aakaar/sandbox';
 import { buildZipArchive } from './zip.js';
 import { CreateEditRequestSchema, createManualVersion } from './edits.js';
+import { createAccountApp, resolveUser } from './account.js';
 
 export const CreateGenerationRequestSchema = z.object({
   projectName: z.string().min(1),
@@ -53,7 +54,14 @@ export interface ApiDependencies {
   checkPreviewAvailable?: (url: string) => Promise<boolean>;
   /** Proxies the runner's suggestion call; the response is validated here before it reaches clients. */
   fetchSuggestions?: (generationId: string) => Promise<Response>;
+  /** Accounts. Without it there are no /auth routes and every site is anonymous. */
+  authStore?: AuthStore;
+  /** False when this caller has made too many sign-in attempts. Omitted: no limit (local dev). */
+  allowAuthAttempt?: (c: Context) => Promise<boolean>;
 }
+
+/** The published site and its download stay public: they are opened as plain links, so they carry no token. */
+const PUBLIC_GENERATION_ROUTES = new Set(['preview', 'archive']);
 
 const logger = new ConsoleLogger('AakaarAPI');
 
@@ -164,9 +172,46 @@ export function createApiApp(deps: ApiDependencies): Hono {
 
   app.get('/health', (c) => c.json({ status: 'ok', service: 'aakaar-api' }));
 
+  if (deps.authStore) {
+    app.route(
+      '/',
+      createAccountApp({
+        authStore: deps.authStore,
+        repository: deps.repository,
+        allowAttempt: deps.allowAuthAttempt,
+      })
+    );
+  }
+
+  // A site with an owner can only be read or changed by that owner; sites nobody owns stay open.
+  const ownerOnly = (ownerOf: (c: Context) => Promise<string | null | undefined>) =>
+    async (c: Context, next: Next) => {
+      const ownerId = await ownerOf(c);
+      if (!ownerId) return next();
+      const user = deps.authStore ? await resolveUser(c, deps.authStore) : null;
+      if (user?.id === ownerId) return next();
+      return user
+        ? c.json({ error: 'FORBIDDEN', message: 'This website belongs to another account.' }, 403)
+        : c.json({ error: 'UNAUTHORIZED', message: 'Sign in to open this website.' }, 401);
+    };
+  const generationOwner = ownerOnly(async (c) => {
+    const route = c.req.path.split('/')[3];
+    if (route && PUBLIC_GENERATION_ROUTES.has(route)) return null;
+    return (await deps.repository.getGeneration(c.req.param('id') ?? ''))?.userId;
+  });
+  const projectOwner = ownerOnly(
+    async (c) => (await deps.repository.getProject(c.req.param('projectId') ?? ''))?.userId
+  );
+  app.use('/generations/:id', generationOwner);
+  app.use('/generations/:id/*', generationOwner);
+  app.use('/projects/:projectId/*', projectOwner);
+
   app.get('/generations', async (c) => {
     // ponytail: 2 DB round-trips per row (each a Worker subrequest, 50 max on Free); cap rows until this becomes a join + pagination.
-    const generations = (await deps.repository.listGenerations()).slice(0, LIST_LIMIT);
+    // Developer list: only sites nobody owns, so account holders' sites are never listed publicly.
+    const generations = (await deps.repository.listGenerations())
+      .filter((g) => !g.userId)
+      .slice(0, LIST_LIMIT);
     const enriched = await Promise.all(
       generations.map(async (gen) => {
         const project = await deps.repository.getProject(gen.projectId);
@@ -203,7 +248,10 @@ export function createApiApp(deps: ApiDependencies): Hono {
       return workflowUnavailable(c);
     }
 
+    // Signed-in builds belong to the account; anonymous ones can be claimed after signing up.
+    const owner = deps.authStore ? await resolveUser(c, deps.authStore) : null;
     const project = await deps.repository.createProject({
+      ...(owner ? { userId: owner.id } : {}),
       name: parsed.data.projectName,
       businessSpec: parsed.data.businessSpec,
     });

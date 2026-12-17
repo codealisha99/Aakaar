@@ -2,7 +2,7 @@
 
 import { EditCanvas } from './EditCanvas';
 import type { EditSession } from './use-edit-session';
-import { noticeText, errorText, surface } from './styles';
+import { card, cx, errorText, noticeText } from '../ui';
 
 interface Props {
   session: EditSession;
@@ -12,8 +12,8 @@ interface Props {
 export function EditStage({ session }: Props) {
   if (session.loadError) {
     return (
-      <section aria-label="Visual editor" style={{ ...surface, padding: 20 }}>
-        <p role="alert" style={errorText}>
+      <section aria-label="Visual editor" className={cx(card, 'p-5')}>
+        <p role="alert" className={errorText}>
           {session.loadError}
         </p>
       </section>
@@ -21,15 +21,15 @@ export function EditStage({ session }: Props) {
   }
   if (!session.ready) {
     return (
-      <section aria-label="Visual editor" style={{ ...surface, padding: 20 }}>
-        <p role="status" style={noticeText}>
+      <section aria-label="Visual editor" className={cx(card, 'p-5')}>
+        <p role="status" className={noticeText}>
           Opening the editor…
         </p>
       </section>
     );
   }
   return (
-    <section aria-label="Visual editor" style={{ ...surface, padding: 16 }}>
+    <section aria-label="Visual editor" className={cx(card, 'p-4')}>
       <EditCanvas
         key={`${session.nonce}:${session.selectedPage}`}
         title={`Editable preview of ${session.selectedPage.replace(/^workspace\//, '')}`}

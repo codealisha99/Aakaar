@@ -398,9 +398,16 @@ export const useLocale = () => useContext(LocaleContext);
 export function LanguageToggle() {
   const { locale, setLocale, t } = useLocale();
   return (
-    <div role="group" aria-label={t.nav.language} className="lang-toggle">
+    <div role="group" aria-label={t.nav.language} className="inline-flex rounded-full border border-line bg-paper p-0.5">
       {(['en', 'hi'] as const).map((l) => (
-        <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)} lang={l}>
+        <button
+          key={l}
+          type="button"
+          aria-pressed={locale === l}
+          onClick={() => setLocale(l)}
+          lang={l}
+          className="rounded-full px-2.5 py-1 text-xs font-semibold text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-olive aria-pressed:bg-ink aria-pressed:text-ivory"
+        >
           {l === 'en' ? 'EN' : 'हिं'}
         </button>
       ))}

@@ -1,6 +1,8 @@
+import Link from 'next/link';
+import { useHasSession } from '../../lib/account';
 import { AakaarBrandMark } from '../AakaarBrandMark';
 import { StatusPill } from './StatusPill';
-import { disabledButton, primaryButton, secondaryButton } from './styles';
+import { button, cx, display, focusRing } from '../ui';
 
 interface Props {
   generationId: string;
@@ -11,7 +13,8 @@ interface Props {
   archiveUrl: string | null;
 }
 
-const linkBase = { minHeight: 40, padding: '8px 14px', fontSize: 13.5 };
+// Disabled links can't take the `disabled` attribute, so they borrow the disabled look directly.
+const unavailable = 'cursor-not-allowed opacity-55';
 
 export function SiteTopBar({
   generationId,
@@ -21,98 +24,46 @@ export function SiteTopBar({
   openUrl,
   archiveUrl,
 }: Props) {
+  const hasSession = useHasSession();
   return (
-    <header
-      style={{
-        borderBottom: '1px solid var(--border-hairline)',
-        backgroundColor: 'rgba(250, 250, 252, 0.88)',
-        backdropFilter: 'blur(8px)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 10,
-      }}
-    >
-      <div
-        className="sw-topbar"
-        style={{
-          maxWidth: 1240,
-          margin: '0 auto',
-          padding: '14px 24px',
-          display: 'flex',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 14,
-        }}
-      >
+    <header className="sticky top-0 z-10 border-b border-line bg-ivory/88 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-3.5 px-4 py-3 sm:px-6 sm:py-3.5">
         <AakaarBrandMark compact />
-        <span
-          aria-hidden="true"
-          style={{ width: 1, height: 28, background: 'var(--border-hairline)' }}
-        />
-        <div
-          style={{
-            minWidth: 0,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          <h1 className="aakaar-display" style={{ margin: 0, fontSize: 22, lineHeight: 1.1 }}>
-            {siteName}
-          </h1>
-          <span style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>{versionLabel}</span>
+        <span aria-hidden="true" className="h-7 w-px bg-line" />
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className={cx(display, 'm-0 text-[22px] leading-[1.1]')}>{siteName}</h1>
+          <span className="text-[13px] text-ink-2">{versionLabel}</span>
           <StatusPill status={status} />
         </div>
 
-        <div
-          style={{
-            marginLeft: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 8,
-          }}
-        >
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {hasSession && (
+            <Link href="/dashboard" className={button('text', 'sm')}>
+              My websites
+            </Link>
+          )}
           {openUrl ? (
-            <a
-              href={openUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="aakaar-focus-ring"
-              style={{ ...secondaryButton, ...linkBase }}
-            >
+            <a href={openUrl} target="_blank" rel="noopener noreferrer" className={button('ghost', 'sm')}>
               Open site
-              <span className="sw-sr-only"> in a new tab</span>
+              <span className="sr-only"> in a new tab</span>
             </a>
           ) : (
-            <span aria-disabled="true" style={{ ...disabledButton, ...linkBase }}>
+            <span aria-disabled="true" className={cx(button('ghost', 'sm'), unavailable)}>
               Open site
             </span>
           )}
           {archiveUrl ? (
-            <a
-              href={archiveUrl}
-              download
-              className="aakaar-focus-ring"
-              style={{ ...primaryButton, ...linkBase }}
-            >
+            <a href={archiveUrl} download className={button('olive', 'sm')}>
               Download (.zip)
             </a>
           ) : (
-            <span aria-disabled="true" style={{ ...disabledButton, ...linkBase }}>
+            <span aria-disabled="true" className={cx(button('olive', 'sm'), unavailable)}>
               Download (.zip)
             </span>
           )}
           <a
             href={`/generations/${generationId}`}
-            className="aakaar-focus-ring"
-            style={{
-              fontSize: 12.5,
-              color: 'var(--ink-muted)',
-              padding: '8px 6px',
-              textDecoration: 'underline',
-            }}
+            className={cx('px-1.5 py-2 text-[12.5px] text-ink-muted underline', focusRing)}
           >
             Developer view
           </a>

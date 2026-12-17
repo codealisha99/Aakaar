@@ -5,7 +5,7 @@ import { useElementWidth } from './use-element-width';
 import { DEVICE_PRESETS, type DeviceKey } from './devices';
 import { DeviceToggle } from './DeviceToggle';
 import { ScaledFrame } from './ScaledFrame';
-import { secondaryButton, surface, noticeText } from './styles';
+import { button, card, cx, noticeText } from '../ui';
 
 interface Props {
   previewUrl: string;
@@ -20,38 +20,23 @@ export function PreviewStage({ previewUrl, siteName, note }: Props) {
   const preset = DEVICE_PRESETS.find((d) => d.key === device);
 
   return (
-    <section aria-label="Site preview" style={{ ...surface, padding: 16 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-          marginBottom: 14,
-        }}
-      >
+    <section aria-label="Site preview" className={cx(card, 'p-4')}>
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
         <DeviceToggle value={device} onChange={setDevice} />
         <button
           type="button"
           onClick={() => setReloadKey((k) => k + 1)}
-          className="aakaar-focus-ring"
-          style={{
-            ...secondaryButton,
-            minHeight: 36,
-            padding: '6px 14px',
-            fontSize: 13,
-          }}
+          className={button('ghost', 'sm')}
         >
           Refresh preview
         </button>
       </div>
       {note && (
-        <p role="status" style={{ ...noticeText, marginBottom: 14 }}>
+        <p role="status" className={cx(noticeText, 'mb-3.5')}>
           {note}
         </p>
       )}
-      <div ref={ref} style={{ display: 'flex', justifyContent: 'center', minWidth: 0 }}>
+      <div ref={ref} className="flex min-w-0 justify-center">
         {preset && (
           <ScaledFrame
             key={`${reloadKey}-${device}`}

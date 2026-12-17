@@ -12,7 +12,7 @@ import { EditStage } from './EditStage';
 import { useEditSession } from './use-edit-session';
 import { useSiteGeneration } from './use-site-generation';
 import { hasRunningRevisionOf, useSiteVersions } from './use-site-versions';
-import { noticeText } from './styles';
+import { cx, errorText, focusRing, noticeText } from '../ui';
 
 interface Props {
   generationId: string;
@@ -60,18 +60,14 @@ export function SiteWorkspace({ generationId }: Props) {
     return (
       <Shell>
         {site.loadError ? (
-          <div role="alert" style={{ display: 'grid', gap: 12, justifyItems: 'start' }}>
-            <p style={{ ...noticeText, color: 'var(--danger)' }}>{site.loadError}</p>
-            <a
-              href="/studio"
-              className="aakaar-focus-ring"
-              style={{ color: 'var(--accent-olive)', fontSize: 14 }}
-            >
-              Back to your sites
+          <div role="alert" className="grid justify-items-start gap-3">
+            <p className={errorText}>{site.loadError}</p>
+            <a href="/dashboard" className={cx('text-sm text-olive', focusRing)}>
+              Go to your websites
             </a>
           </div>
         ) : (
-          <p role="status" style={noticeText}>
+          <p role="status" className={noticeText}>
             Loading your site…
           </p>
         )}
@@ -112,10 +108,7 @@ export function SiteWorkspace({ generationId }: Props) {
   }
 
   return (
-    <div
-      className="aakaar-grid-bg"
-      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
-    >
+    <div className="flex min-h-screen flex-col">
       <SiteTopBar
         generationId={generationId}
         siteName={siteName}
@@ -124,9 +117,9 @@ export function SiteWorkspace({ generationId }: Props) {
         openUrl={status === 'completed' || previewReady ? previewUrl : null}
         archiveUrl={status === 'completed' ? archiveUrlFor(generationId) : null}
       />
-      <div className="sw-layout">
-        <div className="sw-main">{stage}</div>
-        <aside className="sw-aside">
+      <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 items-start gap-6 px-4 pt-5 pb-12 sm:px-6 sm:pt-7 sm:pb-16 min-[960px]:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0">{stage}</div>
+        <aside className="min-w-0 min-[960px]:sticky min-[960px]:top-24">
           <SidePanel
             tab={tab}
             onTabChange={changeTab}
@@ -146,8 +139,8 @@ export function SiteWorkspace({ generationId }: Props) {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="aakaar-grid-bg" style={{ minHeight: '100vh', padding: '48px 24px' }}>
-      <div style={{ maxWidth: 560, margin: '0 auto' }}>{children}</div>
+    <main className="min-h-screen px-6 py-12">
+      <div className="mx-auto max-w-[560px]">{children}</div>
     </main>
   );
 }

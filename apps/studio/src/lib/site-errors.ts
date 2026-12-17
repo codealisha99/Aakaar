@@ -18,6 +18,8 @@ export function describeSiteError(err: unknown, context: SiteErrorContext): stri
     case 'conflict':
       if (context === 'restore') return "This version isn't ready to restore yet.";
       return "This version is still being built, so it can't be changed yet. Wait until it's ready and try again.";
+    case 'locked':
+      return 'This website belongs to an Aakaar account. Sign in with that account to open it.';
     case 'not_found':
       if (context === 'suggest')
         return "Question suggestions aren't available for this version yet.";

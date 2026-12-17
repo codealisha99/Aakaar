@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchFollowUps } from '../lib/discovery-api';
 import { useLocale } from '../lib/i18n';
 import { track } from '../lib/analytics';
+import { button } from './ui';
 
 const MIN_CHARS = 40;
 const DEBOUNCE_MS = 1800;
@@ -46,14 +47,14 @@ export function FollowUpHints({
 
   if (hidden || hints.length === 0) return null;
   return (
-    <div className="hints" role="note" aria-live="polite">
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline' }}>
-        <span className="hints-title">{t.hints.title}</span>
-        <button type="button" className="btn btn-text btn-sm" onClick={() => setHidden(true)}>
+    <div className="rounded-md border-l-3 border-olive bg-olive-soft px-4 py-3 text-sm" role="note" aria-live="polite">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[13px] font-semibold">{t.hints.title}</span>
+        <button type="button" className={button('text', 'sm')} onClick={() => setHidden(true)}>
           {t.hints.dismiss}
         </button>
       </div>
-      <ul>
+      <ul className="mt-1.5 list-disc pl-[18px] leading-relaxed text-ink-2">
         {hints.map((hint) => (
           <li key={hint}>{hint}</li>
         ))}

@@ -80,15 +80,7 @@ export function EditCanvas({
       srcDoc={srcDoc}
       sandbox="allow-same-origin"
       onLoad={handleLoad}
-      style={{
-        display: 'block',
-        width: '100%',
-        height: 'min(72vh, 760px)',
-        minHeight: 420,
-        border: '1px solid var(--border-hairline)',
-        borderRadius: 'var(--radius-md, 12px)',
-        backgroundColor: '#fff',
-      }}
+      className="block h-[min(72vh,760px)] min-h-105 w-full rounded-md border border-line bg-white"
     />
   );
 }

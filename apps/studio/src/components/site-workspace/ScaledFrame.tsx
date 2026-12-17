@@ -19,29 +19,15 @@ export function ScaledFrame({ src, title, device, availableWidth }: Props) {
 
   return (
     <div
-      style={{
-        width: device.width * scale,
-        height: device.height * scale,
-        maxWidth: '100%',
-        overflow: 'hidden',
-        backgroundColor: '#fff',
-        border: '1px solid var(--border-hairline)',
-        borderRadius: 'var(--radius-md)',
-        boxShadow: '0 18px 40px -28px rgba(27, 30, 79, 0.35)',
-      }}
+      className="max-w-full overflow-hidden rounded-md border border-line bg-white shadow-[0_18px_40px_-28px_rgb(27_30_79/0.35)]"
+      style={{ width: device.width * scale, height: device.height * scale }}
     >
       <iframe
         src={src}
         title={title}
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-        style={{
-          display: 'block',
-          width: device.width,
-          height: device.height,
-          border: 0,
-          transform: `scale(${scale})`,
-          transformOrigin: 'top left',
-        }}
+        className="block origin-top-left border-0"
+        style={{ width: device.width, height: device.height, transform: `scale(${scale})` }}
       />
     </div>
   );

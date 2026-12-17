@@ -120,6 +120,21 @@ export class FileAakaarRepository extends InMemoryAakaarRepository {
     return super.listGenerations();
   }
 
+  override async listUserProjects(userId: string): Promise<Project[]> {
+    this.syncFromDiskIfChanged();
+    return super.listUserProjects(userId);
+  }
+
+  override async listUserGenerations(userId: string): Promise<Generation[]> {
+    this.syncFromDiskIfChanged();
+    return super.listUserGenerations(userId);
+  }
+
+  override async claimProject(projectId: string, userId: string): Promise<boolean> {
+    this.syncFromDiskIfChanged();
+    return super.claimProject(projectId, userId);
+  }
+
   override async listTasks(generationId: string): Promise<Task[]> {
     this.syncFromDiskIfChanged();
     return super.listTasks(generationId);

@@ -6,14 +6,7 @@ import { getSuggestions, requestRevision, type SiteQuestion } from '../../lib/si
 import { describeSiteError } from '../../lib/site-errors';
 import { composeGuidedInstructions, type GuidedAnswer } from '../../lib/site-format';
 import { QuestionCard, type AnswerState } from './QuestionCard';
-import {
-  disabledButton,
-  eyebrow,
-  errorText,
-  noticeText,
-  primaryButton,
-  secondaryButton,
-} from './styles';
+import { button, cx, errorText, eyebrow, noticeText } from '../ui';
 
 type Phase = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -87,12 +80,12 @@ export function GuidedQuestions({ generationId, blocked }: Props) {
   };
 
   return (
-    <section aria-labelledby="sw-guided-heading" style={{ display: 'grid', gap: 14 }}>
+    <section aria-labelledby="sw-guided-heading" className="grid gap-3.5">
       <div>
-        <p id="sw-guided-heading" style={eyebrow}>
+        <p id="sw-guided-heading" className={eyebrow}>
           Guided improvements
         </p>
-        <p style={{ ...noticeText, marginBottom: 12 }}>
+        <p className={cx(noticeText, 'mb-3')}>
           Answer a few questions and Aakaar will turn your answers into changes.
         </p>
         {phase !== 'ready' && (
@@ -100,11 +93,7 @@ export function GuidedQuestions({ generationId, blocked }: Props) {
             type="button"
             onClick={ask}
             disabled={blocked || phase === 'loading'}
-            className="aakaar-focus-ring"
-            style={{
-              ...(blocked || phase === 'loading' ? disabledButton : secondaryButton),
-              width: '100%',
-            }}
+            className={cx(button('ghost'), 'w-full')}
           >
             {phase === 'error' ? 'Try again' : 'Ask me questions to improve it'}
           </button>
@@ -112,45 +101,26 @@ export function GuidedQuestions({ generationId, blocked }: Props) {
       </div>
 
       {phase === 'loading' && (
-        <p
-          role="status"
-          aria-live="polite"
-          style={{
-            ...noticeText,
-            display: 'flex',
-            gap: 10,
-            alignItems: 'center',
-          }}
-        >
-          <span
-            className="sw-pulse"
-            aria-hidden="true"
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 999,
-              background: 'var(--accent-olive)',
-              flexShrink: 0,
-            }}
-          />
+        <p role="status" aria-live="polite" className={cx(noticeText, 'flex items-center gap-2.5')}>
+          <span aria-hidden="true" className="size-2 shrink-0 animate-breathe rounded-full bg-olive" />
           Reading your site and drafting a few questions. This can take up to 30 seconds.
         </p>
       )}
 
       {phase === 'error' && error && (
-        <p role="alert" style={errorText}>
+        <p role="alert" className={errorText}>
           {error}
         </p>
       )}
 
       {phase === 'ready' && questions.length === 0 && (
-        <p role="status" style={noticeText}>
+        <p role="status" className={noticeText}>
           Nothing stands out right now. Your site already covers the essentials.
         </p>
       )}
 
       {phase === 'ready' && questions.length > 0 && (
-        <div style={{ display: 'grid', gap: 22 }}>
+        <div className="grid gap-5.5">
           {questions.map((q) => (
             <QuestionCard
               key={q.id}
@@ -161,7 +131,7 @@ export function GuidedQuestions({ generationId, blocked }: Props) {
             />
           ))}
           {error && (
-            <p role="alert" style={errorText}>
+            <p role="alert" className={errorText}>
               {error}
             </p>
           )}
@@ -169,11 +139,7 @@ export function GuidedQuestions({ generationId, blocked }: Props) {
             type="button"
             onClick={apply}
             disabled={pairs.length === 0 || blocked || submitting}
-            className="aakaar-focus-ring"
-            style={{
-              ...(pairs.length === 0 || blocked || submitting ? disabledButton : primaryButton),
-              width: '100%',
-            }}
+            className={cx(button('olive'), 'w-full')}
           >
             {submitting ? 'Starting your change…' : 'Apply my answers'}
           </button>

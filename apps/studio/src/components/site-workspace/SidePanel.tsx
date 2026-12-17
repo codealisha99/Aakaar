@@ -4,7 +4,7 @@ import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ImprovePanel } from './ImprovePanel';
 import { VersionsPanel } from './VersionsPanel';
 import type { VersionsState } from './use-site-versions';
-import { surface } from './styles';
+import { card, cx, focusRing } from '../ui';
 
 export type SideTab = 'improve' | 'versions' | 'edit';
 
@@ -61,16 +61,8 @@ export function SidePanel({
   };
 
   return (
-    <div style={{ ...surface, overflow: 'hidden' }}>
-      <div
-        role="tablist"
-        aria-label="Site tools"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`,
-          borderBottom: '1px solid var(--border-hairline)',
-        }}
-      >
+    <div className={cx(card, 'overflow-hidden')}>
+      <div role="tablist" aria-label="Site tools" className="grid auto-cols-fr grid-flow-col border-b border-line">
         {TABS.map((t) => {
           const selected = t.key === tab;
           return (
@@ -87,18 +79,11 @@ export function SidePanel({
               tabIndex={selected ? 0 : -1}
               onClick={() => onTabChange(t.key)}
               onKeyDown={handleKey}
-              className="aakaar-focus-ring"
-              style={{
-                minHeight: 52,
-                border: 'none',
-                borderBottom: selected ? '2px solid var(--accent-olive)' : '2px solid transparent',
-                background: 'transparent',
-                color: selected ? 'var(--ink-primary)' : 'var(--ink-secondary)',
-                fontFamily: 'inherit',
-                fontSize: 14,
-                fontWeight: selected ? 600 : 500,
-                cursor: 'pointer',
-              }}
+              className={cx(
+                'min-h-13 border-b-2 text-sm transition-colors duration-200 focus-visible:-outline-offset-2',
+                selected ? 'border-olive font-semibold text-ink' : 'border-transparent font-medium text-ink-2 hover:text-ink',
+                focusRing,
+              )}
             >
               {t.label}
             </button>
@@ -111,7 +96,7 @@ export function SidePanel({
         role="tabpanel"
         aria-labelledby="sw-tab-improve"
         hidden={tab !== 'improve'}
-        style={{ padding: 20 }}
+        className="p-5"
       >
         <ImprovePanel generationId={generationId} blockedReason={blockedReason} />
       </div>
@@ -122,7 +107,7 @@ export function SidePanel({
           role="tabpanel"
           aria-labelledby="sw-tab-edit"
           hidden={tab !== 'edit'}
-          style={{ padding: 20 }}
+          className="p-5"
         >
           {editPanel}
         </div>
@@ -133,7 +118,7 @@ export function SidePanel({
         role="tabpanel"
         aria-labelledby="sw-tab-versions"
         hidden={tab !== 'versions'}
-        style={{ padding: 20 }}
+        className="p-5"
       >
         <VersionsPanel
           generationId={generationId}

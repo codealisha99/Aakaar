@@ -1,7 +1,7 @@
 'use client';
 
 import { DEVICE_PRESETS, type DeviceKey } from './devices';
-import { secondaryButton, primaryButton } from './styles';
+import { button } from '../ui';
 
 interface Props {
   value: DeviceKey;
@@ -10,11 +10,7 @@ interface Props {
 
 export function DeviceToggle({ value, onChange }: Props) {
   return (
-    <div
-      role="group"
-      aria-label="Preview device"
-      style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
-    >
+    <div role="group" aria-label="Preview device" className="flex flex-wrap gap-1.5">
       {DEVICE_PRESETS.map((device) => {
         const pressed = device.key === value;
         return (
@@ -23,13 +19,7 @@ export function DeviceToggle({ value, onChange }: Props) {
             type="button"
             aria-pressed={pressed}
             onClick={() => onChange(device.key)}
-            className="aakaar-focus-ring"
-            style={{
-              ...(pressed ? primaryButton : secondaryButton),
-              minHeight: 36,
-              padding: '6px 14px',
-              fontSize: 13,
-            }}
+            className={button(pressed ? 'olive' : 'ghost', 'sm')}
           >
             {device.label}
           </button>

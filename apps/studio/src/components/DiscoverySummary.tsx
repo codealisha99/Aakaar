@@ -12,6 +12,7 @@ import {
 import { DISCOVERY_QUESTIONS, type DiscoveryQuestion } from '../lib/questionnaire/questions';
 import { localizeQuestion } from '../lib/questionnaire/questions-hi';
 import { GenerateWebsiteButton } from './GenerateWebsiteButton';
+import { button, card, cx, display, eyebrow } from './ui';
 
 interface DiscoverySummaryProps {
   state: QuestionnaireState;
@@ -61,8 +62,8 @@ export function DiscoverySummary({ state, normalization, onEdit, onBack, onGener
 
   return (
     <section data-testid="questionnaire-summary" aria-labelledby="summary-heading">
-      <p className="eyebrow">{t.summary.eyebrow}</p>
-      <h1 id="summary-heading" className="aakaar-display" style={{ fontSize: 'clamp(36px, 5vw, 56px)', margin: '0 0 14px' }}>
+      <p className={eyebrow}>{t.summary.eyebrow}</p>
+      <h1 id="summary-heading" className={cx(display, 'mb-3.5 text-[clamp(36px,5vw,56px)]')}>
         {identity?.businessName ? (
           <>
             {t.summary.titleBefore}
@@ -73,50 +74,38 @@ export function DiscoverySummary({ state, normalization, onEdit, onBack, onGener
           t.summary.titleGeneric
         )}
       </h1>
-      <p className="disc-desc">{t.summary.body}</p>
+      <p className="mb-[30px] max-w-[60ch] text-[16.5px] leading-[1.65] text-ink-2">{t.summary.body}</p>
 
       {photos.length > 0 && (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 24, overflowX: 'auto' }}>
+        <div className="mb-6 flex gap-2 overflow-x-auto">
           {photos.slice(0, 6).map((f) => (
             <SummaryThumb key={f.id} item={f} />
           ))}
         </div>
       )}
 
-      <div className="card" style={{ overflow: 'hidden', marginBottom: 28 }}>
+      <div className={cx(card, 'mb-7 divide-y divide-line overflow-hidden')}>
         {DISCOVERY_QUESTIONS.map((raw, idx) => {
           const q = localizeQuestion(raw, locale);
           const lines = describeAnswer(q, state.answers[q.id], t);
           const skipped = state.skippedIds.includes(q.id);
           return (
-            <div
-              key={q.id}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '36px minmax(0,1fr) auto',
-                gap: 12,
-                padding: '18px 20px',
-                borderTop: idx === 0 ? 'none' : '1px solid var(--border-hairline)',
-              }}
-            >
-              <span className="aakaar-mono" style={{ fontSize: 12, color: 'var(--ink-muted)', paddingTop: 2 }}>
+            <div key={q.id} className="grid grid-cols-[36px_minmax(0,1fr)_auto] gap-3 px-5 py-[18px]">
+              <span className="pt-0.5 font-mono text-xs text-ink-muted">
                 {String(q.order).padStart(2, '0')}
               </span>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', marginBottom: 4 }}>{q.section}</div>
+              <div className="min-w-0">
+                <div className="mb-1 text-[12.5px] text-ink-muted">{q.section}</div>
                 <div
-                  style={{
-                    fontSize: 15,
-                    lineHeight: 1.55,
-                    whiteSpace: 'pre-wrap',
-                    overflowWrap: 'anywhere',
-                    color: lines.length ? 'var(--ink-primary)' : 'var(--ink-muted)',
-                  }}
+                  className={cx(
+                    'whitespace-pre-wrap text-[15px] leading-[1.55] wrap-anywhere',
+                    lines.length ? 'text-ink' : 'text-ink-muted',
+                  )}
                 >
                   {lines.length ? lines.join('\n') : skipped ? t.summary.skipped : t.summary.notProvided}
                 </div>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onEdit(idx)} aria-label={t.summary.editLabel(q.title)}>
+              <button type="button" className={button('ghost', 'sm')} onClick={() => onEdit(idx)} aria-label={t.summary.editLabel(q.title)}>
                 {t.summary.edit}
               </button>
             </div>
@@ -126,7 +115,7 @@ export function DiscoverySummary({ state, normalization, onEdit, onBack, onGener
 
       <GenerateWebsiteButton normalization={normalization} onStarted={onGenerationStarted} />
 
-      <button type="button" className="btn btn-text" onClick={onBack}>
+      <button type="button" className={button('text')} onClick={onBack}>
         {t.summary.back}
       </button>
     </section>
@@ -148,7 +137,7 @@ function SummaryThumb({ item }: { item: UploadedMaterialItem }) {
     <img
       src={src}
       alt={item.name}
-      style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 12, border: '1px solid var(--border-hairline)', flexShrink: 0 }}
+      className="size-24 shrink-0 rounded-[12px] border border-line object-cover"
     />
   );
 }

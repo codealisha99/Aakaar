@@ -15,7 +15,21 @@ import type { TranscriptionService } from '../lib/questionnaire/transcription-se
 import { FollowUpHints } from './FollowUpHints';
 import { LinkAdder, MaterialUploadPanel } from './MaterialUploadPanel';
 import { VoiceRecorderPanel } from './VoiceRecorderPanel';
+import { badge, button, card, cx, field, fieldGrid, fieldHint, fieldLabel, fieldRequired, focusRing } from './ui';
 import { type ConfirmedImport, WebsiteImport } from './WebsiteImport';
+
+const textarea = cx(field, 'resize-y');
+// Variants swap the recipe's size utilities rather than stacking conflicting ones.
+const fieldLarge = field.replace('min-h-12', 'min-h-[58px]').replace('text-base', 'text-xl');
+const textareaLarge = textarea.replace('text-base', 'text-[17px]');
+const fieldError = 'mt-1.5 text-[12.5px] text-danger';
+
+const CHOICE = cx(
+  'relative flex min-h-[60px] flex-col gap-1 rounded-md border border-line bg-paper py-4 pr-11 pl-4 text-left',
+  'transition-[border-color,background-color,transform] duration-200 ease-out hover:-translate-y-px hover:border-line-strong',
+  'aria-pressed:border-olive aria-pressed:bg-olive-soft aria-pressed:shadow-[inset_0_0_0_1px_var(--color-olive)]',
+  focusRing,
+);
 
 interface QuestionInputsProps {
   /** Already localized for display. */
@@ -58,14 +72,17 @@ function ChoiceGrid({
   onToggle: (id: string) => void;
 }) {
   return (
-    <div className="choice-grid" role="group" aria-label={question.title}>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-2.5" role="group" aria-label={question.title}>
       {(question.options ?? []).map((opt) => {
         const isOn = selected.includes(opt.id);
         return (
-          <button key={opt.id} type="button" className="choice" aria-pressed={isOn} onClick={() => onToggle(opt.id)}>
-            <span className="choice-title">{opt.label}</span>
-            {opt.hint && <span className="choice-hint">{opt.hint}</span>}
-            <span className="choice-check" aria-hidden="true">
+          <button key={opt.id} type="button" data-choice className={cx(CHOICE, 'group/choice')} aria-pressed={isOn} onClick={() => onToggle(opt.id)}>
+            <span className="text-[14.5px] font-semibold">{opt.label}</span>
+            {opt.hint && <span className="text-[12.5px] text-ink-2">{opt.hint}</span>}
+            <span
+              className="absolute top-4 right-3.5 grid size-5 place-items-center rounded-sm border-[1.5px] border-line-strong text-xs text-white transition-colors duration-200 group-aria-pressed/choice:border-olive group-aria-pressed/choice:bg-olive"
+              aria-hidden="true"
+            >
               {isOn ? '✓' : ''}
             </span>
           </button>
@@ -106,23 +123,23 @@ function OfferingsEditor({
   };
 
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
+    <div className="grid gap-3">
       {rows.map((item, idx) => {
         const nameMissing =
           showErrors && !item.name.trim() && (idx === 0 || Boolean(item.price?.trim() || item.description?.trim()));
         return (
-          <div key={item.id} className="card" style={{ padding: 16, display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge">{t.offerings.item(idx + 1)}</span>
+          <div key={item.id} data-own-enter className={cx(card, 'grid gap-2.5 p-4')}>
+            <div className="flex items-center justify-between">
+              <span className={badge()}>{t.offerings.item(idx + 1)}</span>
               {rows.length > 1 && (
-                <button type="button" className="btn btn-text btn-sm" onClick={() => remove(item.id)}>
+                <button type="button" className={button('text', 'sm')} onClick={() => remove(item.id)}>
                   {t.offerings.remove}
                 </button>
               )}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr)', gap: 10 }}>
+            <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2.5">
               <input
-                className="field"
+                className={field}
                 aria-label={`Product or service ${idx + 1} name`}
                 aria-invalid={nameMissing || undefined}
                 value={item.name}
@@ -131,7 +148,7 @@ function OfferingsEditor({
                 placeholder={t.offerings.namePh}
               />
               <input
-                className="field"
+                className={field}
                 aria-label={`Product or service ${idx + 1} price`}
                 value={item.price ?? ''}
                 onChange={(e) => update(item.id, { price: e.target.value })}
@@ -139,7 +156,7 @@ function OfferingsEditor({
               />
             </div>
             <input
-              className="field"
+              className={field}
               aria-label={`Product or service ${idx + 1} description`}
               value={item.description ?? ''}
               onChange={(e) => update(item.id, { description: e.target.value })}
@@ -149,12 +166,12 @@ function OfferingsEditor({
         );
       })}
       <div>
-        <button type="button" className="btn btn-ghost" onClick={add}>
+        <button type="button" className={button('ghost')} onClick={add}>
           {t.offerings.add}
         </button>
       </div>
       <textarea
-        className="field"
+        className={textarea}
         aria-label="Describe your products or services"
         value={answer?.text ?? ''}
         onChange={(e) => onChange({ text: e.target.value })}
@@ -183,82 +200,82 @@ function ContactEditor({
   const emailBad = Boolean(email) && !isValidEmail(email);
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <p className="field-hint" style={{ margin: 0 }}>
-        <span style={{ color: 'var(--accent-clay)' }}>*</span> {t.contact.note}
+    <div className="grid gap-4">
+      <p className="text-[12.5px] text-ink-muted">
+        <span className="text-clay">*</span> {t.contact.note}
       </p>
-      <div className="field-grid">
+      <div className={fieldGrid}>
         <div>
-          <label className="field-label" htmlFor="contact-phone">
+          <label className={fieldLabel} htmlFor="contact-phone">
             {t.contact.phone}
-            <span className="req">*</span>
+            <span className={fieldRequired}>*</span>
           </label>
           <input
             id="contact-phone"
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            className="field"
+            className={field}
             aria-invalid={phoneBad || (showErrors && noneGiven) || undefined}
             value={contact.phone ?? ''}
             onChange={(e) => set({ phone: e.target.value })}
             placeholder="+91 98450 12345"
           />
-          {phoneBad && <p className="field-hint" style={{ color: 'var(--danger)' }}>{t.contact.phoneBad}</p>}
+          {phoneBad && <p className={fieldError}>{t.contact.phoneBad}</p>}
         </div>
         <div>
-          <label className="field-label" htmlFor="contact-email">
+          <label className={fieldLabel} htmlFor="contact-email">
             {t.contact.email}
-            <span className="req">*</span>
+            <span className={fieldRequired}>*</span>
           </label>
           <input
             id="contact-email"
             type="email"
             inputMode="email"
             autoComplete="email"
-            className="field"
+            className={field}
             aria-invalid={emailBad || (showErrors && noneGiven) || undefined}
             value={contact.email ?? ''}
             onChange={(e) => set({ email: e.target.value })}
             placeholder="hello@yourbusiness.com"
           />
-          {emailBad && <p className="field-hint" style={{ color: 'var(--danger)' }}>{t.contact.emailBad}</p>}
+          {emailBad && <p className={fieldError}>{t.contact.emailBad}</p>}
         </div>
       </div>
       <div>
-        <label className="field-label" htmlFor="contact-location">
+        <label className={fieldLabel} htmlFor="contact-location">
           {t.contact.address}
         </label>
         <input
           id="contact-location"
-          className="field"
+          className={field}
           autoComplete="street-address"
           value={contact.location ?? ''}
           onChange={(e) => set({ location: e.target.value })}
           placeholder={t.contact.addressPh}
         />
       </div>
-      <div className="field-grid">
+      <div className={fieldGrid}>
         <div>
-          <label className="field-label" htmlFor="contact-hours">
+          <label className={fieldLabel} htmlFor="contact-hours">
             {t.contact.hours}
           </label>
           <input
             id="contact-hours"
-            className="field"
+            className={field}
             value={contact.hoursNote ?? ''}
             onChange={(e) => set({ hoursNote: e.target.value })}
             placeholder={t.contact.hoursPh}
           />
-          <p className="field-hint">{t.contact.hoursHint}</p>
+          <p className={fieldHint}>{t.contact.hoursHint}</p>
         </div>
         <div>
-          <label className="field-label" htmlFor="contact-social">
+          <label className={fieldLabel} htmlFor="contact-social">
             {t.contact.social}
           </label>
           <input
             id="contact-social"
-            className="field"
+            className={field}
             value={contact.websiteOrSocial ?? ''}
             onChange={(e) => set({ websiteOrSocial: e.target.value })}
             placeholder={t.contact.socialPh}
@@ -297,18 +314,17 @@ export function QuestionInputs({
       const identity = answer?.identity ?? {};
       const set = (patch: Partial<typeof identity>) => onChange({ identity: { ...identity, ...patch } });
       return (
-        <div style={{ display: 'grid', gap: 18 }}>
+        <div className="grid gap-[18px]">
           <WebsiteImport onApply={onImport} />
           <div>
-            <label className="field-label" htmlFor="identity-name">
+            <label className={fieldLabel} htmlFor="identity-name">
               {t.identity.name}
-              <span className="req">*</span>
+              <span className={fieldRequired}>*</span>
             </label>
             <input
               id="identity-name"
-              className="field"
+              className={fieldLarge}
               autoComplete="organization"
-              style={{ fontSize: 20, minHeight: 58 }}
               aria-invalid={(showErrors && !identity.businessName?.trim()) || undefined}
               value={identity.businessName ?? ''}
               onChange={(e) => set({ businessName: e.target.value })}
@@ -316,13 +332,13 @@ export function QuestionInputs({
             />
           </div>
           <div>
-            <label className="field-label" htmlFor="identity-industry">
+            <label className={fieldLabel} htmlFor="identity-industry">
               {t.identity.industry}
-              <span className="req">*</span>
+              <span className={fieldRequired}>*</span>
             </label>
             <input
               id="identity-industry"
-              className="field"
+              className={field}
               list="industry-suggestions"
               aria-invalid={(showErrors && !identity.industry?.trim()) || undefined}
               value={identity.industry ?? ''}
@@ -334,7 +350,7 @@ export function QuestionInputs({
                 <option key={s} value={s} />
               ))}
             </datalist>
-            <p className="field-hint">{t.identity.industryHint}</p>
+            <p className={fieldHint}>{t.identity.industryHint}</p>
           </div>
         </div>
       );
@@ -344,31 +360,27 @@ export function QuestionInputs({
       const length = answer?.text?.trim().length ?? 0;
       const min = question.minLength ?? 0;
       return (
-        <div style={{ display: 'grid', gap: 12 }}>
+        <div className="grid gap-3">
           <textarea
-            className="field"
+            className={textareaLarge}
             aria-label={question.title}
             aria-invalid={(showErrors && question.required && length < Math.max(1, min)) || undefined}
             value={answer?.text ?? ''}
             onChange={(e) => onChange({ text: e.target.value })}
             rows={6}
             placeholder={question.placeholder}
-            style={{ fontSize: 17 }}
           />
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div className="flex flex-wrap justify-between gap-3">
             {question.examples?.length ? (
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)', maxWidth: '52ch', lineHeight: 1.5 }}>
-                <span style={{ fontWeight: 600 }}>{t.text.examples}</span>
+              <p className="max-w-[52ch] text-[13px] leading-normal text-ink-muted">
+                <span className="font-semibold">{t.text.examples}</span>
                 <em>{question.examples.join(' · ')}</em>
               </p>
             ) : (
               <span />
             )}
             {question.required && min > 0 && (
-              <span
-                className="aakaar-mono"
-                style={{ fontSize: 11.5, color: length >= min ? 'var(--success)' : 'var(--ink-muted)' }}
-              >
+              <span className={cx('font-mono text-[11.5px]', length >= min ? 'text-success' : 'text-ink-muted')}>
                 {length >= min ? t.text.enough : t.text.count(length, min)}
               </span>
             )}
@@ -390,10 +402,10 @@ export function QuestionInputs({
     case 'multi_select':
     case 'multi_select_text':
       return (
-        <div style={{ display: 'grid', gap: 16 }}>
+        <div className="grid gap-4">
           <ChoiceGrid question={question} selected={answer?.selectedOptions ?? []} onToggle={toggle} />
           <textarea
-            className="field"
+            className={textarea}
             aria-label={`${question.title} additional details`}
             value={answer?.text ?? ''}
             onChange={(e) => onChange({ text: e.target.value })}
@@ -406,7 +418,7 @@ export function QuestionInputs({
 
     case 'structured_offerings':
       return (
-        <div style={{ display: 'grid', gap: 16 }}>
+        <div className="grid gap-4">
           <OfferingsEditor answer={answer} onChange={onChange} showErrors={showErrors} />
           {voice}
         </div>
@@ -429,10 +441,10 @@ export function QuestionInputs({
 
     case 'style_preferences':
       return (
-        <div style={{ display: 'grid', gap: 18 }}>
+        <div className="grid gap-[18px]">
           <ChoiceGrid question={question} selected={answer?.selectedOptions ?? []} onToggle={toggle} />
           <textarea
-            className="field"
+            className={textarea}
             aria-label="Visual preferences description"
             value={answer?.text ?? ''}
             onChange={(e) => onChange({ text: e.target.value })}

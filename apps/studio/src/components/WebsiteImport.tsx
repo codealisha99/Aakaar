@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { importWebsite, type ImportedDetails } from '../lib/discovery-api';
 import { useLocale } from '../lib/i18n';
 import { track } from '../lib/analytics';
+import { button, card, cx, field, fieldHint, focusRing } from './ui';
 
 type FieldKey = 'businessName' | 'description' | 'phone' | 'email' | 'address' | 'hours' | 'socialLinks';
 const FIELD_ORDER: FieldKey[] = ['businessName', 'description', 'phone', 'email', 'address', 'hours', 'socialLinks'];
@@ -58,29 +59,35 @@ export function WebsiteImport({ onApply }: { onApply: (details: ConfirmedImport)
 
   if (!open) {
     return (
-      <button type="button" className="import-teaser" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={cx(
+          'flex w-full items-start gap-3 rounded-md border border-dashed border-line-strong bg-olive-soft px-4 py-3.5 text-left text-sm leading-normal text-ink-2 hover:border-olive',
+          focusRing,
+        )}
+        onClick={() => setOpen(true)}
+      >
         <span aria-hidden="true">↯</span>
         <span>
-          <strong>{t.identity.importTitle}</strong> {t.identity.importBody}
+          <strong className="text-ink">{t.identity.importTitle}</strong> {t.identity.importBody}
         </span>
       </button>
     );
   }
 
   return (
-    <div className="card" style={{ padding: 18, display: 'grid', gap: 12 }}>
+    <div data-own-enter className={cx(card, 'grid gap-3 p-[18px]')}>
       <div>
-        <strong style={{ fontSize: 14.5 }}>{t.identity.importTitle}</strong>
-        <p className="field-hint" style={{ margin: '4px 0 0' }}>
+        <strong className="text-[14.5px]">{t.identity.importTitle}</strong>
+        <p className="mt-1 text-[12.5px] text-ink-muted">
           {t.identity.importBody}
         </p>
       </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="flex flex-wrap gap-2">
         <input
           type="url"
           inputMode="url"
-          className="field"
-          style={{ flex: '1 1 220px' }}
+          className={cx(field, 'flex-[1_1_220px]')}
           aria-label={t.identity.importTitle}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
@@ -92,30 +99,31 @@ export function WebsiteImport({ onApply }: { onApply: (details: ConfirmedImport)
           }}
           placeholder={t.identity.importPh}
         />
-        <button type="button" className="btn btn-ghost" onClick={() => void run()} disabled={status === 'loading' || !url.trim()}>
+        <button type="button" className={button('ghost')} onClick={() => void run()} disabled={status === 'loading' || !url.trim()}>
           {status === 'loading' ? t.identity.importing : t.identity.importButton}
         </button>
       </div>
 
-      {status === 'none' && <p className="field-hint" role="status">{t.identity.importNone}</p>}
+      {status === 'none' && <p className={fieldHint} role="status">{t.identity.importNone}</p>}
       {status === 'error' && (
-        <p className="field-hint" role="alert" style={{ color: 'var(--danger)' }}>
+        <p className="mt-1.5 text-[12.5px] text-danger" role="alert">
           {message}
         </p>
       )}
       {status === 'applied' && (
-        <p className="field-hint" role="status" style={{ color: 'var(--success)' }}>
+        <p className="mt-1.5 text-[12.5px] text-success" role="status">
           ✓ {message}
         </p>
       )}
 
       {status === 'found' && found && (
-        <div style={{ display: 'grid', gap: 8 }}>
-          <p style={{ margin: 0, fontSize: 13.5 }}>{t.identity.importFound}</p>
+        <div className="grid gap-2">
+          <p className="text-[13.5px]">{t.identity.importFound}</p>
           {present(found.details).map((key) => (
-            <label key={key} className="import-row">
+            <label key={key} className="flex cursor-pointer items-start gap-2.5 rounded-sm border border-line bg-ivory px-3 py-2.5">
               <input
                 type="checkbox"
+                className="mt-[3px] accent-olive"
                 checked={selected.has(key)}
                 onChange={() =>
                   setSelected((prev) => {
@@ -127,15 +135,15 @@ export function WebsiteImport({ onApply }: { onApply: (details: ConfirmedImport)
                 }
               />
               <span>
-                <span className="import-label">{t.identity.fields[key]}</span>
-                <span className="import-value">
+                <span className="block text-[11.5px] text-ink-muted">{t.identity.fields[key]}</span>
+                <span className="block text-sm wrap-anywhere">
                   {key === 'socialLinks' ? found.details.socialLinks.join(', ') : found.details[key]}
                 </span>
               </span>
             </label>
           ))}
           <div>
-            <button type="button" className="btn btn-primary btn-sm" onClick={apply} disabled={selected.size === 0}>
+            <button type="button" className={button('primary', 'sm')} onClick={apply} disabled={selected.size === 0}>
               {t.identity.importUse}
             </button>
           </div>

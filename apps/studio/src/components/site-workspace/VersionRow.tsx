@@ -1,7 +1,7 @@
 import { formatRelativeTime, truncateText } from '../../lib/site-format';
 import type { SiteVersion } from '../../lib/site-api';
 import { statusLabel } from '../../lib/site-progress';
-import { disabledButton, secondaryButton } from './styles';
+import { button, cx } from '../ui';
 
 interface Props {
   version: SiteVersion;
@@ -16,94 +16,42 @@ export function VersionRow({ version, viewing, restoring, onRestore }: Props) {
   const request = version.revisionRequest ? truncateText(version.revisionRequest) : 'Initial build';
 
   return (
-    <li
-      style={{
-        padding: 14,
-        borderRadius: 'var(--radius-md)',
-        border: `1px solid ${viewing ? 'var(--accent-olive)' : 'var(--border-hairline)'}`,
-        backgroundColor: 'var(--bg-ivory)',
-        display: 'grid',
-        gap: 8,
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 8,
-        }}
-      >
-        <strong style={{ fontSize: 14.5 }}>Version {version.version}</strong>
+    <li className={cx('grid gap-2 rounded-md border bg-ivory p-3.5', viewing ? 'border-olive' : 'border-line')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <strong className="text-[14.5px]">Version {version.version}</strong>
         {version.isCurrent && (
-          <span
-            style={{
-              fontSize: 11.5,
-              fontWeight: 600,
-              padding: '2px 9px',
-              borderRadius: 999,
-              backgroundColor: 'var(--accent-olive)',
-              color: '#fff',
-            }}
-          >
-            Current
-          </span>
+          <span className="rounded-full bg-olive px-[9px] py-0.5 text-[11.5px] font-semibold text-white">Current</span>
         )}
-        <span style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
-          {ready ? 'Ready' : statusLabel(version.status)}
-        </span>
-        <span
-          style={{
-            marginLeft: 'auto',
-            fontSize: 12.5,
-            color: 'var(--ink-muted)',
-          }}
-        >
+        <span className="text-[12.5px] text-ink-2">{ready ? 'Ready' : statusLabel(version.status)}</span>
+        <span className="ml-auto text-[12.5px] text-ink-muted">
           {formatRelativeTime(version.createdAt)}
         </span>
       </div>
 
       <p
         title={version.revisionRequest ?? undefined}
-        style={{
-          margin: 0,
-          fontSize: 13,
-          lineHeight: 1.5,
-          color: 'var(--ink-secondary)',
-        }}
+        className="m-0 text-[13px] leading-normal text-ink-2"
       >
         {request}
       </p>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="flex flex-wrap gap-2">
         <a
           href={`/sites/${version.generationId}`}
           aria-current={viewing ? 'page' : undefined}
-          className="aakaar-focus-ring"
-          style={{
-            ...secondaryButton,
-            minHeight: 36,
-            padding: '6px 12px',
-            fontSize: 13,
-          }}
+          className={button('ghost', 'sm')}
         >
-          View<span className="sw-sr-only"> version {version.version}</span>
+          View<span className="sr-only"> version {version.version}</span>
         </a>
         {canRestore && (
           <button
             type="button"
             onClick={() => onRestore(version.generationId)}
             disabled={restoring}
-            className="aakaar-focus-ring"
-            style={{
-              ...(restoring ? disabledButton : secondaryButton),
-              minHeight: 36,
-              padding: '6px 12px',
-              fontSize: 13,
-            }}
+            className={button('ghost', 'sm')}
           >
             {restoring ? 'Restoring…' : 'Restore'}
-            <span className="sw-sr-only"> version {version.version}</span>
+            <span className="sr-only"> version {version.version}</span>
           </button>
         )}
       </div>

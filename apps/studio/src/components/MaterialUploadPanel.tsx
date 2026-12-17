@@ -6,6 +6,10 @@ import { useLocale } from '../lib/i18n';
 import { isHeicFile, prepareImage } from '../lib/questionnaire/image-prep';
 import { isValidLink, type UploadedMaterialItem, usableImages } from '../lib/questionnaire/questionnaire-state';
 import { track } from '../lib/analytics';
+import { alert, badge, button, chip, cx, field, fieldLabel, focusRing } from './ui';
+
+const OVERLAY = 'absolute inset-0 z-1 flex flex-col items-center justify-center gap-2 text-xs font-semibold';
+const PILL_ON_PHOTO = 'absolute z-1 rounded-full text-white';
 
 interface MaterialUploadPanelProps {
   files: UploadedMaterialItem[];
@@ -59,15 +63,15 @@ export function LinkAdder({
 
   return (
     <div>
-      <label className="field-label" htmlFor={id}>
+      <label className={fieldLabel} htmlFor={id}>
         {label}
       </label>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="flex gap-2">
         <input
           id={id}
           type="url"
           inputMode="url"
-          className="field"
+          className={field}
           value={draft}
           aria-invalid={error ? true : undefined}
           onChange={(e) => {
@@ -83,21 +87,21 @@ export function LinkAdder({
           onBlur={() => draft.trim() && add()}
           placeholder={placeholder}
         />
-        <button type="button" className="btn btn-ghost" onClick={add}>
+        <button type="button" className={button('ghost')} onClick={add}>
           {t.links.add}
         </button>
       </div>
       {error && (
-        <p className="field-hint" role="alert" style={{ color: 'var(--danger)' }}>
+        <p className="mt-1.5 text-[12.5px] text-danger" role="alert">
           {error}
         </p>
       )}
       {links.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {links.map((link) => (
-            <span key={link} className="chip">
+            <span key={link} className={chip}>
               {link}
-              <button type="button" aria-label={t.links.remove(link)} onClick={() => onChange(links.filter((l) => l !== link))}>
+              <button type="button" className="text-[15px] leading-none text-ink-muted hover:text-ink" aria-label={t.links.remove(link)} onClick={() => onChange(links.filter((l) => l !== link))}>
                 ×
               </button>
             </span>
@@ -263,12 +267,19 @@ export function MaterialUploadPanel({
     );
 
   return (
-    <div style={{ display: 'grid', gap: 20 }}>
+    <div className="grid gap-5">
       <div
         role="button"
         tabIndex={0}
         aria-label={`${t.materials.drop} ${t.materials.browse}`}
-        className={`dropzone aakaar-focus-ring${dragging ? ' is-dragging' : ''}${showRequired && missing ? ' is-missing' : ''}`}
+        data-dropzone
+        className={cx(
+          'cursor-pointer rounded-lg border-[1.5px] border-dashed px-6 py-9 text-center transition-colors duration-200 hover:border-olive hover:bg-olive-soft',
+          dragging
+            ? 'border-olive bg-olive-soft'
+            : cx('bg-paper', showRequired && missing ? 'border-clay/55' : 'border-line-strong'),
+          focusRing,
+        )}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -294,58 +305,61 @@ export function MaterialUploadPanel({
           aria-label="Upload business materials"
           accept={ACCEPT}
           onChange={(e) => addFiles(e.target.files)}
-          style={{ display: 'none' }}
+          className="hidden"
         />
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--accent-olive)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginBottom: 10 }}>
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mx-auto mb-2.5 text-olive">
           <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" />
         </svg>
-        <p style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 600 }}>
-          {t.materials.drop} <span style={{ textDecoration: 'underline' }}>{t.materials.browse}</span>
+        <p className="mb-1.5 text-base font-semibold">
+          {t.materials.drop} <span className="underline">{t.materials.browse}</span>
         </p>
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-secondary)' }}>{t.materials.formats}</p>
+        <p className="text-[13px] text-ink-2">{t.materials.formats}</p>
       </div>
 
       <div
         role="status"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          fontSize: 13.5,
-          color: missing ? (showRequired ? 'var(--danger)' : 'var(--ink-secondary)') : 'var(--success)',
-        }}
+        className={cx(
+          'flex items-center gap-2.5 text-[13.5px]',
+          missing ? (showRequired ? 'text-danger' : 'text-ink-2') : 'text-success',
+        )}
       >
-        <span className={`badge ${missing ? 'badge-required' : 'badge-ok'}`}>
+        <span className={badge(missing ? 'required' : 'ok')}>
           {missing ? t.materials.required : t.materials.done}
         </span>
         {missing ? t.materials.missing : t.materials.added(images.length, otherUploaded)}
       </div>
 
       {problems.length > 0 && (
-        <div className="alert" role="alert">
+        <div className={alert} role="alert">
           {problems.join(' ')}
         </div>
       )}
 
       {files.length > 0 && (
-        <div className="thumb-grid">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
           {files.map((item) => (
-            <figure key={item.id} className="thumb" data-status={item.uploadStatus} title={item.name}>
+            <figure
+              key={item.id}
+              data-testid="material-thumb"
+              data-status={item.uploadStatus}
+              title={item.name}
+              className="relative flex aspect-square flex-col items-center justify-center gap-1.5 overflow-hidden rounded-md border border-line bg-surface p-2.5 text-center"
+            >
               {previews[item.id] ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previews[item.id]} alt={item.name} />
+                <img src={previews[item.id]} alt={item.name} className="absolute inset-0 size-full object-cover" />
               ) : (
                 <>
-                  <span className="badge">{item.category}</span>
-                  <span className="thumb-name">{item.name}</span>
+                  <span className={badge()}>{item.category}</span>
+                  <span className="text-[11.5px] leading-[1.3] break-all text-ink-2">{item.name}</span>
                 </>
               )}
-              {item.uploadStatus === 'uploading' && <span className="thumb-overlay">{t.materials.uploading}</span>}
+              {item.uploadStatus === 'uploading' && <span className={cx(OVERLAY, 'animate-blink bg-ivory/82 text-ink-2')}>{t.materials.uploading}</span>}
               {item.uploadStatus === 'error' && (
-                <span className="thumb-overlay is-error">
+                <span className={cx(OVERLAY, 'bg-[rgb(253_236_236/0.92)] text-danger')}>
                   <span>{t.materials.failed}</span>
                   {item.file && (
-                    <button type="button" className="btn btn-sm btn-primary" onClick={() => void upload(item, item.file!)}>
+                    <button type="button" className={button('primary', 'sm')} onClick={() => void upload(item, item.file!)}>
                       {t.materials.retry}
                     </button>
                   )}
@@ -354,7 +368,13 @@ export function MaterialUploadPanel({
               {item.category === 'image' && item.uploadStatus === 'uploaded' && (
                 <button
                   type="button"
-                  className={`thumb-role${item.role === 'logo' ? ' is-logo' : ''}`}
+                  data-testid="thumb-role"
+                  className={cx(
+                    PILL_ON_PHOTO,
+                    'bottom-1.5 left-1.5 px-[9px] py-1 text-[11px] font-semibold',
+                    item.role === 'logo' ? 'bg-olive' : 'bg-ink/72',
+                    focusRing,
+                  )}
                   aria-pressed={item.role === 'logo'}
                   onClick={() => setLogo(item.id)}
                 >
@@ -362,11 +382,18 @@ export function MaterialUploadPanel({
                 </button>
               )}
               {item.qualityWarning && (
-                <span className="thumb-warn" title={item.qualityWarning} aria-label={item.qualityWarning}>
+                <span
+                  className="absolute top-1.5 left-1.5 z-1 grid size-[22px] place-items-center rounded-full bg-clay text-[13px] font-bold text-white"
+                  title={item.qualityWarning}
+                  aria-label={item.qualityWarning}
+                >
                   !
                 </span>
               )}
-              <button type="button" className="thumb-remove" aria-label={t.materials.remove(item.name)} onClick={() => removeFile(item.id)}>
+              <button
+                type="button"
+                className={cx(PILL_ON_PHOTO, 'top-1.5 right-1.5 size-[26px] bg-ink/72 text-sm leading-none', focusRing)}
+                aria-label={t.materials.remove(item.name)} onClick={() => removeFile(item.id)}>
                 ×
               </button>
             </figure>
@@ -375,7 +402,7 @@ export function MaterialUploadPanel({
       )}
 
       {files.some((f) => f.qualityWarning) && (
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--accent-clay)' }}>
+        <ul className="list-disc pl-[18px] text-[12.5px] text-clay">
           {files.filter((f) => f.qualityWarning).map((f) => (
             <li key={f.id}>
               {f.name}: {f.qualityWarning}

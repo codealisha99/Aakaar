@@ -1,3 +1,4 @@
+import { authHeaders } from './account';
 import type { GenerationInspectionPayload } from './inspector-types';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8787';
@@ -69,7 +70,7 @@ export interface SuggestionsPayload {
 export type RevisionSource = 'prompt' | 'guided';
 
 export type SiteApiErrorKind =
-  'rate_limited' | 'conflict' | 'unavailable' | 'not_found' | 'network' | 'http';
+  'rate_limited' | 'conflict' | 'unavailable' | 'not_found' | 'locked' | 'network' | 'http';
 
 export class SiteApiError extends Error {
   kind: SiteApiErrorKind;
@@ -88,13 +89,18 @@ function kindForStatus(status: number): SiteApiErrorKind {
   if (status === 409) return 'conflict';
   if (status === 503) return 'unavailable';
   if (status === 404) return 'not_found';
+  if (status === 401 || status === 403) return 'locked';
   return 'http';
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { cache: 'no-store', ...init });
+    res = await fetch(`${API_URL}${path}`, {
+      cache: 'no-store',
+      ...init,
+      headers: { ...authHeaders(), ...(init.headers as Record<string, string> | undefined) },
+    });
   } catch {
     throw new SiteApiError('network', null, 'Could not reach Aakaar.');
   }

@@ -2,9 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { authHeaders, rememberUnclaimedSite } from '../lib/account';
 import { API_URL } from '../lib/discovery-api';
 import { useLocale } from '../lib/i18n';
 import type { NormalizationResult } from '../lib/questionnaire/business-spec-mapper';
+import { button, buttonArrow } from './ui';
 
 
 const FIELD_LABELS: Record<string, string> = {
@@ -39,7 +41,7 @@ export function GenerateWebsiteButton({
       const spec = normalization.businessSpec;
       const res = await fetch(`${API_URL}/generations`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({
           projectName: spec.businessName,
           goal: `Build a website for ${spec.businessName}`,
@@ -50,6 +52,7 @@ export function GenerateWebsiteButton({
       if (!res.ok || !payload?.generationId) {
         throw new Error(payload?.message ?? `The generation service returned HTTP ${res.status}.`);
       }
+      rememberUnclaimedSite(payload.generationId);
       onStarted?.();
       router.push(`/sites/${payload.generationId}`);
     } catch (err) {
@@ -64,23 +67,23 @@ export function GenerateWebsiteButton({
       : '';
 
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div className="mb-5">
       <button
         type="button"
         onClick={generate}
         disabled={!ready || submitting}
-        className="btn btn-primary btn-lg"
+        className={button('primary', 'lg')}
         data-testid="generate-website"
       >
-        {submitting ? t.generate.starting : t.generate.build} <span className="arrow" aria-hidden="true">→</span>
+        {submitting ? t.generate.starting : t.generate.build} <span className={buttonArrow} aria-hidden="true">→</span>
       </button>
       {!ready && missing && (
-        <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--ink-secondary)' }}>
+        <p className="mt-2 text-[13px] text-ink-2">
           {t.generate.stillNeeded(missing)}
         </p>
       )}
       {error && (
-        <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: '#b42318' }}>
+        <p role="alert" className="mt-2 text-[13px] text-danger">
           {error}
         </p>
       )}

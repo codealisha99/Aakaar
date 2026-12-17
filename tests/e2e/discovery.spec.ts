@@ -27,13 +27,13 @@ test('cannot finish without an uploaded photo; a failed upload offers retry', as
 
   api.failUploads = true;
   await page.setInputFiles('input[type=file]', { name: 'shop.png', mimeType: 'image/png', buffer: PNG });
-  await expect(page.locator('.thumb[data-status=error]')).toBeVisible();
+  await expect(page.locator('[data-testid=material-thumb][data-status=error]')).toBeVisible();
   await next(page).click();
   await expect(errorBox(page)).toContainText('Retry');
 
   api.failUploads = false;
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.locator('.thumb[data-status=uploaded]')).toBeVisible();
+  await expect(page.locator('[data-testid=material-thumb][data-status=uploaded]')).toBeVisible();
   await next(page).click();
   await expect(page.getByTestId('question-screen-q_visual_style')).toBeVisible();
   expect(api.uploads).toBe(1);
@@ -42,9 +42,9 @@ test('cannot finish without an uploaded photo; a failed upload offers retry', as
 test('full flow reaches the review screen with the photo and the logo marked', async ({ page }) => {
   await answerUpToPhotos(page);
   await page.setInputFiles('input[type=file]', { name: 'logo.png', mimeType: 'image/png', buffer: PNG });
-  await expect(page.locator('.thumb-role[aria-pressed=true]')).toHaveText(/Logo/); // "logo" in the name → logo role
+  await expect(page.locator('[data-testid=thumb-role][aria-pressed=true]')).toHaveText(/Logo/); // "logo" in the name → logo role
   await next(page).click();
-  await page.locator('.choice').first().click();
+  await page.locator('[data-choice]').first().click();
   await next(page).click();
   await next(page).click(); // optional final notes
   await expect(page.getByTestId('questionnaire-summary')).toBeVisible();
@@ -64,7 +64,7 @@ test('a refresh keeps answers and position', async ({ page }) => {
   await page.reload();
   await expect(page.getByText('Welcome back.')).toBeVisible();
   await expect(page.getByTestId('question-screen-q_business_overview')).toBeVisible();
-  await page.locator('.disc-nav .btn-ghost').click(); // back
+  await page.getByTestId('nav-back').click(); // back
   await expect(page.locator('#identity-name')).toHaveValue('Morrow & Crumb');
 });
 
@@ -100,7 +100,7 @@ test('follow-up hints appear after a pause in a written answer', async ({ page }
 test('a continue-on-another-device link restores answers and uploaded photos in a fresh browser', async ({ page, api, browser }) => {
   await answerUpToPhotos(page);
   await page.setInputFiles('input[type=file]', { name: 'shop.png', mimeType: 'image/png', buffer: PNG });
-  await expect(page.locator('.thumb[data-status=uploaded]')).toBeVisible();
+  await expect(page.locator('[data-testid=material-thumb][data-status=uploaded]')).toBeVisible();
   await page.getByRole('button', { name: /Continue on another device/ }).click();
   const link = await page.locator('.share-dialog input').inputValue();
   expect(link).toMatch(/\/discover\?draft=[A-Za-z0-9_-]{22}$/);
@@ -112,6 +112,6 @@ test('a continue-on-another-device link restores answers and uploaded photos in 
   api.drafts.forEach((v, k) => api2.drafts.set(k, v)); // same server, new device
   await page2.goto(link);
   await expect(page2.getByTestId('question-screen-q_business_materials')).toBeVisible();
-  await expect(page2.locator('.thumb[data-status=uploaded] img')).toHaveAttribute('src', /api\.e2e\.test\/uploads\//);
+  await expect(page2.locator('[data-testid=material-thumb][data-status=uploaded] img')).toHaveAttribute('src', /api\.e2e\.test\/uploads\//);
   await other.close();
 });

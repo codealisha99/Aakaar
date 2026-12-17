@@ -4,14 +4,8 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { requestRevision } from '../../lib/site-api';
 import { describeSiteError } from '../../lib/site-errors';
-import {
-  eyebrow,
-  errorText,
-  inputStyle,
-  noticeText,
-  primaryButton,
-  disabledButton,
-} from './styles';
+import { button, cx, errorText, eyebrow, fieldCompact, noticeText } from '../ui';
+import { choiceChip } from './QuestionCard';
 
 export const MAX_INSTRUCTIONS = 4000;
 
@@ -60,25 +54,12 @@ export function PromptRevisionForm({ generationId, blocked }: Props) {
   };
 
   return (
-    <form
-      onSubmit={submit}
-      aria-labelledby="sw-prompt-heading"
-      style={{ display: 'grid', gap: 12 }}
-    >
+    <form onSubmit={submit} aria-labelledby="sw-prompt-heading" className="grid gap-3">
       <div>
-        <p id="sw-prompt-heading" style={eyebrow}>
+        <p id="sw-prompt-heading" className={eyebrow}>
           Describe a change
         </p>
-        <label
-          htmlFor="sw-revision-prompt"
-          style={{
-            ...noticeText,
-            display: 'block',
-            color: 'var(--ink-primary)',
-            fontWeight: 600,
-            marginBottom: 8,
-          }}
-        >
+        <label htmlFor="sw-revision-prompt" className="mb-2 block text-[13px] font-semibold leading-normal text-ink">
           Describe what you&apos;d like to change
         </label>
         <textarea
@@ -91,23 +72,19 @@ export function PromptRevisionForm({ generationId, blocked }: Props) {
           disabled={blocked || submitting}
           aria-describedby={blocked ? 'sw-edit-blocked' : 'sw-prompt-help'}
           placeholder="For example: keep the layout, but make the hero feel calmer and more confident."
-          style={{ ...inputStyle, resize: 'vertical', minHeight: 104 }}
+          className={cx(fieldCompact, 'min-h-26 resize-y')}
         />
-        <p id="sw-prompt-help" style={{ ...noticeText, fontSize: 12.5, marginTop: 6 }}>
+        <p id="sw-prompt-help" className={cx(noticeText, 'mt-1.5 text-[12.5px]')}>
           Aakaar keeps what already works and changes only what you ask for.
         </p>
       </div>
 
-      <div
-        role="group"
-        aria-label="Quick suggestions"
-        style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
-      >
+      <div role="group" aria-label="Quick suggestions" className="flex flex-wrap gap-2">
         {QUICK_SUGGESTIONS.map((suggestion) => (
           <button
             key={suggestion}
             type="button"
-            className="sw-chip aakaar-focus-ring"
+            className={choiceChip}
             disabled={blocked || submitting}
             onClick={() => insertSuggestion(suggestion)}
           >
@@ -117,7 +94,7 @@ export function PromptRevisionForm({ generationId, blocked }: Props) {
       </div>
 
       {error && (
-        <p role="alert" style={errorText}>
+        <p role="alert" className={errorText}>
           {error}
         </p>
       )}
@@ -125,11 +102,7 @@ export function PromptRevisionForm({ generationId, blocked }: Props) {
       <button
         type="submit"
         disabled={disabled}
-        className="aakaar-focus-ring"
-        style={{
-          ...(disabled ? disabledButton : primaryButton),
-          width: '100%',
-        }}
+        className={cx(button('olive'), 'w-full')}
       >
         {submitting ? 'Starting your change…' : 'Build this change'}
       </button>

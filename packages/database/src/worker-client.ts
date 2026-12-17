@@ -1,7 +1,7 @@
 const randomUUID = (): string => globalThis.crypto.randomUUID();
 import { neon } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-http';
-import { asc, eq, desc } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import {
   AgentRun,
   ALLOWED_GENERATION_TRANSITIONS,
@@ -44,6 +44,44 @@ export function createNeonDb(
 
 export type NeonDb = ReturnType<typeof createNeonDb>;
 
+type GenerationRow = typeof schema.generations.$inferSelect;
+
+function rowToProject(row: typeof schema.projects.$inferSelect): Project {
+  return {
+    id: row.id,
+    ...(row.userId !== null ? { userId: row.userId } : {}),
+    name: row.name,
+    businessSpec: row.businessSpec,
+    currentGenerationId: row.currentGenerationId ?? undefined,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function rowToGeneration(row: GenerationRow): Generation {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    ...(row.userId !== null ? { userId: row.userId } : {}),
+    goal: row.goal ?? undefined,
+    parentGenerationId: row.parentGenerationId ?? undefined,
+    revisionRequest: row.revisionRequest ?? undefined,
+    status: row.status as GenerationStatus,
+    executionStatus: (row.executionStatus as ExecutionStatus) ?? 'pending',
+    validationStatus: (row.validationStatus as ValidationStatus) ?? 'pending',
+    currentPhase: row.currentPhase ?? undefined,
+    repairAttempts: row.repairAttempts,
+    maxRepairAttempts: row.maxRepairAttempts,
+    iterationCount: row.iterationCount,
+    maxIterations: row.maxIterations,
+    previewUrl: row.previewUrl ?? undefined,
+    errorMessage: row.errorMessage ?? undefined,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    completedAt: row.completedAt?.toISOString(),
+  };
+}
+
 /** Artifact row for a manual version; the repository mints `id` and stamps `generationId`. */
 export type ManualVersionArtifact = Omit<FileArtifact, 'id' | 'createdAt' | 'updatedAt' | 'generationId'>;
 
@@ -71,6 +109,12 @@ export interface AakaarRepository extends ProjectStateStore {
   }): Promise<Generation>;
   listGenerations(): Promise<Generation[]>;
   listProjectGenerations(projectId: string): Promise<Generation[]>;
+  /** Sites owned by an account, most recently changed first. */
+  listUserProjects(userId: string): Promise<Project[]>;
+  /** Every build an account owns, oldest first. */
+  listUserGenerations(userId: string): Promise<Generation[]>;
+  /** Gives an unowned site (and its builds) to an account. False if it is missing or already owned. */
+  claimProject(projectId: string, userId: string): Promise<boolean>;
   setProjectCurrentGeneration(projectId: string, generationId: string): Promise<Project>;
   /**
    * Creates a version that is already `completed` (a direct manual edit, no workflow run).
@@ -224,6 +268,29 @@ export class InMemoryAakaarRepository implements AakaarRepository {
     return Array.from(this.generations.values())
       .filter((g) => g.projectId === projectId)
       .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }
+
+  async listUserProjects(userId: string): Promise<Project[]> {
+    return Array.from(this.projects.values())
+      .filter((p) => p.userId === userId)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async listUserGenerations(userId: string): Promise<Generation[]> {
+    return Array.from(this.generations.values())
+      .filter((g) => g.userId === userId)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  async claimProject(projectId: string, userId: string): Promise<boolean> {
+    const project = this.projects.get(projectId);
+    if (!project || project.userId != null) return false;
+    this.projects.set(projectId, { ...project, userId });
+    for (const gen of this.generations.values()) {
+      if (gen.projectId === projectId && gen.userId == null) this.generations.set(gen.id, { ...gen, userId });
+    }
+    this.onMutate();
+    return true;
   }
 
   async setProjectCurrentGeneration(projectId: string, generationId: string): Promise<Project> {
@@ -571,16 +638,39 @@ export class PostgresAakaarRepository implements AakaarRepository {
   async getProject(projectId: string): Promise<Project | null> {
     const rows = await this.db.select().from(schema.projects).where(eq(schema.projects.id, projectId));
     const row = rows[0];
-    if (!row) return null;
-    return {
-      id: row.id,
-      ...(row.userId !== null ? { userId: row.userId } : {}),
-      name: row.name,
-      businessSpec: row.businessSpec,
-      currentGenerationId: row.currentGenerationId ?? undefined,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-    };
+    return row ? rowToProject(row) : null;
+  }
+
+  async listUserProjects(userId: string): Promise<Project[]> {
+    const rows = await this.db
+      .select()
+      .from(schema.projects)
+      .where(eq(schema.projects.userId, userId))
+      .orderBy(desc(schema.projects.updatedAt));
+    return rows.map(rowToProject);
+  }
+
+  async listUserGenerations(userId: string): Promise<Generation[]> {
+    const rows = await this.db
+      .select()
+      .from(schema.generations)
+      .where(eq(schema.generations.userId, userId))
+      .orderBy(asc(schema.generations.createdAt));
+    return rows.map(rowToGeneration);
+  }
+
+  async claimProject(projectId: string, userId: string): Promise<boolean> {
+    const claimed = await this.db
+      .update(schema.projects)
+      .set({ userId })
+      .where(and(eq(schema.projects.id, projectId), isNull(schema.projects.userId)))
+      .returning({ id: schema.projects.id });
+    if (claimed.length === 0) return false;
+    await this.db
+      .update(schema.generations)
+      .set({ userId })
+      .where(and(eq(schema.generations.projectId, projectId), isNull(schema.generations.userId)));
+    return true;
   }
 
   async getBusinessSpecification(projectId: string): Promise<BusinessSpecification | null> {
@@ -668,28 +758,7 @@ export class PostgresAakaarRepository implements AakaarRepository {
   async getGeneration(generationId: string): Promise<Generation | null> {
     const rows = await this.db.select().from(schema.generations).where(eq(schema.generations.id, generationId));
     const row = rows[0];
-    if (!row) return null;
-    return {
-      id: row.id,
-      projectId: row.projectId,
-      ...(row.userId !== null ? { userId: row.userId } : {}),
-      goal: row.goal ?? undefined,
-      parentGenerationId: row.parentGenerationId ?? undefined,
-      revisionRequest: row.revisionRequest ?? undefined,
-      status: row.status as GenerationStatus,
-      executionStatus: (row.executionStatus as ExecutionStatus) ?? 'pending',
-      validationStatus: (row.validationStatus as ValidationStatus) ?? 'pending',
-      currentPhase: row.currentPhase ?? undefined,
-      repairAttempts: row.repairAttempts,
-      maxRepairAttempts: row.maxRepairAttempts,
-      iterationCount: row.iterationCount,
-      maxIterations: row.maxIterations,
-      previewUrl: row.previewUrl ?? undefined,
-      errorMessage: row.errorMessage ?? undefined,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-      completedAt: row.completedAt?.toISOString(),
-    };
+    return row ? rowToGeneration(row) : null;
   }
 
   async listGenerations(): Promise<Generation[]> {
@@ -697,27 +766,7 @@ export class PostgresAakaarRepository implements AakaarRepository {
       .select()
       .from(schema.generations)
       .orderBy(desc(schema.generations.createdAt));
-    return rows.map((row) => ({
-      id: row.id,
-      projectId: row.projectId,
-      ...(row.userId !== null ? { userId: row.userId } : {}),
-      goal: row.goal ?? undefined,
-      parentGenerationId: row.parentGenerationId ?? undefined,
-      revisionRequest: row.revisionRequest ?? undefined,
-      status: row.status as GenerationStatus,
-      executionStatus: (row.executionStatus as ExecutionStatus) ?? 'pending',
-      validationStatus: (row.validationStatus as ValidationStatus) ?? 'pending',
-      currentPhase: row.currentPhase ?? undefined,
-      repairAttempts: row.repairAttempts,
-      maxRepairAttempts: row.maxRepairAttempts,
-      iterationCount: row.iterationCount,
-      maxIterations: row.maxIterations,
-      previewUrl: row.previewUrl ?? undefined,
-      errorMessage: row.errorMessage ?? undefined,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-      completedAt: row.completedAt?.toISOString(),
-    }));
+    return rows.map(rowToGeneration);
   }
 
   async listProjectGenerations(projectId: string): Promise<Generation[]> {
@@ -726,27 +775,7 @@ export class PostgresAakaarRepository implements AakaarRepository {
       .from(schema.generations)
       .where(eq(schema.generations.projectId, projectId))
       .orderBy(asc(schema.generations.createdAt));
-    return rows.map((row) => ({
-      id: row.id,
-      projectId: row.projectId,
-      ...(row.userId !== null ? { userId: row.userId } : {}),
-      goal: row.goal ?? undefined,
-      parentGenerationId: row.parentGenerationId ?? undefined,
-      revisionRequest: row.revisionRequest ?? undefined,
-      status: row.status as GenerationStatus,
-      executionStatus: (row.executionStatus as ExecutionStatus) ?? 'pending',
-      validationStatus: (row.validationStatus as ValidationStatus) ?? 'pending',
-      currentPhase: row.currentPhase ?? undefined,
-      repairAttempts: row.repairAttempts,
-      maxRepairAttempts: row.maxRepairAttempts,
-      iterationCount: row.iterationCount,
-      maxIterations: row.maxIterations,
-      previewUrl: row.previewUrl ?? undefined,
-      errorMessage: row.errorMessage ?? undefined,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-      completedAt: row.completedAt?.toISOString(),
-    }));
+    return rows.map(rowToGeneration);
   }
 
   async setProjectCurrentGeneration(projectId: string, generationId: string): Promise<Project> {

@@ -1,7 +1,18 @@
 'use client';
 
 import type { SiteQuestion } from '../../lib/site-api';
-import { inputStyle, noticeText } from './styles';
+import { cx, fieldCompact, focusRing, noticeText } from '../ui';
+
+/** Pill toggle. As a <label> it wraps a visually hidden radio/checkbox and lights up when checked. */
+export const choiceChip = cx(
+  'relative inline-flex min-h-9 cursor-pointer items-center rounded-full border border-line-strong bg-paper px-3.5 py-1.5',
+  'text-[13px] leading-[1.3] text-ink-2 transition-colors duration-200 hover:not-disabled:border-ink/40',
+  'has-checked:border-olive has-checked:bg-olive has-checked:text-white',
+  'disabled:cursor-not-allowed disabled:opacity-55',
+  '[&_input]:pointer-events-none [&_input]:absolute [&_input]:m-0 [&_input]:size-px [&_input]:opacity-0',
+  'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-olive',
+  focusRing,
+);
 
 export interface AnswerState {
   option: string | null;
@@ -22,27 +33,14 @@ export function QuestionCard({ question, answer, disabled, onChange }: Props) {
   const textId = `sw-q-${question.id}-text`;
 
   return (
-    <fieldset disabled={disabled} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-      <legend
-        id={legendId}
-        style={{
-          padding: 0,
-          marginBottom: 4,
-          fontSize: 14.5,
-          fontWeight: 600,
-          lineHeight: 1.45,
-        }}
-      >
+    <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0">
+      <legend id={legendId} className="mb-1 p-0 text-[14.5px] font-semibold leading-[1.45]">
         {question.question}
       </legend>
-      <p style={{ ...noticeText, fontSize: 12.5, marginBottom: 10 }}>{question.why}</p>
-      <div
-        role="radiogroup"
-        aria-labelledby={legendId}
-        style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
-      >
+      <p className={cx(noticeText, 'mb-2.5 text-[12.5px]')}>{question.why}</p>
+      <div role="radiogroup" aria-labelledby={legendId} className="flex flex-wrap gap-2">
         {question.options.map((option) => (
-          <label key={option} className="sw-chip">
+          <label key={option} className={choiceChip}>
             <input
               type="radio"
               name={`sw-q-${question.id}`}
@@ -55,8 +53,8 @@ export function QuestionCard({ question, answer, disabled, onChange }: Props) {
         ))}
       </div>
       {question.allowFreeText && (
-        <div style={{ marginTop: 12 }}>
-          <label htmlFor={textId} style={{ ...noticeText, display: 'block', marginBottom: 6 }}>
+        <div className="mt-3">
+          <label htmlFor={textId} className={cx(noticeText, 'mb-1.5 block')}>
             Add detail (optional)
           </label>
           <input
@@ -65,7 +63,7 @@ export function QuestionCard({ question, answer, disabled, onChange }: Props) {
             maxLength={FREE_TEXT_MAX}
             value={answer.text}
             onChange={(e) => onChange({ ...answer, text: e.target.value })}
-            style={inputStyle}
+            className={fieldCompact}
           />
         </div>
       )}

@@ -11,7 +11,9 @@ import {
   createNeonDb,
   FileAakaarRepository,
   FilesystemObjectStorageAdapter,
+  InMemoryAuthStore,
   PostgresAakaarRepository,
+  PostgresAuthStore,
 } from '@aakaar/database';
 import { DockerSandboxProvider, SandboxManager } from '@aakaar/sandbox';
 import { ConsoleLogger } from '@aakaar/shared';
@@ -27,6 +29,9 @@ const logger = new ConsoleLogger('AakaarAPI');
 const repository = process.env.DATABASE_URL
   ? new PostgresAakaarRepository(createNeonDb(process.env.DATABASE_URL))
   : new FileAakaarRepository();
+const authStore = process.env.DATABASE_URL
+  ? new PostgresAuthStore(createNeonDb(process.env.DATABASE_URL))
+  : new InMemoryAuthStore();
 const storage = new FilesystemObjectStorageAdapter();
 const dockerProvider = new DockerSandboxProvider();
 const sandboxManager = new SandboxManager(dockerProvider, logger);
@@ -38,6 +43,7 @@ const developmentBudget = new DevelopmentSpendingTracker({
 const app = createApiApp({
   repository,
   storage,
+  authStore,
   sandboxManager,
   triggerWorkflow: async ({ generationId, projectId, goal, mode, revision }) => {
     const effectiveMode = mode ?? (process.env.AAKAAR_MODE === 'simulation' ? 'simulation' : 'live');

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { animateProgressFill } from '../../lib/motion';
 import { activeStepIndex, BUILD_STEPS, progressPercent } from '../../lib/site-progress';
-import { eyebrow, noticeText, surface } from './styles';
+import { card, cx, display, errorText, eyebrow, noticeText } from '../ui';
 
 interface Props {
   status: string;
@@ -21,27 +21,13 @@ export function BuildProgress({ status, pollError }: Props) {
   }, [percent]);
 
   return (
-    <section
-      aria-labelledby="sw-build-title"
-      style={{ ...surface, padding: 'clamp(24px, 4vw, 48px)' }}
-    >
-      <p style={eyebrow}>Building your site</p>
+    <section aria-labelledby="sw-build-title" className={cx(card, 'p-[clamp(24px,4vw,48px)]')}>
+      <p className={eyebrow}>Building your site</p>
       <div role="status" aria-live="polite">
-        <h2
-          id="sw-build-title"
-          className="aakaar-display"
-          style={{ margin: '0 0 10px', fontSize: 'clamp(28px, 3.6vw, 38px)' }}
-        >
+        <h2 id="sw-build-title" className={cx(display, 'mb-2.5 text-[clamp(28px,3.6vw,38px)]')}>
           {step?.headline}
         </h2>
-        <p
-          style={{
-            ...noticeText,
-            fontSize: 15,
-            marginBottom: 28,
-            maxWidth: 560,
-          }}
-        >
+        <p className={cx(noticeText, 'mb-7 max-w-[560px] text-[15px]')}>
           {step?.detail}
         </p>
       </div>
@@ -52,33 +38,12 @@ export function BuildProgress({ status, pollError }: Props) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        style={{
-          height: 4,
-          borderRadius: 999,
-          backgroundColor: 'var(--border-hairline)',
-          overflow: 'hidden',
-        }}
+        className="h-1 overflow-hidden rounded-full bg-line"
       >
-        <div
-          ref={fillRef}
-          style={{
-            height: '100%',
-            width: 0,
-            backgroundColor: 'var(--accent-olive)',
-          }}
-        />
+        <div ref={fillRef} className="h-full w-0 bg-olive" />
       </div>
 
-      <ol
-        aria-label="Build steps"
-        style={{
-          listStyle: 'none',
-          margin: '28px 0 0',
-          padding: 0,
-          display: 'grid',
-          gap: 14,
-        }}
-      >
+      <ol aria-label="Build steps" className="mt-7 grid list-none gap-3.5 p-0">
         {BUILD_STEPS.map((s, index) => {
           const done = index < current;
           const active = index === current && status !== 'completed';
@@ -86,46 +51,34 @@ export function BuildProgress({ status, pollError }: Props) {
             <li
               key={s.key}
               aria-current={active ? 'step' : undefined}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                fontSize: 14.5,
-                color: done || active ? 'var(--ink-primary)' : 'var(--ink-muted)',
-                fontWeight: active ? 600 : 400,
-              }}
+              className={cx(
+                'flex items-center gap-3 text-[14.5px]',
+                done || active ? 'text-ink' : 'text-ink-muted',
+                active && 'font-semibold',
+              )}
             >
               <span
                 aria-hidden="true"
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 999,
-                  flexShrink: 0,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 11,
-                  border: `1px solid ${done || active ? 'var(--accent-olive)' : 'var(--border-strong)'}`,
-                  backgroundColor: done ? 'var(--accent-olive)' : 'transparent',
-                  color: done ? '#fff' : 'var(--accent-olive)',
-                }}
+                className={cx(
+                  'inline-flex size-5.5 shrink-0 items-center justify-center rounded-full border text-[11px]',
+                  done ? 'border-olive bg-olive text-white' : active ? 'border-olive text-olive' : 'border-line-strong',
+                )}
               >
                 {done ? '✓' : active ? '•' : ''}
               </span>
               {s.label}
-              {done && <span className="sw-sr-only"> (done)</span>}
+              {done && <span className="sr-only"> (done)</span>}
             </li>
           );
         })}
       </ol>
 
       {pollError ? (
-        <p role="alert" style={{ ...noticeText, color: 'var(--danger)', marginTop: 24 }}>
+        <p role="alert" className={cx(errorText, 'mt-6')}>
           {pollError} We will keep trying.
         </p>
       ) : (
-        <p style={{ ...noticeText, marginTop: 24 }}>
+        <p className={cx(noticeText, 'mt-6')}>
           This usually takes a few minutes. You can leave this page; the build keeps going.
         </p>
       )}

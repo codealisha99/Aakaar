@@ -29,6 +29,7 @@ import { DiscoverySummary } from './DiscoverySummary';
 import { QuestionInputs } from './QuestionInputs';
 import { ShareDraftDialog } from './ShareDraftDialog';
 import type { ConfirmedImport } from './WebsiteImport';
+import { alert, badge, button, buttonArrow, card, cx, display, focusRing, kbd } from './ui';
 
 interface QuestionnaireExperienceProps {
   persistenceAdapter?: QuestionnairePersistenceAdapter;
@@ -201,7 +202,7 @@ export function QuestionnaireExperience({
     }
     if (rawQuestion) track('discovery_step_viewed', { step: rawQuestion.id, index: state.currentIndex + 1 });
     if (window.matchMedia('(max-width: 720px)').matches) return;
-    const first = cardRef.current?.querySelector<HTMLElement>('input:not([type=file]):not([type=hidden]), textarea, .choice');
+    const first = cardRef.current?.querySelector<HTMLElement>('input:not([type=file]):not([type=hidden]), textarea, [data-choice]');
     first?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.currentIndex, state.completed]);
@@ -244,7 +245,7 @@ export function QuestionnaireExperience({
       dispatch({ type: 'NEXT' }); // records the validation message in state
       if (rawQuestion) track('discovery_step_blocked', { step: rawQuestion.id });
       cardRef.current
-        ?.querySelector<HTMLElement>('[aria-invalid="true"], .dropzone, input, textarea')
+        ?.querySelector<HTMLElement>('[aria-invalid="true"], [data-dropzone], input, textarea')
         ?.focus({ preventScroll: false });
       return;
     }
@@ -254,7 +255,7 @@ export function QuestionnaireExperience({
   const onCardKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.defaultPrevented || e.key !== 'Enter' || e.nativeEvent.isComposing) return;
     const target = e.target as HTMLElement;
-    if (target.closest('dialog, .card')) return; // nested forms handle their own Enter
+    if (target.closest('dialog, [data-own-enter]')) return; // nested forms handle their own Enter
     const isInput = target.tagName === 'INPUT';
     if (e.metaKey || e.ctrlKey || isInput) {
       e.preventDefault();
@@ -275,39 +276,38 @@ export function QuestionnaireExperience({
   const continueLabel = state.returnToSummary ? t.nav.saveReview : isLast ? t.nav.reviewAnswers : t.nav.continue;
 
   return (
-    <div className="disc-shell aakaar-grid-bg">
-      <header className="disc-header">
-        <div className="disc-header-inner">
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 border-b border-line bg-ivory/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-6 py-3.5">
           <AakaarBrandMark compact />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="flex items-center gap-3">
             <span
               data-testid="autosave-status"
-              className="hide-sm"
-              style={{ fontSize: 12.5, color: saveStatus === 'error' ? 'var(--danger)' : 'var(--ink-muted)' }}
+              className={cx('text-[12.5px] max-[720px]:hidden', saveStatus === 'error' ? 'text-danger' : 'text-ink-muted')}
             >
               {saveLabel}
             </span>
             {draftChecked && <ShareDraftDialog createLink={remote.createLink} />}
             <LanguageToggle />
-            <span className="badge" data-testid="question-progress-label">
+            <span className={badge()} data-testid="question-progress-label">
               {state.completed ? t.nav.complete : `${pad(progress.currentStep)} / ${pad(progress.totalSteps)}`}
             </span>
           </div>
         </div>
         <div
-          className="disc-progress"
+          className="h-1 bg-line"
           role="progressbar"
           aria-valuenow={progress.percentage}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label={t.nav.progress}
         >
-          <div ref={progressBarRef} style={{ width: `${progress.percentage}%` }} />
+          <div ref={progressBarRef} className="h-full bg-marigold" style={{ width: `${progress.percentage}%` }} />
         </div>
       </header>
 
-      <main className="disc-body">
-        <nav className="disc-rail" aria-label={t.nav.questions}>
+      <main className="mx-auto grid w-full max-w-[1160px] flex-1 grid-cols-[220px_minmax(0,1fr)] items-start gap-[clamp(28px,5vw,72px)] px-6 pt-[clamp(28px,5vw,64px)] pb-24 max-[960px]:grid-cols-1">
+        <nav className="sticky top-24 flex flex-col gap-0.5 max-[960px]:hidden" aria-label={t.nav.questions}>
           {DISCOVERY_QUESTIONS.map((q, idx) => {
             const done = isQuestionAnswered(q, state.answers[q.id]);
             const current = !state.completed && idx === state.currentIndex;
@@ -320,29 +320,38 @@ export function QuestionnaireExperience({
                 aria-current={current ? 'step' : undefined}
                 title={locked ? t.nav.locked : localizeQuestion(q, locale).title}
                 onClick={() => dispatch({ type: 'GO_TO', index: idx })}
+                className={cx(
+                  'flex items-center gap-3 rounded-[8px] px-2.5 py-2 text-left text-[13.5px] text-ink-muted transition-colors duration-200',
+                  'hover:not-disabled:bg-surface hover:not-disabled:text-ink disabled:cursor-not-allowed disabled:opacity-55',
+                  'aria-[current=step]:bg-paper aria-[current=step]:font-semibold aria-[current=step]:text-ink aria-[current=step]:shadow-[inset_0_0_0_1px_var(--color-line)]',
+                  focusRing,
+                )}
               >
-                <span className={`rail-dot${done ? ' done' : current ? ' current' : ''}`}>{done ? '✓' : idx + 1}</span>
-                <span style={{ flex: 1 }}>{localizeQuestion(q, locale).section}</span>
+                <span
+                  className={cx(
+                    'grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] font-mono text-[10px]',
+                    done ? 'border-olive bg-olive text-white' : current ? 'border-olive text-olive' : 'border-line-strong',
+                  )}
+                >
+                  {done ? '✓' : idx + 1}
+                </span>
+                <span className="flex-1">{localizeQuestion(q, locale).section}</span>
                 {q.required && !done && (
-                  <span style={{ color: 'var(--accent-clay)' }} aria-label={t.nav.required}>
+                  <span className="text-clay" aria-label={t.nav.required}>
                     *
                   </span>
                 )}
               </button>
             );
           })}
-          <p style={{ fontSize: 12, color: 'var(--ink-muted)', margin: '16px 10px 0', lineHeight: 1.5 }}>
+          <p className="mx-2.5 mt-4 text-xs leading-normal text-ink-muted">
             {t.nav.answeredOf(progress.answeredCount, DISCOVERY_QUESTIONS.length)}
           </p>
         </nav>
 
-        <div ref={cardRef} className="disc-card" onKeyDown={onCardKeyDown}>
+        <div ref={cardRef} className="w-full max-w-[720px]" onKeyDown={onCardKeyDown}>
           {(resumed || remoteMissing) && (
-            <div
-              role="status"
-              className="card"
-              style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', marginBottom: 28, fontSize: 14 }}
-            >
+            <div role="status" className={cx(card, 'mb-7 flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm')}>
               <span>
                 {remoteMissing && !resumed ? (
                   t.resume.remoteMissing
@@ -352,15 +361,15 @@ export function QuestionnaireExperience({
                   </>
                 )}
               </span>
-              <span style={{ display: 'flex', gap: 4 }}>
+              <span className="flex gap-1">
                 {resumed && (
-                  <button type="button" className="btn btn-text btn-sm" onClick={startOver}>
+                  <button type="button" className={button('text', 'sm')} onClick={startOver}>
                     {t.resume.startOver}
                   </button>
                 )}
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
+                  className={button('ghost', 'sm')}
                   onClick={() => {
                     setResumed(false);
                     setRemoteMissing(false);
@@ -385,19 +394,19 @@ export function QuestionnaireExperience({
             />
           ) : question && rawQuestion ? (
             <section key={question.id} data-testid={`question-screen-${question.id}`} aria-labelledby="current-question-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                <span className="eyebrow" style={{ margin: 0 }}>
+              <div className="mb-4 flex items-center gap-2.5">
+                <span className="text-sm font-semibold text-ink-2">
                   {pad(question.order)} · {question.section}
                 </span>
-                <span className={`badge${question.required ? ' badge-required' : ''}`}>
+                <span className={badge(question.required ? 'required' : 'neutral')}>
                   {question.required ? t.nav.required : t.nav.optional}
                 </span>
               </div>
 
-              <h1 id="current-question-heading" className="aakaar-display">
+              <h1 id="current-question-heading" className={cx(display, 'mb-3.5 text-[clamp(34px,4.8vw,54px)]')}>
                 {question.title}
               </h1>
-              <p className="disc-desc">{question.description}</p>
+              <p className="mb-[30px] max-w-[60ch] text-[16.5px] leading-[1.65] text-ink-2">{question.description}</p>
 
               <QuestionInputs
                 question={question}
@@ -415,37 +424,41 @@ export function QuestionnaireExperience({
                   key={shakeKey}
                   role="alert"
                   data-testid="question-validation-error"
-                  className={`alert${shakeKey ? ' shake' : ''}`}
-                  style={{ marginTop: 18 }}
+                  className={cx(alert, 'mt-[18px]', shakeKey > 0 && 'animate-shake')}
                 >
                   <span aria-hidden="true">!</span>
                   {shownError}
                 </div>
               )}
 
-              <div className="disc-nav">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <button type="button" className="btn btn-ghost" onClick={() => dispatch({ type: 'BACK' })} disabled={state.currentIndex === 0}>
+              <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-[22px]">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="nav-back"
+                    className={button('ghost')}
+                    onClick={() => dispatch({ type: 'BACK' })}
+                    disabled={state.currentIndex === 0}
+                  >
                     {t.nav.back}
                   </button>
                   {question.skippable && !question.required && (
-                    <button type="button" className="btn btn-text" onClick={() => dispatch({ type: 'SKIP' })}>
+                    <button type="button" className={button('text')} onClick={() => dispatch({ type: 'SKIP' })}>
                       {t.nav.skip}
                     </button>
                   )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <span id="continue-hint" className="kbd-hint" style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-                    {liveError && question.required ? t.nav.answerToContinue : <span className="kbd">⌘/Ctrl ↵</span>}
+                <div className="flex items-center gap-3.5">
+                  <span id="continue-hint" className="text-xs text-ink-muted max-[720px]:hidden">
+                    {liveError && question.required ? t.nav.answerToContinue : <span className={kbd}>⌘/Ctrl ↵</span>}
                   </span>
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className={cx(button('primary'), liveError && 'opacity-60')}
                     onClick={goNext}
                     aria-describedby="continue-hint"
-                    style={liveError ? { opacity: 0.6 } : undefined}
                   >
-                    {continueLabel} <span className="arrow" aria-hidden="true">→</span>
+                    {continueLabel} <span className={buttonArrow} aria-hidden="true">→</span>
                   </button>
                 </div>
               </div>

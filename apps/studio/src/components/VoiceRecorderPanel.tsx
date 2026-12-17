@@ -9,6 +9,12 @@ import {
   type TranscriptionService,
   type VoiceInputState,
 } from '../lib/questionnaire/transcription-service';
+import { button, cx, fieldCompact, focusRing } from './ui';
+
+const PILL = cx(
+  'inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-[13.5px] transition-colors duration-200',
+  focusRing,
+);
 
 interface VoiceRecorderPanelProps {
   onAcceptTranscript: (transcript: string) => void;
@@ -104,54 +110,18 @@ export function VoiceRecorderPanel({
     <div
       data-testid="voice-recorder-panel"
       data-voice-state={voiceState}
-      style={{
-        marginTop: 14,
-        padding: '14px 16px',
-        borderRadius: 'var(--radius-md)',
-        border: '1px solid var(--border-hairline)',
-        backgroundColor: 'var(--bg-elevated)',
-      }}
+      className="mt-3.5 rounded-md border border-line bg-paper px-4 py-3.5"
     >
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
           {voiceState === 'recording' ? (
             <button
               type="button"
               onClick={handleStop}
-              className="aakaar-focus-ring"
               aria-label={t.voice.stop}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                minHeight: 40,
-                padding: '8px 14px',
-                borderRadius: 999,
-                border: '1px solid var(--danger)',
-                backgroundColor: 'var(--danger-soft)',
-                color: 'var(--danger)',
-                fontSize: 13.5,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              className={cx(PILL, 'border-danger bg-danger-soft font-semibold text-danger')}
             >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 2,
-                  backgroundColor: 'var(--danger)',
-                }}
-              />
+              <span aria-hidden="true" className="size-2 rounded-[2px] bg-danger" />
               {t.voice.stop}
             </button>
           ) : (
@@ -159,65 +129,28 @@ export function VoiceRecorderPanel({
               type="button"
               onClick={handleStart}
               disabled={voiceState === 'processing'}
-              className="aakaar-focus-ring"
               aria-label={t.voice.speak}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                minHeight: 40,
-                padding: '8px 14px',
-                borderRadius: 999,
-                border: '1px solid var(--border-strong)',
-                backgroundColor: 'var(--bg-ivory)',
-                color: 'var(--ink-primary)',
-                fontSize: 13.5,
-                fontWeight: 500,
-                cursor: voiceState === 'processing' ? 'wait' : 'pointer',
-              }}
+              className={cx(PILL, 'border-line-strong bg-ivory font-medium text-ink hover:bg-surface disabled:cursor-wait')}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect
-                  x="9"
-                  y="2"
-                  width="6"
-                  height="12"
-                  rx="3"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                />
-                <path
-                  d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
+                <rect x="9" y="2" width="6" height="12" rx="3" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
               {voiceState === 'processing' ? t.voice.processing : t.voice.speak}
             </button>
           )}
 
-          <span style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-            {statusLabel[voiceState]}
-          </span>
+          <span className="text-[13px] text-ink-2">{statusLabel[voiceState]}</span>
         </div>
 
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
-          <span style={{ color: 'var(--ink-muted)' }}>{t.voice.language}</span>
+        <label className="inline-flex items-center gap-1.5 text-[12.5px]">
+          <span className="text-ink-muted">{t.voice.language}</span>
           <select
             aria-label={t.voice.language}
             value={language}
             onChange={(e) => setLanguage(e.target.value as SpeechLanguageHint)}
             disabled={voiceState === 'recording'}
-            className="aakaar-focus-ring"
-            style={{
-              padding: '5px 8px',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-hairline)',
-              backgroundColor: 'var(--bg-ivory)',
-              color: 'var(--ink-primary)',
-              fontSize: 12.5,
-            }}
+            className={cx('rounded-sm border border-line bg-ivory px-2 py-[5px] text-[12.5px] text-ink', focusRing)}
           >
             {LANGUAGE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -229,67 +162,27 @@ export function VoiceRecorderPanel({
       </div>
 
       {voiceState === 'recording' && (
-        <div
-          aria-label="Audio recording level"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-            height: 24,
-            marginTop: 12,
-          }}
-        >
-          {Array.from({ length: 18 }).map((_, idx) => {
-            const height = 6 + (((idx * 7 + waveTick * 3) % 14));
-            return (
-              <span
-                key={idx}
-                style={{
-                  width: 3,
-                  height,
-                  borderRadius: 2,
-                  backgroundColor: 'var(--accent-olive)',
-                  opacity: 0.75,
-                  transition: 'height 150ms ease',
-                }}
-              />
-            );
-          })}
+        <div aria-label="Audio recording level" className="mt-3 flex h-6 items-center gap-1">
+          {Array.from({ length: 18 }).map((_, idx) => (
+            <span
+              key={idx}
+              className="w-[3px] rounded-[2px] bg-olive opacity-75 transition-[height] duration-150"
+              style={{ height: 6 + ((idx * 7 + waveTick * 3) % 14) }}
+            />
+          ))}
         </div>
       )}
 
       {errorMessage && (
-        <div
-          role="alert"
-          style={{
-            marginTop: 10,
-            padding: '10px 12px',
-            borderRadius: 'var(--radius-sm)',
-            backgroundColor: 'var(--danger-soft)',
-            color: 'var(--danger)',
-            fontSize: 13,
-            lineHeight: 1.5,
-          }}
-        >
+        <div role="alert" className="mt-2.5 rounded-sm bg-danger-soft px-3 py-2.5 text-[13px] leading-normal text-danger">
           {errorMessage}
         </div>
       )}
 
-      {(voiceState === 'recording' ||
-        voiceState === 'processing' ||
-        voiceState === 'transcription_available') && (
-        <div style={{ marginTop: 12 }}>
-          <label
-            style={{
-              display: 'block',
-              fontSize: 12,
-              color: 'var(--ink-muted)',
-              marginBottom: 6,
-            }}
-          >
-            {voiceState === 'transcription_available'
-              ? t.voice.reviewLabel
-              : t.voice.liveLabel}
+      {(voiceState === 'recording' || voiceState === 'processing' || voiceState === 'transcription_available') && (
+        <div className="mt-3">
+          <label className="mb-1.5 block text-xs text-ink-muted">
+            {voiceState === 'transcription_available' ? t.voice.reviewLabel : t.voice.liveLabel}
           </label>
           <textarea
             aria-label={t.voice.liveLabel}
@@ -297,55 +190,14 @@ export function VoiceRecorderPanel({
             onChange={(e) => setDraftTranscript(e.target.value)}
             rows={3}
             placeholder={t.voice.placeholder}
-            className="aakaar-focus-ring"
-            style={{
-              width: '100%',
-              padding: '10px 12px',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-strong)',
-              backgroundColor: 'var(--bg-ivory)',
-              color: 'var(--ink-primary)',
-              fontFamily: 'var(--font-sans)',
-              fontSize: 14,
-              lineHeight: 1.5,
-              resize: 'vertical',
-            }}
+            className={cx(fieldCompact, 'resize-y')}
           />
           {voiceState === 'transcription_available' && (
-            <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-              <button
-                type="button"
-                onClick={handleAccept}
-                className="aakaar-focus-ring"
-                style={{
-                  minHeight: 38,
-                  padding: '7px 14px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: 'none',
-                  backgroundColor: 'var(--accent-olive)',
-                  color: '#fff',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
+            <div className="mt-2.5 flex gap-2.5">
+              <button type="button" onClick={handleAccept} className={button('olive', 'sm')}>
                 {t.voice.accept}
               </button>
-              <button
-                type="button"
-                onClick={handleDiscard}
-                className="aakaar-focus-ring"
-                style={{
-                  minHeight: 38,
-                  padding: '7px 14px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'transparent',
-                  color: 'var(--ink-secondary)',
-                  fontSize: 13,
-                  cursor: 'pointer',
-                }}
-              >
+              <button type="button" onClick={handleDiscard} className={button('ghost', 'sm')}>
                 {t.voice.discard}
               </button>
             </div>

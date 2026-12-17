@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useLocale } from '../lib/i18n';
 import { track } from '../lib/analytics';
+import { button, display, field } from './ui';
 
 /** "Continue on another device": creates a private link to this draft and lets the owner copy or share it. */
 export function ShareDraftDialog({ createLink }: { createLink: () => Promise<string> }) {
@@ -38,44 +39,48 @@ export function ShareDraftDialog({ createLink }: { createLink: () => Promise<str
 
   return (
     <>
-      <button type="button" className="btn btn-text btn-sm" onClick={() => void open()} aria-label={t.share.button} title={t.share.button}>
-        <span aria-hidden="true">⇄</span> <span className="hide-sm">{t.share.button}</span>
+      <button type="button" className={button('text', 'sm')} onClick={() => void open()} aria-label={t.share.button} title={t.share.button}>
+        <span aria-hidden="true">⇄</span> <span className="max-[720px]:hidden">{t.share.button}</span>
       </button>
-      <dialog ref={dialogRef} className="share-dialog" aria-labelledby="share-title">
-        <h2 id="share-title" className="aakaar-display" style={{ fontSize: 30, margin: '0 0 10px' }}>
+      <dialog
+        ref={dialogRef}
+        className="m-auto w-[min(520px,calc(100vw-32px))] rounded-lg border border-line bg-paper p-7 text-ink shadow-lift"
+        aria-labelledby="share-title"
+      >
+        <h2 id="share-title" className={`${display} mb-2.5 text-[30px]`}>
           {t.share.title}
         </h2>
-        <p style={{ margin: '0 0 16px', color: 'var(--ink-secondary)', lineHeight: 1.6, fontSize: 14.5 }}>{t.share.body}</p>
+        <p className="mb-4 text-[14.5px] leading-relaxed text-ink-2">{t.share.body}</p>
         {status === 'creating' && <p role="status">{t.share.creating}</p>}
         {status === 'error' && (
-          <p role="alert" style={{ color: 'var(--danger)' }}>
+          <p role="alert" className="text-danger">
             {t.share.error}
           </p>
         )}
         {link && (
-          <div style={{ display: 'grid', gap: 10 }}>
-            <input className="field" readOnly value={link} aria-label={t.share.title} onFocus={(e) => e.currentTarget.select()} />
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-primary" onClick={() => void copy()}>
+          <div className="grid gap-2.5">
+            <input className={field} readOnly value={link} aria-label={t.share.title} onFocus={(e) => e.currentTarget.select()} />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={button('primary')} onClick={() => void copy()}>
                 {status === 'copied' ? t.share.copied : t.share.copy}
               </button>
               {canShare && (
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className={button('ghost')}
                   onClick={() => void navigator.share({ url: link, title: 'Aakaar' }).catch(() => undefined)}
                 >
                   {t.share.share}
                 </button>
               )}
             </div>
-            <p className="field-hint" style={{ margin: 0 }}>
+            <p className="text-[12.5px] text-ink-muted">
               {t.share.photosNote}
             </p>
           </div>
         )}
-        <form method="dialog" style={{ marginTop: 18, textAlign: 'right' }}>
-          <button className="btn btn-text">{t.share.close}</button>
+        <form method="dialog" className="mt-[18px] text-right">
+          <button className={button('text')}>{t.share.close}</button>
         </form>
       </dialog>
     </>

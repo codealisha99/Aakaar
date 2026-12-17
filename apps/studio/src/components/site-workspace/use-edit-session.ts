@@ -7,6 +7,7 @@ import {
   saveManualEdit,
   type ManualEditFile,
 } from '../../lib/site-api';
+import { authHeaders } from '../../lib/account';
 import { buildEditSrcDoc, previewBaseHref } from '../../lib/site-edit/html-source';
 import {
   colourLabel,
@@ -56,7 +57,7 @@ export interface EditSession {
 async function loadSources(generationId: string, paths: readonly string[]): Promise<Record<string, string>> {
   const entries = await Promise.all(
     paths.map(async (path) => {
-      const res = await fetch(artifactUrlFor(generationId, path), { cache: 'no-store' });
+      const res = await fetch(artifactUrlFor(generationId, path), { cache: 'no-store', headers: authHeaders() });
       if (!res.ok) throw new Error(`Could not load ${path} (HTTP ${res.status}).`);
       return [path, await res.text()] as const;
     }),

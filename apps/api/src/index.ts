@@ -3,6 +3,8 @@ import { type Context, Hono, type Next } from 'hono';
 import {
   createNeonDb,
   InMemoryAakaarRepository,
+  InMemoryAuthStore,
+  PostgresAuthStore,
   PostgresAakaarRepository,
   PostgresObjectStorageAdapter,
   type AakaarRepository,
@@ -23,6 +25,8 @@ export interface WorkerEnv {
   /** Optional overrides for the discovery helpers (follow-up hints, speech-to-text). */
   AAKAAR_DISCOVERY_MODEL?: string;
   AAKAAR_TRANSCRIBE_MODEL?: string;
+  /** Workers rate-limit binding for sign-up and sign-in (wrangler.toml [[ratelimits]]). */
+  AUTH_RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
 
 export interface WorkerEnvValidation {
@@ -59,6 +63,7 @@ export function validateWorkerEnv(env: WorkerEnv): WorkerEnvValidation {
 }
 
 const testFallbackRepo = new InMemoryAakaarRepository();
+const testFallbackAuth = new InMemoryAuthStore();
 
 export function createWorkerApp(
   env: WorkerEnv,
@@ -191,6 +196,13 @@ export function createWorkerApp(
   const apiApp = createApiApp({
     repository,
     storage,
+    authStore: env.DATABASE_URL ? new PostgresAuthStore(createNeonDb(env.DATABASE_URL)) : testFallbackAuth,
+    allowAuthAttempt: env.AUTH_RATE_LIMITER
+      ? async (c) => {
+          const ip = c.req.header('CF-Connecting-IP') ?? 'unknown';
+          return (await env.AUTH_RATE_LIMITER!.limit({ key: ip })).success;
+        }
+      : undefined,
     isWorkflowAvailable: () => envStatus.workflowRunnerConfigured,
     workflowUnavailableReason: unavailableMessage,
     triggerWorkflow: async ({ generationId, projectId, goal, revision }) => {
