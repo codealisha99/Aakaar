@@ -7,9 +7,11 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "build:worker": "wrangler deploy --dry-run --outdir dist-worker --env production",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "tsx src/dev-server.ts",
-    "clean": "rm -rf dist"
+    "dev:worker": "wrangler dev",
+    "clean": "rm -rf dist dist-worker"
   },
   "dependencies": {
     "@aakaar/ai": "workspace:*",
@@ -27,6 +29,7 @@
     "@cloudflare/workers-types": "^4.20241218.0",
     "@types/node": "^22.10.2",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "wrangler": "^4.174.0"
   }
 }

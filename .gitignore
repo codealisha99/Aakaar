@@ -4,6 +4,7 @@ node_modules/
 
 # Build outputs & caches
 dist/
+dist-worker/
 .next/
 out/
 .turbo/

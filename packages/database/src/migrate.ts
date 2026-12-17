@@ -1,7 +1,7 @@
-import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import { ConfigurationError } from '@aakaar/shared';
+import { runMigrations } from './migrator.js';
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
@@ -9,20 +9,27 @@ async function main() {
     throw new ConfigurationError('DATABASE_URL must be set to run database migrations.');
   }
   const sql = neon(databaseUrl);
-  const migrationPath = path.resolve(
+  const migrationsDir = path.resolve(
     path.dirname(new URL(import.meta.url).pathname),
-    'migrations/0001_initial.sql'
+    'migrations'
   );
-  const ddl = await fs.readFile(migrationPath, 'utf8');
-  const statements = ddl
-    .split(';')
-    .map((s) => s.trim())
-    .filter(Boolean);
 
-  for (const stmt of statements) {
-    await sql(stmt);
-  }
-  console.log(`Applied ${statements.length} migration statements successfully.`);
+  const result = await runMigrations({
+    executeSql: (query, params) => (params ? sql(query, params) : sql(query)),
+    executeTransaction: async (statements, txOptions) => {
+      await sql.transaction(
+        (txn) =>
+          statements.map((s) => (s.params ? txn(s.query, s.params) : txn(s.query))),
+        txOptions?.signal ? { fetchOptions: { signal: txOptions.signal } } : undefined
+      );
+    },
+    migrationsDir,
+    logger: { info: (msg) => console.log(msg) },
+  });
+
+  console.log(
+    `Migrations complete: applied=${result.applied.length} (${result.applied.join(', ') || 'none'}), skipped=${result.skipped.length}, statements=${result.totalStatementsExecuted}`
+  );
 }
 
 main().catch((err) => {

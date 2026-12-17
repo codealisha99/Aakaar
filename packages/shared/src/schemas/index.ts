@@ -55,6 +55,7 @@ export type BusinessSpecification = z.infer<typeof BusinessSpecificationSchema>;
 
 export const ProjectSchema = z.object({
   id: z.string().min(1),
+  userId: z.string().min(1).nullish(),
   name: z.string().min(1),
   businessSpec: BusinessSpecificationSchema,
   createdAt: z.string().datetime(),
@@ -77,6 +78,7 @@ export type ValidationStatus = z.infer<typeof ValidationStatusSchema>;
 export const GenerationSchema = z.object({
   id: z.string().min(1),
   projectId: z.string().min(1),
+  userId: z.string().min(1).nullish(),
   goal: z.string().optional(),
   status: GenerationStatusSchema,
   executionStatus: ExecutionStatusSchema.optional(),

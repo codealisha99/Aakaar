@@ -28,6 +28,8 @@ export interface ApiDependencies {
     goal?: string;
     mode?: 'live' | 'simulation';
   }) => Promise<void>;
+  isWorkflowAvailable?: () => boolean;
+  workflowUnavailableReason?: string;
   checkPreviewAvailable?: (url: string) => Promise<boolean>;
 }
 
@@ -104,6 +106,18 @@ export function createApiApp(deps: ApiDependencies): Hono {
           issues: parsed.error.issues,
         },
         400
+      );
+    }
+
+    if (deps.isWorkflowAvailable && !deps.isWorkflowAvailable()) {
+      return c.json(
+        {
+          error: 'WORKFLOW_UNAVAILABLE',
+          message:
+            deps.workflowUnavailableReason ??
+            'Generation execution is not configured in this runtime.',
+        },
+        503
       );
     }
 

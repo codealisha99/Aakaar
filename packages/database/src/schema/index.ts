@@ -1,4 +1,4 @@
-import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { doublePrecision, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import type {
   BusinessSpecification,
   DesignSpecification,
@@ -7,6 +7,7 @@ import type {
 
 export const projects = pgTable('projects', {
   id: text('id').primaryKey(),
+  userId: text('user_id'),
   name: text('name').notNull(),
   businessSpec: jsonb('business_spec').$type<BusinessSpecification>().notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -18,6 +19,7 @@ export const generations = pgTable('generations', {
   projectId: text('project_id')
     .notNull()
     .references(() => projects.id, { onDelete: 'cascade' }),
+  userId: text('user_id'),
   goal: text('goal'),
   status: text('status').notNull(),
   executionStatus: text('execution_status').notNull().default('pending'),
@@ -77,6 +79,9 @@ export const agentRuns = pgTable('agent_runs', {
   provider: text('provider'),
   modelId: text('model_id').notNull(),
   modelCalls: integer('model_calls').notNull().default(1),
+  sdkSteps: integer('sdk_steps'),
+  toolExecutions: integer('tool_executions'),
+  retries: integer('retries'),
   isRepair: integer('is_repair').notNull().default(0),
   executionMode: text('execution_mode').notNull().default('live'),
   status: text('status').notNull(),
@@ -85,7 +90,12 @@ export const agentRuns = pgTable('agent_runs', {
   outputSummary: jsonb('output_summary').$type<Record<string, unknown>>(),
   promptTokens: integer('prompt_tokens'),
   completionTokens: integer('completion_tokens'),
+  reasoningTokens: integer('reasoning_tokens'),
   totalTokens: integer('total_tokens'),
+  estimatedCostUsd: doublePrecision('estimated_cost_usd'),
+  actualCostUsd: doublePrecision('actual_cost_usd'),
+  remainingRequestsBudget: integer('remaining_requests_budget'),
+  remainingUsdBudget: doublePrecision('remaining_usd_budget'),
   durationMs: integer('duration_ms'),
   error: text('error'),
   startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),

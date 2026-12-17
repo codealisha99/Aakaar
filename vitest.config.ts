@@ -11,6 +11,7 @@ export default defineConfig({
       '@aakaar/sandbox': r('packages/sandbox/src/index.ts'),
       '@aakaar/tools': r('packages/tools/src/index.ts'),
       '@aakaar/agents': r('packages/agents/src/index.ts'),
+      '@aakaar/database/worker': r('packages/database/src/worker.ts'),
       '@aakaar/database': r('packages/database/src/index.ts'),
       '@aakaar/workflow': r('packages/workflow/src/index.ts'),
       'ai/test': r('packages/agents/node_modules/ai/test/dist/index.mjs'),
