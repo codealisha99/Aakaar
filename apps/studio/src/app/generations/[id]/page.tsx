@@ -17,7 +17,7 @@ export default async function GenerationDetailPage({
   } catch (error) {
     return (
       <main style={{ maxWidth: 800, margin: '0 auto', padding: '48px 24px' }}>
-        <a href="/" style={{ color: '#93c5fd', textDecoration: 'none' }}>
+        <a href="/studio" style={{ color: '#93c5fd', textDecoration: 'none' }}>
           ← Back to Generations
         </a>
         <h1>Unable to load generation {id}</h1>

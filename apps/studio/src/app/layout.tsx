@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Aakaar Studio — Agentic Website Generation Foundation',
-  description: 'Control plane for Aakaar AI-native website generation.',
+  title: 'Aakaar — From Business Idea to Bespoke Website',
+  description:
+    'Describe your business in your own words. Aakaar turns your story, offerings, and materials into a bespoke digital presence.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body style={{ fontFamily: 'system-ui, sans-serif', margin: 0, background: '#0b0d12', color: '#f4f6fb' }}>
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -118,7 +118,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
   return (
     <div style={{ maxWidth: 1120, margin: '0 auto', padding: '32px 24px' }}>
       <div style={{ marginBottom: 16 }}>
-        <a href="/" style={{ color: '#93c5fd', textDecoration: 'none', fontSize: 14 }}>
+        <a href="/studio" style={{ color: '#93c5fd', textDecoration: 'none', fontSize: 14 }}>
           ← Back to Generations
         </a>
       </div>
