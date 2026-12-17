@@ -17,7 +17,8 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aakaar/shared": "workspace:*"
+    "@aakaar/shared": "workspace:*",
+    "@vercel/sandbox": "^5.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

@@ -3,6 +3,7 @@ import {
   generateText,
   NoObjectGeneratedError,
   Output,
+  zodSchema,
   type CoreTool,
   type LanguageModelV1,
 } from 'ai';
@@ -462,25 +463,33 @@ export class ModelExecutionService {
             : config.maxSteps;
 
           attemptStarted = true;
+          // JSON mode (response_format) makes many models answer immediately and skip tools.
+          // For multi-step tool agents, describe the schema in the prompt and parse the final text instead.
+          const toolLoop = Object.keys(wrappedTools ?? {}).length > 0 && effectiveMaxSteps >= 3;
+          // Leave one request for the finalize call below.
+          const loopSteps = toolLoop ? effectiveMaxSteps - 1 : effectiveMaxSteps;
           const result = await generateText({
             model,
-            system: request.system,
+            system: toolLoop ? withJsonSchemaInstruction(request.system, request.outputSchema) : request.system,
             prompt: request.prompt,
-            tools: wrappedTools,
-            maxSteps: effectiveMaxSteps,
+            // A single-step run cannot use tool results; offering tools only invites an answerless tool call.
+            tools: loopSteps > 1 ? wrappedTools : undefined,
+            maxSteps: loopSteps,
             maxTokens: config.maxTokens,
             temperature: config.temperature,
             maxRetries: 0,
-            experimental_output: Output.object({
-              schema: request.outputSchema,
-            }),
+            experimental_output: toolLoop
+              ? undefined
+              : Output.object({
+                  schema: request.outputSchema,
+                }),
             abortSignal: attemptSignal,
             onStepFinish: async (stepResult) => {
               stepsCompletedInAttempt++;
               if (
                 budgetTracker &&
                 stepResult.finishReason === 'tool-calls' &&
-                stepsCompletedInAttempt < effectiveMaxSteps
+                stepsCompletedInAttempt < loopSteps
               ) {
                 try {
                   const nextRes = await budgetTracker.reserveDispatch({
@@ -503,10 +512,69 @@ export class ModelExecutionService {
             throw budgetAbortError;
           }
 
-          const structuredCandidate =
-            result.experimental_output !== undefined
-              ? result.experimental_output
-              : parseJsonFromText(result.text);
+          // The SDK getter throws when text isn't bare JSON (e.g. ```json fences); fall back to our tolerant parser.
+          let structuredCandidate: unknown;
+          try {
+            structuredCandidate = result.experimental_output ?? parseJsonFromText(result.text);
+          } catch {
+            structuredCandidate = parseJsonFromText(result.text);
+          }
+
+          // A tool loop can end on a tool call (step limit) or with prose. Ask again with tools off and
+          // JSON mode on; if that reply is invalid too, retry once with the validation errors as feedback.
+          let finalText = result.text;
+          let finalizeUsage: ReturnType<typeof extractTokenUsage>;
+          const MAX_FINALIZE_ATTEMPTS = 2;
+          for (
+            let attempt = 0;
+            toolLoop &&
+            attempt < MAX_FINALIZE_ATTEMPTS &&
+            typeof request.outputSchema.safeParse === 'function';
+            attempt++
+          ) {
+            const check = request.outputSchema.safeParse(structuredCandidate);
+            if (check.success) break;
+            if (budgetTracker) {
+              extraStepReservations.push(
+                await budgetTracker.reserveDispatch({
+                  role: request.agentRole,
+                  executionMode,
+                  modelId: effectiveModelId,
+                  estimatedInputTokens,
+                  maxOutputTokens: config.maxTokens,
+                })
+              );
+            }
+            const feedback =
+              attempt === 0
+                ? 'Tool use is finished and no more tools can be called. Reply now with ONLY the final JSON object (matching the schema) describing what was done.'
+                : `That reply was not the final answer object. Validation errors: ${(check.error.issues as Array<{ path?: Array<string | number>; message?: string }>)
+                    .slice(0, 8)
+                    .map((i) => `${i.path?.join('.') || '(root)'}: ${i.message ?? 'invalid'}`)
+                    .join('; ')}. Do not request tools. Reply with ONLY the complete final JSON object matching the schema.`;
+            const finalize = await generateText({
+              model,
+              system: withJsonSchemaInstruction(request.system, request.outputSchema),
+              messages: [
+                { role: 'user', content: request.prompt },
+                ...withoutTrailingTextAnswer(result.response.messages),
+                { role: 'user', content: feedback },
+              ],
+              maxTokens: config.maxTokens,
+              temperature: config.temperature,
+              maxRetries: 0,
+              experimental_output: Output.object({ schema: request.outputSchema }),
+              abortSignal: attemptSignal,
+            });
+            totalModelCalls += 1;
+            finalText = finalize.text;
+            finalizeUsage = sumUsage(finalizeUsage, extractTokenUsage(finalize.usage));
+            try {
+              structuredCandidate = finalize.experimental_output ?? parseJsonFromText(finalize.text);
+            } catch {
+              structuredCandidate = parseJsonFromText(finalize.text);
+            }
+          }
 
           let validatedOutput: TOutput;
           if (typeof request.outputSchema.safeParse === 'function') {
@@ -516,7 +584,7 @@ export class ModelExecutionService {
                 `Agent "${request.agentName}" produced invalid structured output`,
                 {
                   issues: parsed.error.issues,
-                  rawTextPreview: result.text.slice(0, 400),
+                  rawTextPreview: finalText.slice(0, 400),
                 }
               );
             }
@@ -527,7 +595,7 @@ export class ModelExecutionService {
 
           const completedAt = new Date().toISOString();
           const durationMs = Date.now() - startTime;
-          const usage = extractTokenUsage(result.usage);
+          const usage = sumUsage(extractTokenUsage(result.usage), finalizeUsage);
           const stepTelemetry: StepTelemetry[] = result.steps.map((step, idx) => {
             const toolNames = (step.toolCalls ?? []).map((tc) => tc.toolName);
             return {
@@ -617,7 +685,7 @@ export class ModelExecutionService {
 
           return {
             output: validatedOutput,
-            rawText: result.text,
+            rawText: finalText,
             telemetry,
           };
         } catch (error) {
@@ -853,6 +921,43 @@ function estimateConservativeInputTokens(
   return Math.ceil((totalChars / 2) * 1.25);
 }
 
+/** Drop the loop's invalid final text answer (e.g. tool calls written as JSON text) so finalize doesn't echo it. */
+function withoutTrailingTextAnswer<T extends { role: string; content: unknown }>(messages: T[]): T[] {
+  const last = messages[messages.length - 1];
+  const hasToolCall =
+    Array.isArray(last?.content) &&
+    (last.content as Array<{ type?: string }>).some((part) => part.type === 'tool-call');
+  return last?.role === 'assistant' && !hasToolCall ? messages.slice(0, -1) : messages;
+}
+
+function sumUsage(
+  a: ReturnType<typeof extractTokenUsage>,
+  b: ReturnType<typeof extractTokenUsage>
+): ReturnType<typeof extractTokenUsage> {
+  if (!a || !b) return a ?? b;
+  return {
+    ...a,
+    promptTokens: a.promptTokens + b.promptTokens,
+    completionTokens: a.completionTokens + b.completionTokens,
+    totalTokens: a.totalTokens + b.totalTokens,
+  };
+}
+
+function withJsonSchemaInstruction(system: string, schema: unknown): string {
+  let schemaJson = '';
+  try {
+    schemaJson = JSON.stringify(zodSchema(schema as Parameters<typeof zodSchema>[0]).jsonSchema);
+  } catch {
+    // Non-zod schema: rely on the agent's own instructions.
+  }
+  return [
+    system,
+    '',
+    'Use your tools to do the work first. When finished, reply with ONLY a single JSON object (no prose, no markdown fences)' +
+      (schemaJson ? ` matching this JSON Schema:\n${schemaJson}` : '.'),
+  ].join('\n');
+}
+
 function parseJsonFromText(text: string): unknown {
   const trimmed = text.trim();
   const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -860,6 +965,16 @@ function parseJsonFromText(text: string): unknown {
   try {
     return JSON.parse(candidate);
   } catch {
+    // Prose around the object: take the outermost {...}.
+    const start = candidate.indexOf('{');
+    const end = candidate.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(candidate.slice(start, end + 1));
+      } catch {
+        // fall through
+      }
+    }
     return trimmed;
   }
 }

@@ -67,6 +67,8 @@ async function defaultCheckPreviewAvailable(url: string): Promise<boolean> {
   }
 }
 
+const LIST_LIMIT = 20;
+
 export function createApiApp(deps: ApiDependencies): Hono {
   const app = new Hono();
   const activeWorkflows = new Set<string>();
@@ -76,7 +78,8 @@ export function createApiApp(deps: ApiDependencies): Hono {
   app.get('/health', (c) => c.json({ status: 'ok', service: 'aakaar-api' }));
 
   app.get('/generations', async (c) => {
-    const generations = await deps.repository.listGenerations();
+    // ponytail: 2 DB round-trips per row (each a Worker subrequest, 50 max on Free); cap rows until this becomes a join + pagination.
+    const generations = (await deps.repository.listGenerations()).slice(0, LIST_LIMIT);
     const enriched = await Promise.all(
       generations.map(async (gen) => {
         const project = await deps.repository.getProject(gen.projectId);
@@ -261,9 +264,10 @@ export function createApiApp(deps: ApiDependencies): Hono {
     ]);
 
     const checker = deps.checkPreviewAvailable ?? defaultCheckPreviewAvailable;
-    const livePreviewAvailable = generation.previewUrl
-      ? await checker(generation.previewUrl)
-      : false;
+    // A destroyed sandbox has no live preview, whatever URL was last recorded.
+    const sandboxAlive = Boolean(sandboxSession) && sandboxSession?.status !== 'destroyed';
+    const livePreviewAvailable =
+      generation.previewUrl && sandboxAlive ? await checker(generation.previewUrl) : false;
     const hasStaticIndex =
       Boolean(deps.storage) &&
       artifacts.some((a) => a.path === 'workspace/index.html' && Boolean(a.storageKey));

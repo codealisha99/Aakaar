@@ -299,7 +299,14 @@ export async function validateDesignCompliance(
     if (!req) continue;
     const reqLower = req.toLowerCase();
     let ok = true;
-    if (/form|submit|contact|order|inquiry|newsletter|reserve|book/.test(reqLower)) {
+    if (/^\s*(no|never|avoid|do not|don't|without)\b/.test(reqLower)) {
+      // Prohibitions ("No carousels...") can't be proven by presence checks; QA judges them.
+      ok = true;
+    } else if (/scroll/.test(reqLower) && !/scroll\s*(to|into)|smooth/.test(reqLower)) {
+      ok = allCodeLower.includes('scroll') && allCodeLower.includes('addeventlistener');
+    } else if (/mailto:/.test(reqLower)) {
+      ok = allCodeLower.includes('mailto:');
+    } else if (/\b(form|forms|submit|inquiry|enquiry|newsletter|reserve|reservation|sign[- ]?up)\b/.test(reqLower)) {
       ok = allHtmlLower.includes('<form') && /<(input|textarea|select)/i.test(allHtml);
     } else if (/filter|tab|toggle|modal|drawer|menu|accordion|cart|carousel/.test(reqLower)) {
       ok =

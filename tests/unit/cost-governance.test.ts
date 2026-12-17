@@ -10,6 +10,7 @@ import {
   DEFAULT_COST_FIRST_MODEL_ID,
   DEFAULT_RETRY_POLICY,
   DevelopmentSpendingTracker,
+  estimateMaxRequestCostUsd,
   estimateModelCostUsd,
   GenerationBudgetTracker,
   getModelConfigForRole,
@@ -39,10 +40,12 @@ describe('Cost-First Model Configuration & Cost Governance', () => {
     expect(configs.builder.modelId).toBe('deepseek/deepseek-v4.1-flash-1214');
     expect(configs.qa.modelId).toBe('deepseek/deepseek-v4.1-flash-1214');
 
-    expect(configs.orchestrator.maxSteps).toBe(2);
-    expect(configs.designer.maxSteps).toBe(2);
-    expect(configs.builder.maxSteps).toBe(6);
-    expect(configs.qa.maxSteps).toBe(3);
+    const roleLimits = DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS;
+    expect(configs.orchestrator.maxSteps).toBe(roleLimits.orchestrator);
+    expect(configs.designer.maxSteps).toBe(roleLimits.designer);
+    // Builder maxSteps is the per-run tool-loop cap; the role budget spans the initial build plus repairs.
+    expect(configs.builder.maxSteps).toBeLessThanOrEqual(roleLimits.builder);
+    expect(configs.qa.maxSteps).toBeLessThanOrEqual(roleLimits.qa); // per-run cap; role budget spans repairs
     expect(DEFAULT_RETRY_POLICY.maxRetries).toBe(1);
 
     const overridden = getModelConfigForRole('builder', undefined, {
@@ -57,7 +60,7 @@ describe('Cost-First Model Configuration & Cost Governance', () => {
     expect(pricing.supportsStructuredOutput).toBe(true);
   });
 
-  it('2. enforces shared generation request budget (12) and per-agent limits without resetting between agents', async () => {
+  it('2. enforces shared generation request budget and per-agent limits without resetting between agents', async () => {
     const service = new ModelExecutionService();
     const budgetTracker = new GenerationBudgetTracker({
       generationId: 'gen_budget_1',
@@ -71,84 +74,56 @@ describe('Cost-First Model Configuration & Cost Governance', () => {
         text: JSON.stringify({ ok: true }),
       }),
     });
-
-    // Orchestrator limit is 2
-    for (let i = 0; i < 2; i++) {
-      await service.executeStructured({
-        agentName: 'Orchestrator',
-        agentRole: 'orchestrator',
-        system: 'Return JSON',
-        prompt: 'Step',
-        outputSchema: schema,
-        model: mockModel,
-        budgetTracker,
-      });
-    }
-
-    await expect(
+    const roleLimits = DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS;
+    const dispatch = (agentName: string, agentRole: 'orchestrator' | 'designer' | 'builder' | 'qa') =>
       service.executeStructured({
-        agentName: 'Orchestrator',
-        agentRole: 'orchestrator',
+        agentName,
+        agentRole,
         system: 'Return JSON',
-        prompt: 'Exceed orchestrator limit',
+        prompt: agentName,
         outputSchema: schema,
         model: mockModel,
         budgetTracker,
-      })
-    ).rejects.toThrow(BudgetExceededError);
+      });
 
-    // Designer has 2, Builder has 6, QA has 2 -> total 2 + 2 + 6 + 2 = 12
-    for (let i = 0; i < 2; i++) {
-      await service.executeStructured({
-        agentName: 'Designer',
-        agentRole: 'designer',
-        system: 'Return JSON',
-        prompt: 'Design',
-        outputSchema: schema,
-        model: mockModel,
-        budgetTracker,
-      });
-    }
-    for (let i = 0; i < 6; i++) {
-      await service.executeStructured({
-        agentName: 'Builder',
-        agentRole: 'builder',
-        system: 'Return JSON',
-        prompt: 'Build',
-        outputSchema: schema,
-        model: mockModel,
-        budgetTracker,
-      });
-    }
-    for (let i = 0; i < 2; i++) {
-      await service.executeStructured({
-        agentName: 'QA',
-        agentRole: 'qa',
-        system: 'Return JSON',
-        prompt: 'QA',
-        outputSchema: schema,
-        model: mockModel,
-        budgetTracker,
-      });
+    // Each role's own allocation is exhausted, one request at a time, without resetting between agents.
+    for (const [agentName, role] of [
+      ['Orchestrator', 'orchestrator'],
+      ['Designer', 'designer'],
+      ['Builder', 'builder'],
+      ['QA', 'qa'],
+    ] as const) {
+      for (let i = 0; i < roleLimits[role]; i++) {
+        await dispatch(agentName, role);
+      }
+      await expect(dispatch(agentName, role)).rejects.toThrow(BudgetExceededError);
     }
 
+    const roleTotal = Object.values(roleLimits).reduce((sum, n) => sum + n, 0);
     const snap = budgetTracker.getSnapshot();
-    expect(snap.totalRequestsUsed).toBe(12);
-    expect(snap.remainingGenerationRequests).toBe(0);
-    expect(DEFAULT_LIMITS.MAX_MODEL_REQUESTS_PER_GENERATION).toBe(12);
+    expect(snap.totalRequestsUsed).toBe(roleTotal);
+    expect(snap.remainingGenerationRequests).toBe(
+      DEFAULT_LIMITS.MAX_MODEL_REQUESTS_PER_GENERATION - roleTotal
+    );
 
-    // 13th request (even though QA has 1/3 left) is blocked by global generation budget (12)
-    await expect(
+    // The shared generation budget also binds on its own, independent of role allocations.
+    const globalBudget = new GenerationBudgetTracker({
+      generationId: 'gen_budget_global',
+      maxGenerationRequests: 2,
+    });
+    const globalDispatch = () =>
       service.executeStructured({
-        agentName: 'QA',
-        agentRole: 'qa',
+        agentName: 'Orchestrator',
+        agentRole: 'orchestrator',
         system: 'Return JSON',
-        prompt: 'QA exceed global',
+        prompt: 'global',
         outputSchema: schema,
         model: mockModel,
-        budgetTracker,
-      })
-    ).rejects.toThrow(BudgetExceededError);
+        budgetTracker: globalBudget,
+      });
+    await globalDispatch();
+    await globalDispatch();
+    await expect(globalDispatch()).rejects.toThrow(BudgetExceededError);
   });
 
   it('3. counts sequential tool rounds as model requests while tool executions are NOT counted as model requests', async () => {
@@ -270,28 +245,59 @@ describe('Cost-First Model Configuration & Cost Governance', () => {
   });
 
   it('5. tracks estimated cost, enforces per-generation and development-wide live ceilings, and fails conservatively on missing cost metadata', async () => {
-    const devBudget = new DevelopmentSpendingTracker({ maxLiveSpendUsd: 0.0045 });
-    const gen1Budget = new GenerationBudgetTracker({
-      generationId: 'gen_cost_1',
-      perGenerationMaxUsd: 0.001,
-      developmentBudget: devBudget,
-    });
     const service = new ModelExecutionService();
     const schema = z.object({ ok: z.boolean() });
+    const modelId = DEFAULT_COST_FIRST_MODEL_ID;
+    const builderMaxTokens = loadModelConfigs({}).builder.maxTokens;
 
+    // Worst-case reservation for one Builder request (output side bounded by the configured maxTokens).
+    const worstCaseUsd = estimateMaxRequestCostUsd(modelId, {
+      estimatedInputTokens: 0,
+      maxOutputTokens: builderMaxTokens,
+    }).reservedCostUsd!;
     // 1000 input + 2000 output on deepseek-v4.1-flash-1214 = 0.0001 + 0.00092 = 0.00102
-    // With maxOutputTokens=8192, worst-case reservation is ~0.0038 > 0.001, so use perGenerationMaxUsd: 0.005
-    const gen2Budget = new GenerationBudgetTracker({
-      generationId: 'gen_cost_2',
-      perGenerationMaxUsd: 0.005,
+    const actualSpendUsd = estimateModelCostUsd(modelId, {
+      promptTokens: 1000,
+      completionTokens: 2000,
+      totalTokens: 3000,
+    }).estimatedCostUsd!;
+
+    // Per-generation ceiling admits one worst-case reservation and leaves room after the real spend.
+    const perGenerationMaxUsd = worstCaseUsd * 2;
+    // Development ceiling admits exactly one worst-case reservation before the first call, but not
+    // after that call's real spend has been committed.
+    const devBudget = new DevelopmentSpendingTracker({
+      maxLiveSpendUsd: worstCaseUsd + actualSpendUsd / 2,
+    });
+    const gen1Budget = new GenerationBudgetTracker({
+      generationId: 'gen_cost_1',
+      perGenerationMaxUsd: worstCaseUsd / 2,
       developmentBudget: devBudget,
     });
-    const liveModel = makeLiveLikeMockModel('deepseek/deepseek-v4.1-flash-1214', async () => ({
+    const gen2Budget = new GenerationBudgetTracker({
+      generationId: 'gen_cost_2',
+      perGenerationMaxUsd,
+      developmentBudget: devBudget,
+    });
+    const liveModel = makeLiveLikeMockModel(modelId, async () => ({
       rawCall: { rawPrompt: null, rawSettings: {} },
       finishReason: 'stop',
       usage: { promptTokens: 1000, completionTokens: 2000 },
       text: JSON.stringify({ ok: true }),
     }));
+
+    // Per-generation ceiling: a single worst-case reservation does not fit under half of it.
+    await expect(
+      service.executeStructured({
+        agentName: 'Builder',
+        agentRole: 'builder',
+        system: 'JSON',
+        prompt: 'Per-generation blocked',
+        outputSchema: schema,
+        model: liveModel,
+        budgetTracker: gen1Budget,
+      })
+    ).rejects.toThrow(BudgetExceededError);
 
     const res1 = await service.executeStructured({
       agentName: 'Builder',
@@ -304,10 +310,10 @@ describe('Cost-First Model Configuration & Cost Governance', () => {
     });
 
     expect(res1.telemetry.executionMode).toBe('live');
-    expect(res1.telemetry.estimatedCostUsd).toBeCloseTo(0.00102, 6);
-    expect(res1.telemetry.remainingUsdBudget).toBeCloseTo(0.00398, 5);
+    expect(res1.telemetry.estimatedCostUsd).toBeCloseTo(actualSpendUsd, 6);
+    expect(res1.telemetry.remainingUsdBudget).toBeCloseTo(perGenerationMaxUsd - actualSpendUsd, 5);
 
-    // Next dispatch in gen2 where remaining (0.00398) < worst-case reservation or dev remaining (0.00098) < reservation must be blocked
+    // Next dispatch: per-generation headroom remains, but development remaining (worstCase - spend/2) is below one reservation
     const spy = vi.fn();
     const blockedModel = makeLiveLikeMockModel('deepseek/deepseek-v4.1-flash-1214', async () => {
       spy();

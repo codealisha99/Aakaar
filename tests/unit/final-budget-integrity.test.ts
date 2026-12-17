@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateText } from 'ai';
 import { MockLanguageModelV1 } from 'ai/test';
 import { z } from '../../packages/shared/node_modules/zod/index.js';
-import { BudgetExceededError, ProviderError } from '@aakaar/shared';
+import { BudgetExceededError, DEFAULT_LIMITS, ProviderError } from '@aakaar/shared';
 import {
   createOpenRouterClient,
   DEFAULT_COST_FIRST_MODEL_ID,
@@ -203,9 +203,10 @@ describe('Final Budget Integrity Verification', () => {
     expect(devBudget.getReservedSpendUsd()).toBeCloseTo(0.00386832, 8);
   });
 
-  it('5. blocks Builder retry after exhausting its 6-request allocation even when global budget has headroom', async () => {
+  it('5. blocks Builder retry after exhausting its request allocation even when global budget has headroom', async () => {
     const service = new ModelExecutionService({ sleep: async () => {} });
     const budget = new GenerationBudgetTracker({ generationId: 'gen_builder_retry' });
+    const builderLimit = DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS.builder;
 
     const okModel = liveMockModel(async () => ({
       rawCall: { rawPrompt: null, rawSettings: {} },
@@ -214,8 +215,8 @@ describe('Final Budget Integrity Verification', () => {
       text: JSON.stringify({ ok: true }),
     }));
 
-    // Use 5 of 6 Builder slots
-    for (let i = 0; i < 5; i++) {
+    // Use all but one Builder slot
+    for (let i = 0; i < builderLimit - 1; i++) {
       await service.executeStructured({
         agentName: 'Builder',
         agentRole: 'builder',
@@ -227,7 +228,7 @@ describe('Final Budget Integrity Verification', () => {
       });
     }
 
-    // 6th Builder request fails with 429; retry is blocked because Builder limit (6) is exhausted
+    // Last Builder request fails with 429; retry is blocked because the Builder limit is exhausted
     let flakyCalls = 0;
     const flakyBuilder = liveMockModel(async () => {
       flakyCalls += 1;
@@ -247,13 +248,16 @@ describe('Final Budget Integrity Verification', () => {
     ).rejects.toThrow(BudgetExceededError);
 
     expect(flakyCalls).toBe(1);
-    expect(budget.getSnapshot().requestsByRole.builder).toBe(6);
-    expect(budget.getSnapshot().remainingGenerationRequests).toBe(6);
+    expect(budget.getSnapshot().requestsByRole.builder).toBe(builderLimit);
+    expect(budget.getSnapshot().remainingGenerationRequests).toBe(
+      DEFAULT_LIMITS.MAX_MODEL_REQUESTS_PER_GENERATION - builderLimit
+    );
   });
 
-  it('6. blocks QA retry after exhausting its 3-request allocation even when global budget has headroom', async () => {
+  it('6. blocks QA retry after exhausting its request allocation even when global budget has headroom', async () => {
     const service = new ModelExecutionService({ sleep: async () => {} });
     const budget = new GenerationBudgetTracker({ generationId: 'gen_qa_retry' });
+    const qaLimit = DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS.qa;
 
     const okModel = liveMockModel(async () => ({
       rawCall: { rawPrompt: null, rawSettings: {} },
@@ -262,7 +266,7 @@ describe('Final Budget Integrity Verification', () => {
       text: JSON.stringify({ ok: true }),
     }));
 
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < qaLimit - 1; i++) {
       await service.executeStructured({
         agentName: 'QA',
         agentRole: 'qa',
@@ -293,8 +297,10 @@ describe('Final Budget Integrity Verification', () => {
     ).rejects.toThrow(BudgetExceededError);
 
     expect(qaFlakyCalls).toBe(1);
-    expect(budget.getSnapshot().requestsByRole.qa).toBe(3);
-    expect(budget.getSnapshot().remainingGenerationRequests).toBe(9);
+    expect(budget.getSnapshot().requestsByRole.qa).toBe(qaLimit);
+    expect(budget.getSnapshot().remainingGenerationRequests).toBe(
+      DEFAULT_LIMITS.MAX_MODEL_REQUESTS_PER_GENERATION - qaLimit
+    );
   });
 
   it('7. ensures reservation reconciliation and release are strictly idempotent', async () => {

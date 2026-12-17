@@ -135,7 +135,8 @@ describe('Agent Core & Schemas', () => {
     expect(orch.permittedTools).toContain('delegate_to_designer');
     expect(orch.permittedTools).not.toContain('write_file');
 
-    expect(designer.permittedTools).toContain('save_design_specification');
+    // The workflow persists the design specification itself; the designer no longer calls save_design_specification.
+    expect(designer.permittedTools).not.toContain('save_design_specification');
     expect(designer.permittedTools).not.toContain('run_approved_command');
 
     expect(builder.permittedTools).toContain('write_file');

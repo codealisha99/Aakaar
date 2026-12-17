@@ -6,3 +6,4 @@ export * from './terminal/index.js';
 export * from './build/index.js';
 export * from './preview/index.js';
 export * from './cleanup.js';
+export * from './vercel/index.js';

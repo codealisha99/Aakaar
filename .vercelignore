@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+**/dist
+**/dist-worker
+**/.next
+.turbo
+.wrangler
+.env
+.env.*
+.dev.vars
+.aakaar-data
+.aakaar-artifacts
+.aakaar-sandboxes
+apps/runner/local-e2e.mts
+tests
+coverage

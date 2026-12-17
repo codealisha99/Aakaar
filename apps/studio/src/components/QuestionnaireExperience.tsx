@@ -1,5 +1,6 @@
 'use client';
 
+import { GenerateWebsiteButton } from './GenerateWebsiteButton';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import Link from 'next/link';
 import { animateProgressFill, animateQuestionEnter } from '../lib/motion';
@@ -365,8 +366,8 @@ export function QuestionnaireExperience({
                 }}
               >
                 Every answer below has been preserved in your own words. Nothing has been rewritten
-                or invented. In the next milestone, this profile connects directly to Aakaar&apos;s
-                design and build pipeline.
+                or invented. Confirm the details below, then Aakaar&apos;s agents will design, build and
+                verify your website.
               </p>
 
               <div
@@ -584,6 +585,8 @@ export function QuestionnaireExperience({
                   </div>
                 </div>
               )}
+
+              <GenerateWebsiteButton normalization={normalization} />
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <button

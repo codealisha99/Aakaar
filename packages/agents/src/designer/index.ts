@@ -17,7 +17,6 @@ export const DESIGNER_PERMITTED_TOOLS = [
   'list_available_assets',
   'read_asset_metadata',
   'inspect_reference_metadata',
-  'save_design_specification',
 ] as const;
 
 export class DesignerAgent extends BaseAgent<

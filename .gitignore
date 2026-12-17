@@ -37,3 +37,5 @@ playwright-report/
 # OS & editor
 .DS_Store
 Thumbs.db
+.vercel
+.dev.vars

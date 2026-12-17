@@ -71,32 +71,37 @@ export function createOpenRouterClient(options: OpenRouterClientOptions = {}): O
   const siteUrl = options.siteUrl ?? env.OPENROUTER_SITE_URL ?? 'https://aakaar.local';
   const appName = options.appName ?? env.OPENROUTER_APP_NAME ?? 'Aakaar';
 
-  const customFetch: typeof fetch | undefined = options.providerRouting
-    ? async (input, init) => {
-        if (init?.body && typeof init.body === 'string') {
-          try {
-            const parsed = JSON.parse(init.body) as Record<string, unknown>;
-            const providerPayload: Record<string, unknown> = {};
-            if (options.providerRouting?.maxPrice) {
-              providerPayload.max_price = options.providerRouting.maxPrice;
-            }
-            if (options.providerRouting?.allowFallbacks !== undefined) {
-              providerPayload.allow_fallbacks = options.providerRouting.allowFallbacks;
-            }
-            if (options.providerRouting?.order) {
-              providerPayload.order = options.providerRouting.order;
-            }
-            if (Object.keys(providerPayload).length > 0 && !parsed.provider) {
-              parsed.provider = providerPayload;
-              init = { ...init, body: JSON.stringify(parsed) };
-            }
-          } catch {
-            // Non-JSON body; forward unmodified
-          }
+  // Reasoning models spend hidden tokens from the same max_tokens budget; cap the effort so
+  // agents still emit their JSON answer (empty content otherwise). Override with AAKAAR_REASONING_EFFORT.
+  const reasoningEffort = env.AAKAAR_REASONING_EFFORT ?? 'low';
+
+  const customFetch: typeof fetch = async (input, init) => {
+    if (init?.body && typeof init.body === 'string') {
+      try {
+        const parsed = JSON.parse(init.body) as Record<string, unknown>;
+        const providerPayload: Record<string, unknown> = {};
+        if (options.providerRouting?.maxPrice) {
+          providerPayload.max_price = options.providerRouting.maxPrice;
         }
-        return fetch(input, init);
+        if (options.providerRouting?.allowFallbacks !== undefined) {
+          providerPayload.allow_fallbacks = options.providerRouting.allowFallbacks;
+        }
+        if (options.providerRouting?.order) {
+          providerPayload.order = options.providerRouting.order;
+        }
+        if (Object.keys(providerPayload).length > 0 && !parsed.provider) {
+          parsed.provider = providerPayload;
+        }
+        if (reasoningEffort !== 'default' && !parsed.reasoning) {
+          parsed.reasoning = { effort: reasoningEffort };
+        }
+        init = { ...init, body: JSON.stringify(parsed) };
+      } catch {
+        // Non-JSON body; forward unmodified
       }
-    : undefined;
+    }
+    return fetch(input, init);
+  };
 
   const provider = createOpenAICompatible({
     name: 'openrouter',
@@ -106,7 +111,7 @@ export function createOpenRouterClient(options: OpenRouterClientOptions = {}): O
       'HTTP-Referer': siteUrl,
       'X-Title': appName,
     },
-    ...(customFetch ? { fetch: customFetch } : {}),
+    fetch: customFetch,
   });
 
   return {

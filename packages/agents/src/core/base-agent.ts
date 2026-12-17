@@ -275,6 +275,7 @@ export abstract class BaseAgent<
         agentId: this.id,
         role: this.role,
         error: error instanceof Error ? error.message : String(error),
+        details: (error as { details?: unknown })?.details,
       });
       throw error;
     }

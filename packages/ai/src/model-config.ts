@@ -32,7 +32,7 @@ export function loadModelConfigs(env: Record<string, string | undefined> = proce
       role: 'orchestrator',
       modelId: env.AAKAAR_MODEL_ORCHESTRATOR || globalDefault || DEFAULT_MODEL_IDS.orchestrator,
       temperature: 0.2,
-      maxTokens: 2048,
+      maxTokens: 4096,
       maxSteps: DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS.orchestrator,
       timeoutMs: DEFAULT_LIMITS.DEFAULT_AGENT_TIMEOUT_MS,
     },
@@ -40,7 +40,7 @@ export function loadModelConfigs(env: Record<string, string | undefined> = proce
       role: 'designer',
       modelId: env.AAKAAR_MODEL_DESIGNER || globalDefault || DEFAULT_MODEL_IDS.designer,
       temperature: 0.5,
-      maxTokens: 4096,
+      maxTokens: 12288,
       maxSteps: DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS.designer,
       timeoutMs: DEFAULT_LIMITS.DEFAULT_AGENT_TIMEOUT_MS,
     },
@@ -48,16 +48,16 @@ export function loadModelConfigs(env: Record<string, string | undefined> = proce
       role: 'builder',
       modelId: env.AAKAAR_MODEL_BUILDER || globalDefault || DEFAULT_MODEL_IDS.builder,
       temperature: 0.1,
-      maxTokens: 8192,
-      maxSteps: DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS.builder,
+      maxTokens: 16384,
+      maxSteps: 8, // per run; the role budget (PER_AGENT_MODEL_REQUEST_LIMITS.builder) spans initial build + repairs
       timeoutMs: DEFAULT_LIMITS.DEFAULT_AGENT_TIMEOUT_MS,
     },
     qa: {
       role: 'qa',
       modelId: env.AAKAAR_MODEL_QA || globalDefault || DEFAULT_MODEL_IDS.qa,
       temperature: 0.1,
-      maxTokens: 4096,
-      maxSteps: DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS.qa,
+      maxTokens: 8192,
+      maxSteps: 1, // single JSON-mode judgement per run (workflow supplies build, compliance and browser evidence); QA runs after the build and after each repair
       timeoutMs: DEFAULT_LIMITS.DEFAULT_AGENT_TIMEOUT_MS,
     },
   };

@@ -4,11 +4,13 @@ import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MockLanguageModelV1 } from 'ai/test';
 import { z } from '../../packages/shared/node_modules/zod/index.js';
-import { BudgetExceededError, ProviderError } from '@aakaar/shared';
+import { BudgetExceededError, DEFAULT_LIMITS, ProviderError } from '@aakaar/shared';
 import {
   DEFAULT_COST_FIRST_MODEL_ID,
   DevelopmentSpendingTracker,
+  estimateMaxRequestCostUsd,
   GenerationBudgetTracker,
+  loadModelConfigs,
   ModelExecutionService,
 } from '../../packages/ai/src/index.js';
 import { InMemoryAakaarRepository } from '../../packages/database/src/index.js';
@@ -93,7 +95,13 @@ describe('Audit Remediation: Atomic Reservations, Persistence & Workflow Limits'
   });
 
   it('2. prevents concurrent generations from exceeding the shared development-wide USD budget', async () => {
-    const devBudget = new DevelopmentSpendingTracker({ maxLiveSpendUsd: 0.005 });
+    // Ceiling admits one worst-case Builder reservation but not two concurrent ones.
+    const builderMaxTokens = loadModelConfigs({}).builder.maxTokens;
+    const oneReservationUsd = estimateMaxRequestCostUsd(DEFAULT_COST_FIRST_MODEL_ID, {
+      estimatedInputTokens: 0,
+      maxOutputTokens: builderMaxTokens,
+    }).reservedCostUsd!;
+    const devBudget = new DevelopmentSpendingTracker({ maxLiveSpendUsd: oneReservationUsd * 1.5 });
     const gen1 = new GenerationBudgetTracker({
       generationId: 'gen_c1',
       perGenerationMaxUsd: 0.25,
@@ -106,7 +114,6 @@ describe('Audit Remediation: Atomic Reservations, Persistence & Workflow Limits'
     });
     const service = new ModelExecutionService();
 
-    // Each builder call reserves ~0.0038 (maxTokens=8192 * 0.46/1M + input) -> 2 concurrent calls would be ~0.0076 > 0.005
     let calls = 0;
     const model = liveMockModel(async () => {
       calls += 1;
@@ -359,7 +366,7 @@ describe('Audit Remediation: Atomic Reservations, Persistence & Workflow Limits'
     expect(devBudget.getLiveSpendUsd()).toBeCloseTo(0.00042, 8);
   });
 
-  it('9. enforces per-agent limits independently (orchestrator:2, designer:2, builder:6, qa:3)', async () => {
+  it('9. enforces per-agent limits independently (qa exhausted at its DEFAULT_LIMITS allocation)', async () => {
     const service = new ModelExecutionService();
     const budget = new GenerationBudgetTracker({ generationId: 'gen_per_agent' });
     const model = liveMockModel(async () => ({
@@ -369,7 +376,7 @@ describe('Audit Remediation: Atomic Reservations, Persistence & Workflow Limits'
       text: JSON.stringify({ ok: true }),
     }));
 
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS.qa; i++) {
       await service.executeStructured({
         agentName: 'QA',
         agentRole: 'qa',
@@ -385,7 +392,7 @@ describe('Audit Remediation: Atomic Reservations, Persistence & Workflow Limits'
         agentName: 'QA',
         agentRole: 'qa',
         system: 'JSON',
-        prompt: 'QA 4th',
+        prompt: 'QA over budget',
         outputSchema: okSchema,
         model,
         budgetTracker: budget,
@@ -393,7 +400,7 @@ describe('Audit Remediation: Atomic Reservations, Persistence & Workflow Limits'
     ).rejects.toThrow(BudgetExceededError);
   });
 
-  it('10. completes initial + two workflow repairs + final QA within the 12-request generation budget', async () => {
+  it('10. completes initial + two workflow repairs + final QA within the per-generation request budget', async () => {
     const repo = new InMemoryAakaarRepository();
     const registry = new ToolRegistry();
     const project = await repo.createProject({

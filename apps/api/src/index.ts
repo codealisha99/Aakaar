@@ -4,6 +4,7 @@ import {
   createNeonDb,
   InMemoryAakaarRepository,
   PostgresAakaarRepository,
+  PostgresObjectStorageAdapter,
   type AakaarRepository,
 } from '@aakaar/database/worker';
 import { createApiApp } from './app.js';
@@ -17,6 +18,7 @@ export interface WorkerEnv {
   TRUSTED_ORIGINS?: string;
   EXECUTION_RUNNER_URL?: string;
   EXECUTION_RUNNER_TOKEN?: string;
+  AAKAAR_MAX_GENERATIONS_PER_HOUR?: string;
 }
 
 export interface WorkerEnvValidation {
@@ -32,9 +34,10 @@ export function validateWorkerEnv(env: WorkerEnv): WorkerEnvValidation {
   const environment = env.AAKAAR_ENV ?? 'development';
   const databaseConfigured = Boolean(env.DATABASE_URL?.trim());
   const openRouterConfigured = Boolean(env.OPENROUTER_API_KEY?.trim());
-  // No remote workflow trigger is wired in the Worker runtime yet (pending Phase 4/5).
-  // Do not advertise workflow execution as available merely because EXECUTION_RUNNER_URL is set.
-  const workflowRunnerConfigured = false;
+  // Generations execute on the remote runner (apps/runner on Vercel: agents + Vercel Sandbox).
+  const workflowRunnerConfigured = Boolean(
+    env.EXECUTION_RUNNER_URL?.trim() && env.EXECUTION_RUNNER_TOKEN?.trim()
+  );
 
   const missingRequired: string[] = [];
   if (!databaseConfigured && env.AAKAAR_ALLOW_IN_MEMORY !== 'true') {
@@ -138,12 +141,43 @@ export function createWorkerApp(
       ? new PostgresAakaarRepository(createNeonDb(env.DATABASE_URL))
       : testFallbackRepo);
 
+  const maxPerHour = Number.parseInt(env.AAKAAR_MAX_GENERATIONS_PER_HOUR ?? '20', 10);
+  if (envStatus.workflowRunnerConfigured) {
+    // No auth yet: a global hourly cap keeps anonymous traffic from draining the LLM budget.
+    // ponytail: scans all generations; replace with per-user limits once Better Auth lands.
+    workerApp.post('/generations', async (c, next) => {
+      const since = Date.now() - 60 * 60 * 1000;
+      const recent = (await repository.listGenerations()).filter(
+        (g) => new Date(g.createdAt).getTime() >= since
+      ).length;
+      if (recent >= maxPerHour) {
+        return c.json(
+          { error: 'RATE_LIMITED', message: 'Generation limit reached for this hour. Try again later.' },
+          429
+        );
+      }
+      return next();
+    });
+  }
+
   const apiApp = createApiApp({
     repository,
+    storage: env.DATABASE_URL ? new PostgresObjectStorageAdapter(env.DATABASE_URL) : undefined,
     isWorkflowAvailable: () => envStatus.workflowRunnerConfigured,
     workflowUnavailableReason: unavailableMessage,
-    triggerWorkflow: async () => {
-      throw new Error(unavailableMessage);
+    triggerWorkflow: async ({ generationId, projectId, goal }) => {
+      if (!envStatus.workflowRunnerConfigured) throw new Error(unavailableMessage);
+      const res = await fetch(`${env.EXECUTION_RUNNER_URL!.replace(/\/+$/, '')}/api/run`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.EXECUTION_RUNNER_TOKEN}`,
+        },
+        body: JSON.stringify({ generationId, projectId, goal }),
+      });
+      if (!res.ok) {
+        throw new Error(`Execution runner rejected generation (${res.status}): ${await res.text()}`);
+      }
     },
   });
 
