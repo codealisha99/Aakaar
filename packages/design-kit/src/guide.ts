@@ -74,7 +74,7 @@ export function builderKitBrief(preset: StylePreset, sectionIds: string[]): stri
     'DESIGN KIT (hand-designed starting point — use it, do not reinvent it):',
     presetBrief(preset),
     '',
-    'Kit files are ALREADY in the workspace; link them, never rewrite them:',
+    'Kit files are ALREADY in the workspace; link them, never read or rewrite them. Do not list or inspect the workspace first: your first action is write_file for index.html.',
     `  In every page <head>: <link rel="stylesheet" href="/${KIT_SITE_FILES.presetCss}">, <link rel="stylesheet" href="/${KIT_SITE_FILES.baseCss}">, <link rel="stylesheet" href="/${KIT_SITE_FILES.sectionsCss}">, then your own small stylesheet. Before </body>: <script src="/${KIT_SITE_FILES.baseJs}" defer></script> and <script src="/${KIT_SITE_FILES.sectionsJs}" defer></script>.`,
     `  /${KIT_SITE_FILES.sectionsCss} already holds the finished CSS of every section below; do not copy or rewrite it.`,
     '  Load the preset fonts in <head> with the Google Fonts <link> shown in kit/preset.css\'s header comment.',

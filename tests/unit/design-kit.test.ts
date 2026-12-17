@@ -17,6 +17,7 @@ import {
   requirePreset,
 } from '@aakaar/design-kit';
 import { builderKitContext } from '../../packages/agents/src/builder/index.js';
+import { ToolRegistry, isSeededKitFile, registerFilesystemTools } from '@aakaar/tools';
 import type { DesignSpecification } from '@aakaar/shared';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error plain ESM helper without types
@@ -172,6 +173,17 @@ describe('builder handoff', () => {
 
   it('ignores unknown variant ids instead of failing', () => {
     expect(() => builderKitBrief(requirePreset('noir-luxe'), ['does-not-exist'])).not.toThrow();
+  });
+
+  it('answers builder reads of seeded kit files with a pointer, not the file', async () => {
+    expect(isSeededKitFile('kit/sections.css')).toBe(true);
+    expect(isSeededKitFile('./assets/art/wide-1.svg')).toBe(true);
+    expect(isSeededKitFile('index.html')).toBe(false);
+    const registry = new ToolRegistry();
+    registerFilesystemTools(registry);
+    const tools = registry.toAISDKTools({ generationId: 'g', projectId: 'p', agentRole: 'builder', agentRunId: 'r' } as never);
+    const result = (await tools.read_file!.execute!({ path: 'kit/sections.css' }, { toolCallId: 't', messages: [] } as never)) as { content: string };
+    expect(result.content).toMatch(/do not read/);
   });
 
   it('seeds preset css, base files and art into the site', () => {

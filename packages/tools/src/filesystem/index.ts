@@ -9,6 +9,15 @@ function requireSandbox(ctx: ToolExecutionContext) {
   return ctx.sandboxManager.get(ctx.generationId);
 }
 
+const KIT_FILE_NOTE =
+  'Design-kit file seeded for this site and already described in your prompt (DESIGN KIT block). Link it from your HTML; do not read, copy or rewrite it. Write index.html now.';
+
+/** kit/* and assets/art/* are seeded by the workflow; the builder only links them. */
+export function isSeededKitFile(filePath: string): boolean {
+  const normalized = filePath.replace(/^\.?\/+/, '');
+  return normalized.startsWith('kit/') || normalized.startsWith('assets/art/');
+}
+
 export function registerFilesystemTools(registry: ToolRegistry): void {
   registry.register({
     name: 'list_files',
@@ -32,6 +41,12 @@ export function registerFilesystemTools(registry: ToolRegistry): void {
     }),
     allowedAgents: ['builder'],
     execute: async (input, ctx) => {
+      // Design-kit files are seeded before the build and described in the builder's prompt.
+      // Reading them (sections.css alone is tens of KB) burned the builder's whole step
+      // budget before it wrote index.html, so answer with a pointer instead.
+      if (isSeededKitFile(input.path)) {
+        return { path: input.path, content: KIT_FILE_NOTE };
+      }
       const sandbox = requireSandbox(ctx);
       const content = await sandbox.filesystem.readFile(input.path);
       return { path: input.path, content };
