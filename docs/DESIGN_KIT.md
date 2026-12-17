@@ -54,3 +54,17 @@ model. It then screenshots both versions at 1440px and 390px.
 ```bash
 OPENROUTER_API_KEY=... npx tsx scripts/ab-test.ts --out .ab-test [--model id] [--only bakery]
 ```
+
+### First result (2026-12-18, `deepseek/deepseek-v4.1-flash-1214`, home page only)
+
+Left: the current pipeline. Right: the same business and model with the kit.
+
+![Bakery before and after](design-kit/before-after-bakery.jpg)
+![Physiotherapy clinic before and after](design-kit/before-after-physio.jpg)
+
+| Business | Builder output tokens (before → after) | Page length (before → after) |
+| --- | --- | --- |
+| Bakery | 23.7k → 13.2k | 3.5k px → 8.1k px |
+| Physio clinic | 25.5k → 8.9k | 3.9k px → 8.5k px |
+
+The Builder writes less because the section CSS is seeded rather than generated.

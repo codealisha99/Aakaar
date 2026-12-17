@@ -23,6 +23,8 @@ const { values } = parseArgs({
     out: { type: 'string', default: '.ab-test' },
     model: { type: 'string', default: process.env.AAKAAR_DEFAULT_MODEL ?? 'deepseek/deepseek-v4.1-flash-1214' },
     only: { type: 'string' },
+    /** Re-screenshot existing output without calling the model. */
+    reshoot: { type: 'boolean', default: false },
   },
 });
 
@@ -187,7 +189,15 @@ async function screenshot(dir: string, outBase: string): Promise<void> {
     for (const [suffix, width] of [['desktop', 1440], ['mobile', 390]] as const) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await page.goto(url, { waitUntil: 'networkidle' });
-      await page.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-in')));
+      // Scroll the whole page first: generated sites hide content until their own
+      // IntersectionObserver reveals it, which a full-page capture never triggers.
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        window.scrollTo(0, 0);
+      });
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${outBase}.${suffix}.png`, fullPage: true });
       await page.close();
@@ -208,6 +218,11 @@ async function main(): Promise<void> {
     for (const withKit of [false, true]) {
       const label = `${name}-${withKit ? 'kit' : 'baseline'}`;
       const dir = path.join(out, label);
+      if (values.reshoot) {
+        await screenshot(dir, path.join(out, label));
+        process.stdout.write(`${label}: re-shot\n`);
+        continue;
+      }
       process.stdout.write(`${label}: designing\n`);
       const spec = await design(business, withKit);
       writeOut(dir, 'design-spec.json', JSON.stringify(spec, null, 2));
