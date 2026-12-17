@@ -4,6 +4,8 @@ import { DISCOVERY_QUESTIONS } from '../../apps/studio/src/lib/questionnaire/que
 import {
   computeQuestionnaireProgress,
   createInitialQuestionnaireState,
+  dropMissingFiles,
+  toStorableDraft,
   InMemoryQuestionnairePersistenceAdapter,
   questionnaireReducer,
   validateQuestionAnswer,
@@ -307,5 +309,38 @@ describe('Aakaar Questionnaire State, Validation, Voice & Contract Mapping', () 
     } finally {
       delete (globalThis as unknown as { window?: unknown }).window;
     }
+  });
+});
+
+describe('Discovery draft storage helpers', () => {
+  it('drops object-URL previews when storing and clears transient UI state', () => {
+    const now = new Date().toISOString();
+    let state = createInitialQuestionnaireState('sess_store');
+    state = questionnaireReducer(state, {
+      type: 'SET_ANSWER',
+      questionId: 'q_business_materials',
+      answer: {
+        files: [{ id: 'f', name: 'shop.jpg', sizeBytes: 1, mimeType: 'image/jpeg', category: 'image', previewUrl: 'blob:x' }],
+        updatedAt: now,
+      },
+    });
+    const stored = toStorableDraft({ ...state, validationError: 'oops' }, now);
+    expect(stored.answers.q_business_materials?.files?.[0]).not.toHaveProperty('previewUrl');
+    expect(stored.validationError).toBeNull();
+    expect(stored.lastSavedAt).toBe(now);
+  });
+
+  it('removes file entries without bytes on resume so the photo requirement is enforced again', () => {
+    const now = new Date().toISOString();
+    let state = createInitialQuestionnaireState('sess_resume_files');
+    state = questionnaireReducer(state, {
+      type: 'SET_ANSWER',
+      questionId: 'q_business_materials',
+      answer: { files: [{ id: 'f', name: 'shop.jpg', sizeBytes: 1, mimeType: 'image/jpeg', category: 'image' }], updatedAt: now },
+    });
+    const resumed = dropMissingFiles(state);
+    expect(resumed.answers.q_business_materials?.files).toEqual([]);
+    const materials = DISCOVERY_QUESTIONS.find((q) => q.id === 'q_business_materials')!;
+    expect(validateQuestionAnswer(materials, resumed.answers.q_business_materials)).toContain('photo');
   });
 });

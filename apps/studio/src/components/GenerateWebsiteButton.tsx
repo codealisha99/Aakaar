@@ -16,7 +16,14 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 /** Hands the confirmed discovery profile to the generation pipeline and opens the live inspector. */
-export function GenerateWebsiteButton({ normalization }: { normalization: NormalizationResult | null }) {
+export function GenerateWebsiteButton({
+  normalization,
+  onStarted,
+}: {
+  normalization: NormalizationResult | null;
+  /** Called once the build has been accepted, e.g. to clear the saved discovery draft. */
+  onStarted?: () => void;
+}) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +48,7 @@ export function GenerateWebsiteButton({ normalization }: { normalization: Normal
       if (!res.ok || !payload?.generationId) {
         throw new Error(payload?.message ?? `The generation service returned HTTP ${res.status}.`);
       }
+      onStarted?.();
       router.push(`/sites/${payload.generationId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start generation. Please try again.');

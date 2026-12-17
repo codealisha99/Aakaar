@@ -7,7 +7,6 @@ import {
   computeQuestionnaireProgress,
   createInitialQuestionnaireState,
   findFirstBlockingIndex,
-  InMemoryQuestionnairePersistenceAdapter,
   isQuestionAnswered,
   type QuestionAnswer,
   type QuestionnairePersistenceAdapter,
@@ -16,6 +15,7 @@ import {
   type SaveStatus,
   validateQuestionAnswer,
 } from '../lib/questionnaire/questionnaire-state';
+import { createBrowserPersistenceAdapter } from '../lib/questionnaire/indexeddb-persistence';
 import { DISCOVERY_QUESTIONS } from '../lib/questionnaire/questions';
 import type { TranscriptionService } from '../lib/questionnaire/transcription-service';
 import { AakaarBrandMark } from './AakaarBrandMark';
@@ -79,12 +79,15 @@ export function QuestionnaireExperience({
   sessionId = 'aakaar_discovery_draft',
 }: QuestionnaireExperienceProps) {
   const adapter = useMemo(
-    () => persistenceAdapter ?? new InMemoryQuestionnairePersistenceAdapter(),
+    () => persistenceAdapter ?? createBrowserPersistenceAdapter(),
     [persistenceAdapter]
   );
   const [state, dispatch] = useReducer(questionnaireReducer, sessionId, (id) => createInitialQuestionnaireState(id));
   const [attempted, setAttempted] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
+  // Draft lookup finished (client-only, so server and client markup match until then).
+  const [draftChecked, setDraftChecked] = useState(false);
+  const [resumed, setResumed] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const saveStatus = useAutosave(adapter, state);
@@ -100,13 +103,28 @@ export function QuestionnaireExperience({
   // Resume a stored draft
   useEffect(() => {
     let active = true;
-    adapter.loadDraft(sessionId).then((loaded) => {
-      if (active && loaded) dispatch({ type: 'RESUME', state: loaded });
-    });
+    adapter
+      .loadDraft(sessionId)
+      .then((loaded) => {
+        if (!active || !loaded) return;
+        dispatch({ type: 'RESUME', state: loaded });
+        setResumed(Object.keys(loaded.answers).length > 0);
+      })
+      .catch(() => {
+        // Storage unavailable (e.g. blocked in private mode): start fresh; autosave will report the problem.
+      })
+      .finally(() => active && setDraftChecked(true));
     return () => {
       active = false;
     };
   }, [adapter, sessionId]);
+
+  const startOver = () => {
+    if (!window.confirm('Clear all your answers and start again?')) return;
+    void adapter.clearDraft(sessionId).catch(() => undefined);
+    dispatch({ type: 'RESUME', state: createInitialQuestionnaireState(sessionId) });
+    setResumed(false);
+  };
 
   // New question: reset error display (unless the reducer sent us here with a message), animate, focus first field
   useEffect(() => {
@@ -125,9 +143,9 @@ export function QuestionnaireExperience({
     animateProgressFill(progressBarRef.current, progress.percentage);
   }, [progress.percentage]);
 
-  // Answers live in this tab only: warn before the owner loses them.
+  // When answers can't be saved in this browser, warn before the owner loses them.
   useEffect(() => {
-    if (adapter.isDurable || state.completed) return;
+    if ((adapter.isDurable && saveStatus !== 'error') || state.completed) return;
     const hasAnswers = Object.keys(state.answers).length > 0;
     if (!hasAnswers) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -136,7 +154,7 @@ export function QuestionnaireExperience({
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [adapter.isDurable, state.answers, state.completed]);
+  }, [adapter.isDurable, saveStatus, state.answers, state.completed]);
 
   const updateAnswer = (partial: Partial<QuestionAnswer>) => {
     if (!question) return;
@@ -176,11 +194,18 @@ export function QuestionnaireExperience({
     [state]
   );
 
-  const saveLabel = !adapter.isDurable
+  const saveLabel = !draftChecked
+    ? ''
+    : !adapter.isDurable
     ? saveStatus === 'error'
       ? 'Save error · kept in this tab'
       : 'Kept in this tab'
-    : { idle: 'Autosave on', saving: 'Saving…', saved: 'Saved', error: 'Could not save' }[saveStatus];
+    : {
+        idle: 'Autosave on',
+        saving: 'Saving…',
+        saved: 'Saved in this browser',
+        error: 'Could not save · keep this tab open',
+      }[saveStatus];
 
   const continueLabel = state.returnToSummary ? 'Save & review' : isLast ? 'Review answers' : 'Continue';
 
@@ -242,12 +267,32 @@ export function QuestionnaireExperience({
         </nav>
 
         <div ref={cardRef} className="disc-card" onKeyDown={onCardKeyDown}>
+          {resumed && (
+            <div
+              role="status"
+              className="card"
+              style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', marginBottom: 28, fontSize: 14 }}
+            >
+              <span>
+                <strong>Welcome back.</strong> We kept your answers — carry on where you left off.
+              </span>
+              <span style={{ display: 'flex', gap: 4 }}>
+                <button type="button" className="btn btn-text btn-sm" onClick={startOver}>
+                  Start over
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setResumed(false)}>
+                  Dismiss
+                </button>
+              </span>
+            </div>
+          )}
           {state.completed ? (
             <DiscoverySummary
               state={state}
               normalization={normalization}
               onEdit={(index) => dispatch({ type: 'GO_TO', index })}
               onBack={() => dispatch({ type: 'BACK' })}
+              onGenerationStarted={() => void adapter.clearDraft(sessionId).catch(() => undefined)}
             />
           ) : question ? (
             <section

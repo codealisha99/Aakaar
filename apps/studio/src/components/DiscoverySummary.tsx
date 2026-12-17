@@ -11,6 +11,7 @@ interface DiscoverySummaryProps {
   normalization: NormalizationResult | null;
   onEdit: (index: number) => void;
   onBack: () => void;
+  onGenerationStarted?: () => void;
 }
 
 function describeAnswer(q: DiscoveryQuestion, ans: QuestionAnswer | undefined): string[] {
@@ -44,7 +45,7 @@ function describeAnswer(q: DiscoveryQuestion, ans: QuestionAnswer | undefined): 
   return lines;
 }
 
-export function DiscoverySummary({ state, normalization, onEdit, onBack }: DiscoverySummaryProps) {
+export function DiscoverySummary({ state, normalization, onEdit, onBack, onGenerationStarted }: DiscoverySummaryProps) {
   const identity = state.answers.q_business_identity?.identity;
   const photos = (state.answers.q_business_materials?.files ?? []).filter((f) => f.category === 'image' && f.file);
 
@@ -113,7 +114,7 @@ export function DiscoverySummary({ state, normalization, onEdit, onBack }: Disco
         })}
       </div>
 
-      <GenerateWebsiteButton normalization={normalization} />
+      <GenerateWebsiteButton normalization={normalization} onStarted={onGenerationStarted} />
 
       <button type="button" className="btn btn-text" onClick={onBack}>
         ← Back to last question
