@@ -1,8 +1,14 @@
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import type { LanguageModelV1 } from 'ai';
 import {
   AakaarError,
   BuilderOutput,
+  BuildValidationReport,
   ConsoleLogger,
+  DesignComplianceReport,
   DesignSpecification,
   Generation,
   Logger,
@@ -20,11 +26,19 @@ import {
   QAAgent,
   type AgentExecutionDependencies,
 } from '@aakaar/agents';
-import type { OpenRouterClient } from '@aakaar/ai';
+import {
+  type DevelopmentSpendingTracker,
+  type GenerationBudgetConfig,
+  GenerationBudgetTracker,
+  ModelExecutionService,
+  type ModelProvider,
+  type OpenRouterClient,
+} from '@aakaar/ai';
 import type { AakaarRepository } from '@aakaar/database';
 import type { SandboxManager } from '@aakaar/sandbox';
 import type { BrowserController, ToolRegistry } from '@aakaar/tools';
 import { ArtifactPersistenceService } from './artifact-persistence.js';
+import { validateDesignCompliance } from './design-compliance.js';
 
 export interface WorkflowStepExecutor {
   do<T>(name: string, fn: () => Promise<T>): Promise<T>;
@@ -52,7 +66,11 @@ export interface GenerationWorkflowDependencies {
   sandboxManager?: SandboxManager;
   browserController?: BrowserController;
   storage?: ObjectStorageAdapter;
+  modelProvider?: ModelProvider;
+  modelExecutionService?: ModelExecutionService;
   openRouterClient?: OpenRouterClient;
+  developmentBudget?: DevelopmentSpendingTracker;
+  budgetConfig?: Partial<GenerationBudgetConfig>;
   models?: {
     orchestrator?: LanguageModelV1;
     designer?: LanguageModelV1;
@@ -68,20 +86,34 @@ export class GenerationWorkflowRunner {
   private readonly builder = new BuilderAgent();
   private readonly qa = new QAAgent();
   private readonly logger: Logger;
+  private readonly modelExecutionService: ModelExecutionService;
+  private readonly activeBudgets = new Map<string, GenerationBudgetTracker>();
 
   constructor(private readonly deps: GenerationWorkflowDependencies) {
     this.logger = deps.logger ?? new ConsoleLogger('GenerationWorkflow');
+    this.modelExecutionService =
+      deps.modelExecutionService ??
+      new ModelExecutionService({
+        defaultProvider: deps.modelProvider ?? deps.openRouterClient,
+        logger: this.logger,
+      });
   }
 
   private buildAgentDeps(
     role: 'orchestrator' | 'designer' | 'builder' | 'qa',
     generationId: string,
-    projectId: string
+    projectId: string,
+    maxStepsOverride?: number
   ): AgentExecutionDependencies {
     return {
       model: this.deps.models?.[role],
-      openRouterClient: this.deps.openRouterClient,
+      modelProvider: this.deps.modelProvider ?? this.deps.openRouterClient,
+      modelExecutionService: this.modelExecutionService,
+      budgetTracker: this.activeBudgets.get(generationId),
       toolRegistry: this.deps.toolRegistry,
+      ...(maxStepsOverride !== undefined
+        ? { modelConfigOverrides: { maxSteps: maxStepsOverride } }
+        : {}),
       toolContext: {
         generationId,
         projectId,
@@ -95,6 +127,36 @@ export class GenerationWorkflowRunner {
         },
       },
       logger: this.logger,
+    };
+  }
+
+  private buildGovernanceTelemetry(metadata: {
+    stepsUsed: number;
+    toolCallCount?: number;
+    retryCount?: number;
+    usage?: { reasoningTokens?: number };
+    estimatedCostUsd?: number;
+    actualCostUsd?: number;
+    remainingRequestsBudget?: number;
+    remainingUsdBudget?: number;
+  }) {
+    return {
+      sdkSteps: metadata.stepsUsed,
+      ...(metadata.toolCallCount !== undefined ? { toolExecutions: metadata.toolCallCount } : {}),
+      ...(metadata.retryCount !== undefined ? { retries: metadata.retryCount } : {}),
+      ...(metadata.usage?.reasoningTokens !== undefined
+        ? { reasoningTokens: metadata.usage.reasoningTokens }
+        : {}),
+      ...(metadata.estimatedCostUsd !== undefined
+        ? { estimatedCostUsd: metadata.estimatedCostUsd }
+        : {}),
+      ...(metadata.actualCostUsd !== undefined ? { actualCostUsd: metadata.actualCostUsd } : {}),
+      ...(metadata.remainingRequestsBudget !== undefined
+        ? { remainingRequestsBudget: metadata.remainingRequestsBudget }
+        : {}),
+      ...(metadata.remainingUsdBudget !== undefined
+        ? { remainingUsdBudget: metadata.remainingUsdBudget }
+        : {}),
     };
   }
 
@@ -116,7 +178,8 @@ export class GenerationWorkflowRunner {
   async planNextStep(
     generationId: string,
     hasBuild: boolean,
-    goal: string
+    goal: string,
+    options?: { isRepairTriage?: boolean }
   ): Promise<OrchestratorDecision> {
     const { generation, project, designSpec, qaReport } = await this.loadProjectState(generationId);
     const updatedGen = await this.deps.repository.incrementGenerationIteration(generationId);
@@ -157,7 +220,11 @@ export class GenerationWorkflowRunner {
       dependsOn: [],
       agentId: result.metadata.agentId,
       agentRole: 'orchestrator',
+      provider: result.metadata.provider,
       modelId: result.metadata.modelId,
+      modelCalls: result.metadata.modelCalls,
+      ...this.buildGovernanceTelemetry(result.metadata),
+      isRepair: Boolean(options?.isRepairTriage),
       executionMode: result.metadata.executionMode,
       status: 'completed',
       decisionSummary: result.metadata.decisionSummary,
@@ -192,9 +259,20 @@ export class GenerationWorkflowRunner {
     });
     await this.deps.repository.updateTaskStatus(task.id, 'in_progress');
 
+    const businessSpec = await this.deps.repository.getBusinessSpecification(projectId);
+    const availableAssets = this.deps.storage
+      ? await this.deps.storage.listObjects(`projects/${projectId}/`)
+      : [];
+
     const result = await this.designer.execute(
-      { generationId, projectId, taskDescription },
-      this.buildAgentDeps('designer', generationId, projectId)
+      {
+        generationId,
+        projectId,
+        taskDescription,
+        businessSpec: businessSpec ?? undefined,
+        availableAssets,
+      },
+      this.buildAgentDeps('designer', generationId, projectId, 1)
     );
 
     await this.deps.repository.saveDesignSpecification(generationId, result.output);
@@ -213,7 +291,11 @@ export class GenerationWorkflowRunner {
       dependsOn: task.dependsOn,
       agentId: result.metadata.agentId,
       agentRole: 'designer',
+      provider: result.metadata.provider,
       modelId: result.metadata.modelId,
+      modelCalls: result.metadata.modelCalls,
+      ...this.buildGovernanceTelemetry(result.metadata),
+      isRepair: false,
       executionMode: result.metadata.executionMode,
       status: 'completed',
       decisionSummary: result.metadata.decisionSummary,
@@ -306,7 +388,11 @@ export class GenerationWorkflowRunner {
       dependsOn: task.dependsOn,
       agentId: result.metadata.agentId,
       agentRole: 'builder',
+      provider: result.metadata.provider,
       modelId: result.metadata.modelId,
+      modelCalls: result.metadata.modelCalls,
+      ...this.buildGovernanceTelemetry(result.metadata),
+      isRepair: Boolean(options?.isRepair),
       executionMode: result.metadata.executionMode,
       status: 'completed',
       decisionSummary: result.metadata.decisionSummary,
@@ -327,8 +413,15 @@ export class GenerationWorkflowRunner {
     generationId: string,
     project: Project,
     taskDescription: string,
-    previewUrl?: string
-  ): Promise<QAReport> {
+    previewUrl?: string,
+    designSpec?: DesignSpecification | null,
+    contextReports?: {
+      designComplianceReport?: DesignComplianceReport | null;
+      buildValidationReport?: BuildValidationReport | null;
+      isRepair?: boolean;
+      initialQaOutcome?: QAReport['status'];
+    }
+  ): Promise<{ qaReport: QAReport; browserEvidence: QAReport | null }> {
     await this.deps.repository.updateGenerationStatus(generationId, 'testing');
     const task = await this.deps.repository.createTask({
       generationId,
@@ -342,6 +435,15 @@ export class GenerationWorkflowRunner {
     });
     await this.deps.repository.updateTaskStatus(task.id, 'in_progress');
 
+    let browserEvidence: QAReport | null = null;
+    if (previewUrl && this.deps.browserController?.runFullBrowserQA) {
+      const screenshotDir = path.join(os.tmpdir(), 'aakaar-qa-screenshots', generationId);
+      browserEvidence = await this.deps.browserController.runFullBrowserQA(previewUrl, {
+        routes: designSpec?.pageStructure.map((p) => p.route),
+        screenshotDir,
+      });
+    }
+
     const result = await this.qa.execute(
       {
         generationId,
@@ -349,18 +451,74 @@ export class GenerationWorkflowRunner {
         taskDescription,
         previewUrl,
         requirementsSummary: `${project.businessSpec.businessName}: ${project.businessSpec.description}`,
+        ...(browserEvidence
+          ? { browserEvidence: browserEvidence as unknown as Record<string, unknown> }
+          : {}),
+        ...(contextReports?.buildValidationReport
+          ? {
+              buildValidationSummary: contextReports.buildValidationReport as unknown as Record<
+                string,
+                unknown
+              >,
+            }
+          : {}),
+        ...(contextReports?.designComplianceReport
+          ? {
+              designComplianceSummary: contextReports.designComplianceReport as unknown as Record<
+                string,
+                unknown
+              >,
+            }
+          : {}),
       },
-      this.buildAgentDeps('qa', generationId, project.id)
+      this.buildAgentDeps('qa', generationId, project.id, 1)
     );
 
-    await this.deps.repository.saveQAReport(generationId, result.output);
+    const combinedStatus: QAReport['status'] = browserEvidence
+      ? browserEvidence.status === 'failed' || result.output.status === 'failed'
+        ? 'failed'
+        : result.output.status
+      : result.output.status;
+
+    const finalQaReport: QAReport = browserEvidence
+      ? {
+          ...browserEvidence,
+          summary: browserEvidence.summary,
+          agentSummary: result.output.summary,
+          initialQaOutcome: contextReports?.initialQaOutcome ?? combinedStatus,
+          ...(contextReports?.isRepair
+            ? {
+                postRepairQaOutcome: combinedStatus,
+                originalFailuresResolved: combinedStatus === 'passed',
+              }
+            : {}),
+          issues: [
+            ...browserEvidence.issues,
+            ...result.output.issues.filter(
+              (ri) => !browserEvidence.issues.some((bi) => bi.description === ri.description)
+            ),
+          ],
+          status: combinedStatus,
+        }
+      : {
+          ...result.output,
+          initialQaOutcome: contextReports?.initialQaOutcome ?? result.output.status,
+          ...(contextReports?.isRepair
+            ? {
+                postRepairQaOutcome: result.output.status,
+                originalFailuresResolved: result.output.status === 'passed',
+              }
+            : {}),
+        };
+
+    await this.deps.repository.saveQAReport(generationId, finalQaReport);
     await this.deps.repository.updateTaskStatus(task.id, 'completed');
     await this.deps.repository.saveTaskResult({
       taskId: task.id,
       generationId,
       agentRole: 'qa',
-      success: result.output.status === 'passed',
-      output: result.output as unknown as Record<string, unknown>,
+      success: finalQaReport.status === 'passed',
+      output: finalQaReport as unknown as Record<string, unknown>,
     });
     await this.deps.repository.recordAgentRun({
       id: result.metadata.agentRunId,
@@ -369,12 +527,16 @@ export class GenerationWorkflowRunner {
       dependsOn: task.dependsOn,
       agentId: result.metadata.agentId,
       agentRole: 'qa',
+      provider: result.metadata.provider,
       modelId: result.metadata.modelId,
+      modelCalls: result.metadata.modelCalls,
+      ...this.buildGovernanceTelemetry(result.metadata),
+      isRepair: Boolean(contextReports?.isRepair),
       executionMode: result.metadata.executionMode,
       status: 'completed',
-      decisionSummary: result.metadata.decisionSummary,
+      decisionSummary: finalQaReport.summary,
       inputSummary: result.metadata.inputSummary,
-      outputSummary: sanitizeValue(result.output) as Record<string, unknown>,
+      outputSummary: sanitizeValue(finalQaReport) as Record<string, unknown>,
       promptTokens: result.metadata.usage?.promptTokens,
       completionTokens: result.metadata.usage?.completionTokens,
       totalTokens: result.metadata.usage?.totalTokens,
@@ -383,7 +545,60 @@ export class GenerationWorkflowRunner {
       completedAt: result.metadata.completedAt,
     });
 
-    return result.output;
+    return { qaReport: finalQaReport, browserEvidence };
+  }
+
+  private async runBuildAndComplianceValidation(
+    generationId: string,
+    designSpec: DesignSpecification,
+    builderOutput: BuilderOutput | null,
+    businessSpec?: Project['businessSpec']
+  ): Promise<{
+    designComplianceReport: DesignComplianceReport | null;
+    buildValidationReport: BuildValidationReport | null;
+  }> {
+    if (!this.deps.sandboxManager || !this.deps.sandboxManager.has(generationId)) {
+      return { designComplianceReport: null, buildValidationReport: null };
+    }
+    const managed = this.deps.sandboxManager.get(generationId);
+    const designComplianceReport = await validateDesignCompliance(
+      managed.session.workspacePath,
+      designSpec,
+      builderOutput ?? undefined,
+      businessSpec
+    );
+    const buildValidationReport = await managed.build.validateProjectBuild(
+      managed.session,
+      managed.session.workspacePath
+    );
+    return { designComplianceReport, buildValidationReport };
+  }
+
+  private formatValidationFailures(
+    compliance: DesignComplianceReport | null,
+    buildVal: BuildValidationReport | null,
+    qaReport: QAReport | null
+  ): string[] {
+    const failures: string[] = [];
+    if (compliance && compliance.overallStatus === 'failed') {
+      for (const v of compliance.violations.filter((x) => x.severity === 'critical' || x.severity === 'high')) {
+        failures.push(`[DesignCompliance:${v.category}] ${v.description}`);
+      }
+    }
+    if (buildVal && !buildVal.passed) {
+      for (const err of buildVal.errors) {
+        failures.push(`[BuildValidation] ${err}`);
+      }
+    }
+    if (qaReport && qaReport.status !== 'passed') {
+      for (const issue of qaReport.issues.filter((i) => i.severity === 'critical' || i.severity === 'high')) {
+        failures.push(`[BrowserQA:${issue.category}] ${issue.description}`);
+      }
+      if (failures.length === 0) {
+        failures.push(`[BrowserQA] ${qaReport.summary}`);
+      }
+    }
+    return failures;
   }
 
   async run(
@@ -393,122 +608,234 @@ export class GenerationWorkflowRunner {
     const goal = payload.goal ?? 'Design, build, and QA-verify a bespoke website for the business.';
     let hasBuild = false;
     let lastBuilderOutput: BuilderOutput | null = null;
+    let lastDesignCompliance: DesignComplianceReport | null = null;
+    let lastBuildValidation: BuildValidationReport | null = null;
+    let lastBrowserEvidence: QAReport | null = null;
+    const budgetTracker = new GenerationBudgetTracker({
+      enforceInSimulation: false,
+      ...this.deps.budgetConfig,
+      generationId: payload.generationId,
+      developmentBudget: this.deps.developmentBudget ?? this.deps.budgetConfig?.developmentBudget,
+    });
+    this.activeBudgets.set(payload.generationId, budgetTracker);
 
     try {
       const initial = await step.do('load-project-state', () =>
         this.loadProjectState(payload.generationId)
       );
+      await this.deps.repository.updateGenerationStatus(payload.generationId, initial.generation.status, {
+        executionStatus: 'running',
+        validationStatus: 'pending',
+      });
 
-      while (true) {
-        const currentGen = await this.deps.repository.getGeneration(payload.generationId);
-        if (!currentGen) throw new NotFoundError('Generation', payload.generationId);
-        if (currentGen.status === 'completed' || currentGen.status === 'failed') {
-          return currentGen;
+      // Stage 1: Single initial Orchestrator reasoning call
+      const initialDecision = await step.do('orchestrator-plan-initial', () =>
+        this.planNextStep(payload.generationId, hasBuild, goal, { isRepairTriage: false })
+      );
+
+      if (initialDecision.decision === 'fail') {
+        return await step.do('mark-failed', () =>
+          this.deps.repository.updateGenerationStatus(payload.generationId, 'failed', {
+            errorMessage: initialDecision.reason,
+            executionStatus: 'completed',
+            validationStatus: 'failed',
+          })
+        );
+      }
+
+      if (initialDecision.decision === 'complete' && !this.deps.sandboxManager) {
+        return await step.do('mark-completed-early', () =>
+          this.deps.repository.updateGenerationStatus(payload.generationId, 'completed', {
+            executionStatus: 'completed',
+            validationStatus: 'passed',
+          })
+        );
+      }
+
+      if (initialDecision.decision === 'delegate' && initialDecision.agent === 'builder') {
+        if (!initial.designSpec) {
+          throw new AakaarError(
+            'WORKFLOW_TRANSITION_ERROR',
+            'Cannot delegate to Builder before a DesignSpecification exists.'
+          );
         }
+      }
 
-        const decision = await step.do(
-          `orchestrator-plan-${currentGen.iterationCount + 1}`,
-          () => this.planNextStep(payload.generationId, hasBuild, goal)
+      // Stage 2: Designer executes if no DesignSpecification exists (or Orchestrator delegated to Designer)
+      let designSpec = initial.designSpec;
+      if (!designSpec || (initialDecision.decision === 'delegate' && initialDecision.agent === 'designer')) {
+        designSpec = await step.do('execute-designer', () =>
+          this.executeDesignerStep(
+            payload.generationId,
+            initial.project.id,
+            initialDecision.agent === 'designer' && initialDecision.task
+              ? initialDecision.task
+              : 'Create the DesignSpecification'
+          )
+        );
+      }
+
+      if (!designSpec) {
+        throw new AakaarError(
+          'WORKFLOW_TRANSITION_ERROR',
+          'Cannot proceed to Builder before a DesignSpecification is persisted.'
+        );
+      }
+
+      // Stage 3: Deterministic transition to Builder + Build & Compliance Validation
+      lastBuilderOutput = await step.do('execute-builder', () =>
+        this.executeBuilderStep(
+          payload.generationId,
+          initial.project,
+          designSpec!,
+          initialDecision.agent === 'builder' && initialDecision.task
+            ? initialDecision.task
+            : 'Implement and build the website'
+        )
+      );
+      hasBuild = true;
+      const initialValidation = await this.runBuildAndComplianceValidation(
+        payload.generationId,
+        designSpec,
+        lastBuilderOutput,
+        initial.project.businessSpec
+      );
+      lastDesignCompliance = initialValidation.designComplianceReport;
+      lastBuildValidation = initialValidation.buildValidationReport;
+
+      // Stage 4: Deterministic transition to QA (Browser Evidence -> QA Agent evaluation)
+      const genBeforeQa = await this.deps.repository.getGeneration(payload.generationId);
+      const qaStepRes = await step.do('execute-qa', () =>
+        this.executeQAStep(
+          payload.generationId,
+          initial.project,
+          'Verify the generated website with Playwright and evaluate compliance',
+          lastBuilderOutput?.previewInfo?.url ?? genBeforeQa?.previewUrl,
+          designSpec,
+          {
+            designComplianceReport: lastDesignCompliance,
+            buildValidationReport: lastBuildValidation,
+            isRepair: false,
+          }
+        )
+      );
+      lastBrowserEvidence = qaStepRes.browserEvidence;
+      let latestQaReport = qaStepRes.qaReport;
+      const initialQaOutcome = latestQaReport.status;
+
+      // Stage 5: Acceptance Gate & Repair Loop (Orchestrator triage only when failures exist)
+      while (true) {
+        const blockingFailures = this.formatValidationFailures(
+          lastDesignCompliance,
+          lastBuildValidation,
+          latestQaReport
         );
 
-        if (decision.decision === 'complete') {
+        if (blockingFailures.length === 0) {
           return await step.do('mark-completed', async () => {
             const gen = await this.deps.repository.getGeneration(payload.generationId);
             if (gen && gen.status !== 'completed') {
               return this.deps.repository.updateGenerationStatus(payload.generationId, 'completed', {
                 previewUrl: lastBuilderOutput?.previewInfo?.url ?? gen.previewUrl,
+                executionStatus: 'completed',
+                validationStatus: 'passed',
               });
             }
             return gen!;
           });
         }
 
-        if (decision.decision === 'fail') {
-          return await step.do('mark-failed', async () => {
-            const gen = await this.deps.repository.getGeneration(payload.generationId);
-            if (gen && gen.status !== 'failed') {
-              return this.deps.repository.updateGenerationStatus(payload.generationId, 'failed', {
-                errorMessage: decision.reason,
-              });
-            }
-            return gen!;
-          });
-        }
+        const currentGen = await this.deps.repository.getGeneration(payload.generationId);
+        if (!currentGen) throw new NotFoundError('Generation', payload.generationId);
 
-        if (decision.decision === 'delegate') {
-          if (decision.agent === 'designer') {
-            await step.do('execute-designer', () =>
-              this.executeDesignerStep(
-                payload.generationId,
-                initial.project.id,
-                decision.task ?? 'Create the DesignSpecification'
-              )
-            );
-          } else if (decision.agent === 'builder') {
-            const designSpec = await this.deps.repository.getDesignSpecification(payload.generationId);
-            if (!designSpec) {
-              throw new AakaarError(
-                'WORKFLOW_TRANSITION_ERROR',
-                'Cannot delegate to Builder before a DesignSpecification exists.'
-              );
-            }
-            lastBuilderOutput = await step.do('execute-builder', () =>
-              this.executeBuilderStep(
-                payload.generationId,
-                initial.project,
-                designSpec,
-                decision.task ?? 'Implement and build the website'
-              )
-            );
-            hasBuild = true;
-          } else if (decision.agent === 'qa') {
-            if (!hasBuild) {
-              throw new AakaarError(
-                'WORKFLOW_TRANSITION_ERROR',
-                'Cannot delegate to QA before Builder has produced a build.'
-              );
-            }
-            await step.do('execute-qa', () =>
-              this.executeQAStep(
-                payload.generationId,
-                initial.project,
-                decision.task ?? 'Verify the generated website',
-                lastBuilderOutput?.previewInfo?.url
-              )
-            );
-          }
-          continue;
-        }
-
-        if (decision.decision === 'request_repair') {
-          const designSpec = await this.deps.repository.getDesignSpecification(payload.generationId);
-          if (!designSpec) {
-            throw new AakaarError(
-              'WORKFLOW_TRANSITION_ERROR',
-              'Cannot request repair before a DesignSpecification exists.'
-            );
-          }
-          const qaReport = await this.deps.repository.getQAReport(payload.generationId);
-          const repairInstructions = [
-            decision.reason,
-            qaReport ? `QA Issues: ${JSON.stringify(qaReport.issues)}` : '',
-          ]
-            .filter(Boolean)
-            .join('\n');
-
-          lastBuilderOutput = await step.do(
-            `execute-repair-${currentGen.repairAttempts + 1}`,
-            () =>
-              this.executeBuilderStep(
-                payload.generationId,
-                initial.project,
-                designSpec,
-                decision.task ?? 'Repair issues identified by QA',
-                { isRepair: true, repairInstructions }
-              )
+        if (currentGen.repairAttempts >= currentGen.maxRepairAttempts) {
+          return await step.do('mark-validation-failed', () =>
+            this.deps.repository.updateGenerationStatus(payload.generationId, 'failed', {
+              errorMessage: `Maximum repair attempts (${currentGen.maxRepairAttempts}) reached. Validation gate failed: ${blockingFailures.join('; ')}`,
+              executionStatus: 'completed',
+              validationStatus: 'failed',
+            })
           );
-          hasBuild = true;
         }
+
+        // Deterministic repair routing: blockingFailures are already known from validation/QA,
+        // so we route directly to Builder without spending an extra Orchestrator LLM call.
+        const repairInstructions = blockingFailures.join('\n');
+
+        const workspaceForRepair =
+          this.deps.sandboxManager && this.deps.sandboxManager.has(payload.generationId)
+            ? this.deps.sandboxManager.get(payload.generationId).session.workspacePath
+            : undefined;
+        const hashesBeforeRepair = workspaceForRepair
+          ? await snapshotWorkspaceHashes(workspaceForRepair)
+          : null;
+
+        lastBuilderOutput = await step.do(
+          `execute-repair-${currentGen.repairAttempts + 1}`,
+          () =>
+            this.executeBuilderStep(
+              payload.generationId,
+              initial.project,
+              designSpec!,
+              'Repair issues identified by validation and QA',
+              { isRepair: true, repairInstructions }
+            )
+        );
+
+        if (workspaceForRepair && hashesBeforeRepair) {
+          const hashesAfterRepair = await snapshotWorkspaceHashes(workspaceForRepair);
+          const diff = diffWorkspaceHashes(hashesBeforeRepair, hashesAfterRepair);
+          this.logger.info('Repair workspace file diff', {
+            generationId: payload.generationId,
+            repairAttempt: currentGen.repairAttempts + 1,
+            created: diff.created,
+            modified: diff.modified,
+            deleted: diff.deleted,
+          });
+          if (
+            diff.created.length === 0 &&
+            diff.modified.length === 0 &&
+            diff.deleted.length === 0
+          ) {
+            return await step.do('mark-noop-repair-failed', () =>
+              this.deps.repository.updateGenerationStatus(payload.generationId, 'failed', {
+                errorMessage: `No-op repair rejected: Builder changed 0 files for failures: ${blockingFailures.join('; ')}`,
+                executionStatus: 'completed',
+                validationStatus: 'failed',
+              })
+            );
+          }
+        }
+
+        const revalidated = await this.runBuildAndComplianceValidation(
+          payload.generationId,
+          designSpec,
+          lastBuilderOutput,
+          initial.project.businessSpec
+        );
+        lastDesignCompliance = revalidated.designComplianceReport;
+        lastBuildValidation = revalidated.buildValidationReport;
+
+        const genAfterRepair = await this.deps.repository.getGeneration(payload.generationId);
+        const repairQaRes = await step.do(
+          `execute-qa-after-repair-${currentGen.repairAttempts + 1}`,
+          () =>
+            this.executeQAStep(
+              payload.generationId,
+              initial.project,
+              'Re-verify website after repair',
+              lastBuilderOutput?.previewInfo?.url ?? genAfterRepair?.previewUrl,
+              designSpec,
+              {
+                designComplianceReport: lastDesignCompliance,
+                buildValidationReport: lastBuildValidation,
+                isRepair: true,
+                initialQaOutcome,
+              }
+            )
+        );
+        lastBrowserEvidence = repairQaRes.browserEvidence;
+        latestQaReport = repairQaRes.qaReport;
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -524,6 +851,7 @@ export class GenerationWorkflowRunner {
       }
       throw error;
     } finally {
+      this.activeBudgets.delete(payload.generationId);
       const finalGen = await this.deps.repository.getGeneration(payload.generationId);
       const workspaceRoot =
         this.deps.sandboxManager && this.deps.sandboxManager.has(payload.generationId)
@@ -555,8 +883,12 @@ export class GenerationWorkflowRunner {
             workspaceRoot,
             designSpec,
             builderOutput: lastBuilderOutput,
+            designComplianceReport: lastDesignCompliance,
+            buildValidationReport: lastBuildValidation,
             buildLogs,
+            browserEvidence: lastBrowserEvidence,
             qaReport,
+            screenshotPaths: qaReport?.screenshots,
           });
         } catch (persistErr) {
           this.logger.error('Failed to persist generation artifacts', {
@@ -567,7 +899,7 @@ export class GenerationWorkflowRunner {
       }
 
       const shouldRetain =
-        Boolean(payload.retainSandboxOnSuccess) && finalGen?.status === 'completed';
+        payload.retainSandboxOnSuccess !== false && finalGen?.status === 'completed';
 
       if (this.deps.sandboxManager && this.deps.sandboxManager.has(payload.generationId)) {
         if (shouldRetain) {
@@ -607,4 +939,51 @@ export interface CloudflareWorkflowEnv {
 
 export interface CloudflareWorkflowStepLike {
   do<T>(name: string, callback: () => Promise<T>): Promise<T>;
+}
+
+async function snapshotWorkspaceHashes(
+  rootDir: string,
+  currentDir = rootDir,
+  acc = new Map<string, string>()
+): Promise<Map<string, string>> {
+  let entries;
+  try {
+    entries = await fs.readdir(currentDir, { withFileTypes: true });
+  } catch {
+    return acc;
+  }
+  for (const entry of entries) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    const full = path.join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      await snapshotWorkspaceHashes(rootDir, full, acc);
+    } else if (entry.isFile()) {
+      const buf = await fs.readFile(full);
+      const rel = path.relative(rootDir, full).replace(/\\/g, '/');
+      acc.set(rel, createHash('sha256').update(buf).digest('hex'));
+    }
+  }
+  return acc;
+}
+
+function diffWorkspaceHashes(
+  before: Map<string, string>,
+  after: Map<string, string>
+): { created: string[]; modified: string[]; deleted: string[] } {
+  const created: string[] = [];
+  const modified: string[] = [];
+  const deleted: string[] = [];
+  for (const [file, hash] of after.entries()) {
+    if (!before.has(file)) {
+      created.push(file);
+    } else if (before.get(file) !== hash) {
+      modified.push(file);
+    }
+  }
+  for (const file of before.keys()) {
+    if (!after.has(file)) {
+      deleted.push(file);
+    }
+  }
+  return { created, modified, deleted };
 }

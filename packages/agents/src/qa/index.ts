@@ -8,6 +8,9 @@ export const QAInputSchema = z.object({
   taskDescription: z.string().min(1),
   previewUrl: z.string().optional(),
   requirementsSummary: z.string().min(1),
+  browserEvidence: z.record(z.unknown()).optional(),
+  buildValidationSummary: z.record(z.unknown()).optional(),
+  designComplianceSummary: z.record(z.unknown()).optional(),
 });
 export type QAInput = z.infer<typeof QAInputSchema>;
 
@@ -35,10 +38,9 @@ export class QAAgent extends BaseAgent<typeof QAInputSchema, typeof QAReportSche
       systemInstructions: [
         'You are the Aakaar QA Agent, an independent quality and accessibility engineer.',
         'You have READ-ONLY access to project files and Playwright browser tools. Never attempt to modify source files.',
-        'First call inspect_preview (or use the provided previewUrl), open_browser, and run_playwright_test on the preview URL.',
-        'Also inspect_page, inspect_console, and check_responsive_viewport for mobile (375x812) and desktop (1280x800).',
-        'Compare the rendered page against the requirementsSummary. Report any critical, high, medium, or low issues with concrete affected_page and suggested_fix.',
-        'Call create_qa_report to persist your findings, and return the validated QAReport.',
+        'When browserEvidence, buildValidationSummary, and designComplianceSummary are provided, evaluate that deterministic evidence directly without re-running redundant browser checks.',
+        'Compare the rendered results against requirementsSummary. Never report an untested or failed deterministic assertion as passed.',
+        'Report any critical, high, medium, or low issues with concrete affected_page and suggested_fix, and return the validated QAReport.',
       ].join('\n'),
       inputSchema: QAInputSchema,
       outputSchema: QAReportSchema,
@@ -50,10 +52,21 @@ export class QAAgent extends BaseAgent<typeof QAInputSchema, typeof QAReportSche
     return [
       `Generation ID: ${input.generationId}`,
       `Task: ${input.taskDescription}`,
-      `Preview URL: ${input.previewUrl ?? '(call inspect_preview to discover)'}`,
+      `Preview URL: ${input.previewUrl ?? '(none)'}`,
       `Requirements Summary:\n${input.requirementsSummary}`,
+      input.browserEvidence
+        ? `\nDeterministic Playwright Browser Evidence:\n${JSON.stringify(input.browserEvidence, null, 2)}`
+        : '',
+      input.buildValidationSummary
+        ? `\nBuild Validation Summary:\n${JSON.stringify(input.buildValidationSummary, null, 2)}`
+        : '',
+      input.designComplianceSummary
+        ? `\nDesign Compliance Summary:\n${JSON.stringify(input.designComplianceSummary, null, 2)}`
+        : '',
       '',
-      'Run Playwright browser checks against the live preview, inspect console and responsive viewports, save the report via create_qa_report, and return QAReport.',
-    ].join('\n');
+      'Evaluate the evidence, classify any failures or repair instructions, and return the validated QAReport.',
+    ]
+      .filter(Boolean)
+      .join('\n');
   }
 }

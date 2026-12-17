@@ -12,7 +12,9 @@ export type ErrorCode =
   | 'PROVIDER_ERROR'
   | 'TOOL_EXECUTION_ERROR'
   | 'NOT_FOUND'
-  | 'TIMEOUT_ERROR';
+  | 'TIMEOUT_ERROR'
+  | 'BUDGET_EXCEEDED'
+  | 'TOOL_LOOP_ERROR';
 
 export class AakaarError extends Error {
   public readonly code: ErrorCode;
@@ -97,5 +99,11 @@ export class ProviderError extends AakaarError {
 export class NotFoundError extends AakaarError {
   constructor(resource: string, id: string) {
     super('NOT_FOUND', `${resource} not found: ${id}`, { details: { resource, id } });
+  }
+}
+
+export class BudgetExceededError extends AakaarError {
+  constructor(message: string, details?: Record<string, unknown>) {
+    super('BUDGET_EXCEEDED', message, { details });
   }
 }

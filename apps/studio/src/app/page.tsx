@@ -1,4 +1,5 @@
 import { fetchGenerationsList, type GenerationListItem } from '../lib/inspector-types';
+import { PromptSubmissionForm } from '../components/PromptSubmissionForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,8 @@ export default async function HomePage() {
       <p style={{ color: '#9ca3af', marginBottom: 32 }}>
         Agentic AI Foundation, Tool Registry, Artifact Persistence &amp; Generation Inspector
       </p>
+
+      <PromptSubmissionForm apiUrl={apiUrl} />
 
       <section
         style={{

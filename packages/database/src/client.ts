@@ -11,6 +11,7 @@ import {
   BusinessSpecification,
   ConfigurationError,
   DesignSpecification,
+  ExecutionStatus,
   FileArtifact,
   Generation,
   GenerationStatus,
@@ -23,6 +24,7 @@ import {
   TaskResult,
   TaskStatus,
   ToolInvocationRecord,
+  ValidationStatus,
   WorkflowTransitionRecord,
   WorkflowTransitionError,
 } from '@aakaar/shared';
@@ -44,7 +46,8 @@ export type NeonDb = ReturnType<typeof createNeonDb>;
 
 export interface AakaarRepository extends ProjectStateStore {
   createProject(input: { id?: string; name: string; businessSpec: BusinessSpecification }): Promise<Project>;
-  createGeneration(input: { id?: string; projectId: string; maxRepairAttempts?: number; maxIterations?: number }): Promise<Generation>;
+  updateProjectBusinessSpec?(projectId: string, partial: Partial<BusinessSpecification>): Promise<Project>;
+  createGeneration(input: { id?: string; projectId: string; goal?: string; maxRepairAttempts?: number; maxIterations?: number }): Promise<Generation>;
   listGenerations(): Promise<Generation[]>;
   incrementGenerationIteration(generationId: string): Promise<Generation>;
   incrementRepairAttempts(generationId: string): Promise<Generation>;
@@ -121,9 +124,32 @@ export class InMemoryAakaarRepository implements AakaarRepository {
     return this.projects.get(projectId)?.businessSpec ?? null;
   }
 
+  async updateProjectBusinessSpec(
+    projectId: string,
+    partial: Partial<BusinessSpecification>
+  ): Promise<Project> {
+    const existing = this.projects.get(projectId);
+    if (!existing) throw new NotFoundError('Project', projectId);
+    const updated: Project = {
+      ...existing,
+      businessSpec: {
+        ...existing.businessSpec,
+        ...partial,
+        ...(partial.contactInfo
+          ? { contactInfo: { ...existing.businessSpec.contactInfo, ...partial.contactInfo } }
+          : {}),
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    this.projects.set(projectId, updated);
+    this.onMutate();
+    return updated;
+  }
+
   async createGeneration(input: {
     id?: string;
     projectId: string;
+    goal?: string;
     maxRepairAttempts?: number;
     maxIterations?: number;
   }): Promise<Generation> {
@@ -131,7 +157,10 @@ export class InMemoryAakaarRepository implements AakaarRepository {
     const gen: Generation = {
       id: input.id ?? `gen_${randomUUID().slice(0, 8)}`,
       projectId: input.projectId,
+      ...(input.goal !== undefined ? { goal: input.goal } : {}),
       status: 'pending',
+      executionStatus: 'pending',
+      validationStatus: 'pending',
       repairAttempts: 0,
       maxRepairAttempts: input.maxRepairAttempts ?? 2,
       iterationCount: 0,
@@ -156,7 +185,12 @@ export class InMemoryAakaarRepository implements AakaarRepository {
   async updateGenerationStatus(
     generationId: string,
     status: GenerationStatus,
-    extra?: { errorMessage?: string; previewUrl?: string }
+    extra?: {
+      errorMessage?: string;
+      previewUrl?: string;
+      executionStatus?: ExecutionStatus;
+      validationStatus?: ValidationStatus;
+    }
   ): Promise<Generation> {
     const existing = this.generations.get(generationId);
     if (!existing) throw new NotFoundError('Generation', generationId);
@@ -177,6 +211,8 @@ export class InMemoryAakaarRepository implements AakaarRepository {
       status,
       ...(extra?.errorMessage !== undefined ? { errorMessage: extra.errorMessage } : {}),
       ...(extra?.previewUrl !== undefined ? { previewUrl: extra.previewUrl } : {}),
+      ...(extra?.executionStatus !== undefined ? { executionStatus: extra.executionStatus } : {}),
+      ...(extra?.validationStatus !== undefined ? { validationStatus: extra.validationStatus } : {}),
       updatedAt: new Date().toISOString(),
       ...(status === 'completed' || status === 'failed' ? { completedAt: new Date().toISOString() } : {}),
     };
@@ -642,9 +678,35 @@ export class PostgresAakaarRepository implements AakaarRepository {
     return proj?.businessSpec ?? null;
   }
 
+  async updateProjectBusinessSpec(
+    projectId: string,
+    partial: Partial<BusinessSpecification>
+  ): Promise<Project> {
+    const existing = await this.getProject(projectId);
+    if (!existing) throw new NotFoundError('Project', projectId);
+    const mergedSpec: BusinessSpecification = {
+      ...existing.businessSpec,
+      ...partial,
+      ...(partial.contactInfo
+        ? { contactInfo: { ...existing.businessSpec.contactInfo, ...partial.contactInfo } }
+        : {}),
+    };
+    const now = new Date();
+    await this.db
+      .update(schema.projects)
+      .set({ businessSpec: mergedSpec, updatedAt: now })
+      .where(eq(schema.projects.id, projectId));
+    return {
+      ...existing,
+      businessSpec: mergedSpec,
+      updatedAt: now.toISOString(),
+    };
+  }
+
   async createGeneration(input: {
     id?: string;
     projectId: string;
+    goal?: string;
     maxRepairAttempts?: number;
     maxIterations?: number;
   }): Promise<Generation> {
@@ -655,7 +717,10 @@ export class PostgresAakaarRepository implements AakaarRepository {
     await this.db.insert(schema.generations).values({
       id,
       projectId: input.projectId,
+      goal: input.goal,
       status: 'pending',
+      executionStatus: 'pending',
+      validationStatus: 'pending',
       repairAttempts: 0,
       maxRepairAttempts,
       iterationCount: 0,
@@ -666,7 +731,10 @@ export class PostgresAakaarRepository implements AakaarRepository {
     return {
       id,
       projectId: input.projectId,
+      ...(input.goal !== undefined ? { goal: input.goal } : {}),
       status: 'pending',
+      executionStatus: 'pending',
+      validationStatus: 'pending',
       repairAttempts: 0,
       maxRepairAttempts,
       iterationCount: 0,
@@ -683,7 +751,10 @@ export class PostgresAakaarRepository implements AakaarRepository {
     return {
       id: row.id,
       projectId: row.projectId,
+      goal: row.goal ?? undefined,
       status: row.status as GenerationStatus,
+      executionStatus: (row.executionStatus as ExecutionStatus) ?? 'pending',
+      validationStatus: (row.validationStatus as ValidationStatus) ?? 'pending',
       currentPhase: row.currentPhase ?? undefined,
       repairAttempts: row.repairAttempts,
       maxRepairAttempts: row.maxRepairAttempts,
@@ -705,7 +776,10 @@ export class PostgresAakaarRepository implements AakaarRepository {
     return rows.map((row) => ({
       id: row.id,
       projectId: row.projectId,
+      goal: row.goal ?? undefined,
       status: row.status as GenerationStatus,
+      executionStatus: (row.executionStatus as ExecutionStatus) ?? 'pending',
+      validationStatus: (row.validationStatus as ValidationStatus) ?? 'pending',
       currentPhase: row.currentPhase ?? undefined,
       repairAttempts: row.repairAttempts,
       maxRepairAttempts: row.maxRepairAttempts,
@@ -722,7 +796,12 @@ export class PostgresAakaarRepository implements AakaarRepository {
   async updateGenerationStatus(
     generationId: string,
     status: GenerationStatus,
-    extra?: { errorMessage?: string; previewUrl?: string }
+    extra?: {
+      errorMessage?: string;
+      previewUrl?: string;
+      executionStatus?: ExecutionStatus;
+      validationStatus?: ValidationStatus;
+    }
   ): Promise<Generation> {
     const existing = await this.getGeneration(generationId);
     if (!existing) throw new NotFoundError('Generation', generationId);
@@ -743,6 +822,8 @@ export class PostgresAakaarRepository implements AakaarRepository {
       .update(schema.generations)
       .set({
         status,
+        ...(extra?.executionStatus !== undefined ? { executionStatus: extra.executionStatus } : {}),
+        ...(extra?.validationStatus !== undefined ? { validationStatus: extra.validationStatus } : {}),
         ...(extra?.errorMessage !== undefined ? { errorMessage: extra.errorMessage } : {}),
         ...(extra?.previewUrl !== undefined ? { previewUrl: extra.previewUrl } : {}),
         updatedAt: now,
@@ -885,6 +966,8 @@ export class PostgresAakaarRepository implements AakaarRepository {
     const id = runInput.id ?? `run_${randomUUID().slice(0, 8)}`;
     const dependsOn = runInput.dependsOn ?? [];
     const executionMode = runInput.executionMode ?? 'live';
+    const modelCalls = runInput.modelCalls ?? 1;
+    const isRepair = runInput.isRepair ?? false;
     await this.db.insert(schema.agentRuns).values({
       id,
       generationId: runInput.generationId,
@@ -892,7 +975,10 @@ export class PostgresAakaarRepository implements AakaarRepository {
       dependsOn,
       agentId: runInput.agentId,
       agentRole: runInput.agentRole,
+      provider: runInput.provider,
       modelId: runInput.modelId,
+      modelCalls,
+      isRepair: isRepair ? 1 : 0,
       executionMode,
       status: runInput.status,
       decisionSummary: runInput.decisionSummary,
@@ -906,7 +992,7 @@ export class PostgresAakaarRepository implements AakaarRepository {
       startedAt: new Date(runInput.startedAt),
       completedAt: runInput.completedAt ? new Date(runInput.completedAt) : undefined,
     });
-    return { ...runInput, id, dependsOn, executionMode };
+    return { ...runInput, id, dependsOn, executionMode, modelCalls, isRepair };
   }
 
   async listAgentRuns(generationId: string): Promise<AgentRun[]> {
@@ -921,7 +1007,10 @@ export class PostgresAakaarRepository implements AakaarRepository {
       dependsOn: row.dependsOn ?? [],
       agentId: row.agentId ?? undefined,
       agentRole: row.agentRole as AgentRun['agentRole'],
+      provider: row.provider ?? undefined,
       modelId: row.modelId,
+      modelCalls: row.modelCalls ?? 1,
+      isRepair: row.isRepair === 1,
       executionMode: (row.executionMode as AgentRun['executionMode']) ?? 'live',
       status: row.status as AgentRun['status'],
       decisionSummary: row.decisionSummary ?? undefined,

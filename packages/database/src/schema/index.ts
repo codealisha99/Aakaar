@@ -18,7 +18,10 @@ export const generations = pgTable('generations', {
   projectId: text('project_id')
     .notNull()
     .references(() => projects.id, { onDelete: 'cascade' }),
+  goal: text('goal'),
   status: text('status').notNull(),
+  executionStatus: text('execution_status').notNull().default('pending'),
+  validationStatus: text('validation_status').notNull().default('pending'),
   currentPhase: text('current_phase'),
   repairAttempts: integer('repair_attempts').notNull().default(0),
   maxRepairAttempts: integer('max_repair_attempts').notNull().default(2),
@@ -71,7 +74,10 @@ export const agentRuns = pgTable('agent_runs', {
   dependsOn: jsonb('depends_on').$type<string[]>().notNull().default([]),
   agentId: text('agent_id'),
   agentRole: text('agent_role').notNull(),
+  provider: text('provider'),
   modelId: text('model_id').notNull(),
+  modelCalls: integer('model_calls').notNull().default(1),
+  isRepair: integer('is_repair').notNull().default(0),
   executionMode: text('execution_mode').notNull().default('live'),
   status: text('status').notNull(),
   decisionSummary: text('decision_summary'),

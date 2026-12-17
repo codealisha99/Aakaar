@@ -8,23 +8,52 @@ import {
   type ObjectStorageAdapter,
 } from '@aakaar/shared';
 import type { AakaarRepository } from '@aakaar/database';
+import type { SandboxManager } from '@aakaar/sandbox';
 import { buildZipArchive } from './zip.js';
 
 export const CreateGenerationRequestSchema = z.object({
   projectName: z.string().min(1),
   businessSpec: BusinessSpecificationSchema,
   goal: z.string().optional(),
+  mode: z.enum(['live', 'simulation']).optional(),
 });
 
 export interface ApiDependencies {
   repository: AakaarRepository;
   storage?: ObjectStorageAdapter;
+  sandboxManager?: SandboxManager;
   triggerWorkflow: (params: {
     generationId: string;
     projectId: string;
     goal?: string;
+    mode?: 'live' | 'simulation';
   }) => Promise<void>;
   checkPreviewAvailable?: (url: string) => Promise<boolean>;
+}
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+};
+
+function resolvePreviewContentType(artifactPath: string, storedType?: string): string {
+  const dot = artifactPath.lastIndexOf('.');
+  const ext = dot >= 0 ? artifactPath.slice(dot).toLowerCase() : '';
+  return MIME_TYPES[ext] ?? storedType ?? 'application/octet-stream';
 }
 
 async function defaultCheckPreviewAvailable(url: string): Promise<boolean> {
@@ -38,6 +67,7 @@ async function defaultCheckPreviewAvailable(url: string): Promise<boolean> {
 
 export function createApiApp(deps: ApiDependencies): Hono {
   const app = new Hono();
+  const activeWorkflows = new Set<string>();
 
   app.use('*', cors());
 
@@ -84,21 +114,40 @@ export function createApiApp(deps: ApiDependencies): Hono {
 
     const generation = await deps.repository.createGeneration({
       projectId: project.id,
-    });
-
-    const workflowPromise = deps.triggerWorkflow({
-      generationId: generation.id,
-      projectId: project.id,
       goal: parsed.data.goal,
     });
 
-    // Use Cloudflare Workers waitUntil if available; otherwise detach safely
-    try {
-      c.executionCtx.waitUntil(workflowPromise);
-    } catch {
-      workflowPromise.catch((err) => {
-        console.error('Background generation workflow error:', err);
-      });
+    if (!activeWorkflows.has(generation.id)) {
+      activeWorkflows.add(generation.id);
+      const workflowPromise = deps
+        .triggerWorkflow({
+          generationId: generation.id,
+          projectId: project.id,
+          goal: parsed.data.goal,
+          mode: parsed.data.mode,
+        })
+        .catch(async (err) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error('Background generation workflow error:', err);
+          const cur = await deps.repository.getGeneration(generation.id);
+          if (cur && cur.status !== 'completed' && cur.status !== 'failed') {
+            await deps.repository.updateGenerationStatus(generation.id, 'failed', {
+              errorMessage: msg,
+              executionStatus: 'failed',
+              validationStatus: 'failed',
+            });
+          }
+        })
+        .finally(() => {
+          activeWorkflows.delete(generation.id);
+        });
+
+      // Use Cloudflare Workers waitUntil if available; otherwise detach safely
+      try {
+        c.executionCtx.waitUntil(workflowPromise);
+      } catch {
+        // Detached background promise in Node dev server
+      }
     }
 
     return c.json(
@@ -106,6 +155,7 @@ export function createApiApp(deps: ApiDependencies): Hono {
         generationId: generation.id,
         projectId: project.id,
         status: generation.status,
+        mode: parsed.data.mode ?? 'live',
       },
       202
     );
@@ -197,9 +247,23 @@ export function createApiApp(deps: ApiDependencies): Hono {
     ]);
 
     const checker = deps.checkPreviewAvailable ?? defaultCheckPreviewAvailable;
-    const previewAvailable = generation.previewUrl
+    const livePreviewAvailable = generation.previewUrl
       ? await checker(generation.previewUrl)
       : false;
+    const hasStaticIndex =
+      Boolean(deps.storage) &&
+      artifacts.some((a) => a.path === 'workspace/index.html' && Boolean(a.storageKey));
+
+    let previewMode: 'live_container' | 'static_artifact' | 'none' = 'none';
+    let previewResolvedUrl: string | undefined;
+    if (livePreviewAvailable && generation.previewUrl) {
+      previewMode = 'live_container';
+      previewResolvedUrl = generation.previewUrl;
+    } else if (hasStaticIndex) {
+      previewMode = 'static_artifact';
+      const origin = new URL(c.req.url).origin;
+      previewResolvedUrl = `${origin}/generations/${id}/preview/`;
+    }
 
     const executionMode = agentRuns.some((r) => r.executionMode === 'simulation')
       ? 'simulation'
@@ -222,8 +286,10 @@ export function createApiApp(deps: ApiDependencies): Hono {
       artifacts,
       sandboxSession,
       previewStatus: {
-        available: previewAvailable,
-        url: previewAvailable ? generation.previewUrl : undefined,
+        available: previewMode !== 'none',
+        url: previewResolvedUrl,
+        mode: previewMode,
+        sandboxStatus: sandboxSession?.status ?? 'none',
         lastKnownUrl: generation.previewUrl,
         checkedAt: new Date().toISOString(),
       },
@@ -261,6 +327,95 @@ export function createApiApp(deps: ApiDependencies): Hono {
       headers['Content-Disposition'] = `attachment; filename="${fileName}"`;
     }
     return new Response(Buffer.from(bytes), { status: 200, headers });
+  });
+
+  const handleStaticPreview = async (id: string, rawSubpath: string) => {
+    const generation = await deps.repository.getGeneration(id);
+    if (!generation) {
+      throw new NotFoundError('Generation', id);
+    }
+    if (!deps.storage) {
+      return new Response('Artifact storage is not configured.', { status: 500 });
+    }
+    if (rawSubpath.includes('..') || rawSubpath.includes('\0')) {
+      return new Response('Invalid preview path.', { status: 400 });
+    }
+
+    const cleanSub = rawSubpath.replace(/^\/+/, '');
+    const artifacts = await deps.repository.listFileArtifacts(id);
+    const candidates =
+      cleanSub === ''
+        ? ['workspace/index.html']
+        : [`workspace/${cleanSub}`, `workspace/${cleanSub}.html`, `workspace/${cleanSub}/index.html`];
+
+    const match = artifacts.find(
+      (a) => candidates.includes(a.path) && Boolean(a.storageKey)
+    );
+    if (!match || !match.storageKey) {
+      return new Response(`Preview asset not found: ${cleanSub || 'index.html'}`, { status: 404 });
+    }
+    const bytes = await deps.storage.getObject(match.storageKey);
+    if (!bytes) {
+      return new Response(`Stored object missing: ${match.storageKey}`, { status: 404 });
+    }
+
+    const contentType = resolvePreviewContentType(match.path, match.contentType);
+    if (contentType.startsWith('text/html')) {
+      let html = Buffer.from(bytes).toString('utf8');
+      const baseHref = `/generations/${id}/preview/`;
+      // Rewrite root-relative href="/..." and src="/..." to relative to preview base
+      html = html
+        .replace(/(href|src)=["']\/(?!\/)([^"']*)["']/gi, `$1="${baseHref}$2"`)
+        .replace(/<head([^>]*)>/i, `<head$1><base href="${baseHref}" />`);
+      return new Response(html, {
+        status: 200,
+        headers: { 'Content-Type': contentType, 'Cache-Control': 'no-store' },
+      });
+    }
+
+    return new Response(Buffer.from(bytes), {
+      status: 200,
+      headers: { 'Content-Type': contentType, 'Cache-Control': 'no-store' },
+    });
+  };
+
+  app.get('/generations/:id/preview', (c) => handleStaticPreview(c.req.param('id'), ''));
+  app.get('/generations/:id/preview/*', (c) => {
+    const id = c.req.param('id');
+    const prefix = `/generations/${id}/preview/`;
+    const pathname = new URL(c.req.url).pathname;
+    const sub = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : '';
+    return handleStaticPreview(id, decodeURIComponent(sub));
+  });
+
+  app.post('/generations/:id/sandbox/stop', async (c) => {
+    const id = c.req.param('id');
+    if (!deps.sandboxManager || !deps.sandboxManager.has(id)) {
+      return c.json({ error: 'NOT_FOUND', message: 'No active sandbox in memory.' }, 404);
+    }
+    await deps.sandboxManager.stop(id);
+    await deps.repository.updateSandboxSessionStatus(id, 'stopped');
+    return c.json({ generationId: id, status: 'stopped' });
+  });
+
+  app.post('/generations/:id/sandbox/restart', async (c) => {
+    const id = c.req.param('id');
+    if (!deps.sandboxManager || !deps.sandboxManager.has(id)) {
+      return c.json({ error: 'NOT_FOUND', message: 'No active sandbox in memory.' }, 404);
+    }
+    const info = await deps.sandboxManager.restart(id);
+    await deps.repository.updateSandboxSessionStatus(id, 'running');
+    return c.json({ generationId: id, status: 'running', previewUrl: info.url });
+  });
+
+  app.delete('/generations/:id/sandbox', async (c) => {
+    const id = c.req.param('id');
+    if (!deps.sandboxManager || !deps.sandboxManager.has(id)) {
+      return c.json({ error: 'NOT_FOUND', message: 'No active sandbox in memory.' }, 404);
+    }
+    await deps.sandboxManager.destroy(id);
+    await deps.repository.updateSandboxSessionStatus(id, 'destroyed', new Date().toISOString());
+    return c.json({ generationId: id, status: 'destroyed' });
   });
 
   app.get('/generations/:id/archive', async (c) => {

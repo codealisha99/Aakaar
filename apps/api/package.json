@@ -12,10 +12,14 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@aakaar/ai": "workspace:*",
     "@aakaar/database": "workspace:*",
+    "@aakaar/sandbox": "workspace:*",
     "@aakaar/shared": "workspace:*",
+    "@aakaar/tools": "workspace:*",
     "@aakaar/workflow": "workspace:*",
     "@hono/node-server": "^1.13.7",
+    "ai": "^4.1.45",
     "hono": "^4.6.14",
     "zod": "^3.24.1"
   },

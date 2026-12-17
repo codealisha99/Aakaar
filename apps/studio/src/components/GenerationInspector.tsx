@@ -29,12 +29,58 @@ const badgeStyle = (bg: string, color = '#fff'): React.CSSProperties => ({
   color,
 });
 
-export function GenerationInspector({ data, apiUrl }: Props) {
+const TERMINAL_STATUSES = new Set(['completed', 'failed']);
+
+export function GenerationInspector({ data: initialData, apiUrl }: Props) {
+  const [data, setData] = useState<GenerationInspectionPayload>(initialData);
+  const [pollError, setPollError] = useState<string | null>(null);
+  const [viewportWidth, setViewportWidth] = useState<'100%' | '768px' | '375px'>('100%');
+  const [refreshNonce, setRefreshNonce] = useState(0);
   const [selectedArtifact, setSelectedArtifact] = useState<FileArtifactView | null>(
-    data.artifacts.find((a) => a.path.endsWith('index.html')) ?? data.artifacts[0] ?? null
+    initialData.artifacts.find((a) => a.path.endsWith('index.html')) ?? initialData.artifacts[0] ?? null
   );
   const [artifactContent, setArtifactContent] = useState<string>('');
   const [loadingArtifact, setLoadingArtifact] = useState(false);
+
+  useEffect(() => {
+    setData(initialData);
+  }, [initialData]);
+
+  useEffect(() => {
+    if (TERMINAL_STATUSES.has(data.generation.status)) {
+      return;
+    }
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/generations/${data.generation.id}/inspect`, {
+          cache: 'no-store',
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const next: GenerationInspectionPayload = await res.json();
+        if (!cancelled) {
+          setPollError(null);
+          setData(next);
+          if (!selectedArtifact && next.artifacts.length > 0) {
+            setSelectedArtifact(
+              next.artifacts.find((a) => a.path.endsWith('index.html')) ?? next.artifacts[0] ?? null
+            );
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setPollError(err instanceof Error ? err.message : String(err));
+        }
+      }
+    }, 1500);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [apiUrl, data.generation.id, data.generation.status, selectedArtifact]);
 
   useEffect(() => {
     if (!selectedArtifact) {
@@ -133,34 +179,97 @@ export function GenerationInspector({ data, apiUrl }: Props) {
         </div>
       </section>
 
-      {/* Website Preview */}
+      {/* Website Preview (Primary Experience) */}
       <section style={cardStyle}>
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Website Preview</h2>
-        {data.previewStatus.available && data.previewStatus.url ? (
-          <div>
-            <p style={{ color: '#86efac', fontSize: 14 }}>
-              Preview server is active at{' '}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <h2 style={{ margin: 0, fontSize: 18 }}>Website Preview</h2>
+            {data.previewStatus.available && (
+              <span style={badgeStyle(data.previewStatus.mode === 'live_container' ? '#065f46' : '#1e3a8a')}>
+                {data.previewStatus.mode === 'live_container' ? 'LIVE CONTAINER' : 'STATIC ARTIFACT'}
+              </span>
+            )}
+          </div>
+          {data.previewStatus.available && data.previewStatus.url && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              {(['100%', '768px', '375px'] as const).map((vp) => (
+                <button
+                  key={vp}
+                  type="button"
+                  onClick={() => setViewportWidth(vp)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    border: '1px solid #334155',
+                    background: viewportWidth === vp ? '#2563eb' : '#0e111a',
+                    color: '#f4f6fb',
+                    fontSize: 12,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {vp === '100%' ? 'Desktop' : vp === '768px' ? 'Tablet' : 'Mobile'}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setRefreshNonce((n) => n + 1)}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 6,
+                  border: '1px solid #334155',
+                  background: '#0e111a',
+                  color: '#93c5fd',
+                  fontSize: 12,
+                  cursor: 'pointer',
+                }}
+              >
+                Refresh Preview
+              </button>
               <a
                 href={data.previewStatus.url}
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: '#93c5fd' }}
+                style={{ color: '#93c5fd', fontSize: 13, textDecoration: 'none', marginLeft: 4 }}
               >
-                {data.previewStatus.url}
+                Open in New Tab ↗
               </a>
-            </p>
+            </div>
+          )}
+        </div>
+
+        {pollError && (
+          <p style={{ color: '#fcd34d', fontSize: 13 }}>
+            Status polling warning: {pollError}
+          </p>
+        )}
+
+        {data.generation.errorMessage && (
+          <div style={{ padding: 12, borderRadius: 8, background: '#450a0a', color: '#fecaca', fontSize: 13, marginBottom: 12 }}>
+            {data.generation.errorMessage}
+          </div>
+        )}
+
+        {data.previewStatus.available && data.previewStatus.url ? (
+          <div style={{ display: 'flex', justifyContent: 'center', background: '#0e111a', padding: 12, borderRadius: 8 }}>
             <iframe
+              key={`${data.previewStatus.url}-${refreshNonce}`}
               src={data.previewStatus.url}
               title="Generated Website Preview"
+              sandbox="allow-scripts allow-forms allow-same-origin"
               style={{
-                width: '100%',
-                height: 420,
+                width: viewportWidth,
+                maxWidth: '100%',
+                height: 560,
                 border: '1px solid #242b3d',
                 borderRadius: 8,
                 background: '#fff',
               }}
             />
           </div>
+        ) : !TERMINAL_STATUSES.has(data.generation.status) ? (
+          <p style={{ color: '#93c5fd', marginBottom: 0 }}>
+            Generating website... current stage: <strong>{data.generation.status.toUpperCase()}</strong>. Preview will appear automatically when ready.
+          </p>
         ) : (
           <p style={{ color: '#9ca3af', marginBottom: 0 }}>
             Preview server is currently inactive or stopped.

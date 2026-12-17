@@ -1,23 +1,97 @@
 import { serve } from '@hono/node-server';
 import {
+  createOpenRouterClient,
+  DEFAULT_COST_FIRST_MODEL_ID,
+  DevelopmentSpendingTracker,
+  getDefaultDevelopmentSpendingPath,
+  MODEL_PRICING_REGISTRY,
+  ModelExecutionService,
+} from '@aakaar/ai';
+import {
   createNeonDb,
   FileAakaarRepository,
   FilesystemObjectStorageAdapter,
   PostgresAakaarRepository,
 } from '@aakaar/database';
+import { DockerSandboxProvider, SandboxManager } from '@aakaar/sandbox';
+import { ConsoleLogger } from '@aakaar/shared';
+import { createDefaultToolRegistry, PlaywrightBrowserController } from '@aakaar/tools';
+import { GenerationWorkflowRunner } from '@aakaar/workflow';
 import { createApiApp } from './app.js';
+import { createSimulationModelsForSpec } from './simulation-models.js';
 
 const port = Number.parseInt(process.env.PORT ?? '8787', 10);
+const logger = new ConsoleLogger('AakaarAPI');
 const repository = process.env.DATABASE_URL
   ? new PostgresAakaarRepository(createNeonDb(process.env.DATABASE_URL))
   : new FileAakaarRepository();
 const storage = new FilesystemObjectStorageAdapter();
+const dockerProvider = new DockerSandboxProvider();
+const sandboxManager = new SandboxManager(dockerProvider, logger);
+const toolRegistry = createDefaultToolRegistry(logger);
+const developmentBudget = new DevelopmentSpendingTracker({
+  persistencePath: getDefaultDevelopmentSpendingPath(),
+});
 
 const app = createApiApp({
   repository,
   storage,
-  triggerWorkflow: async ({ generationId }) => {
-    console.log(`[dev-server] Generation ${generationId} queued.`);
+  sandboxManager,
+  triggerWorkflow: async ({ generationId, projectId, goal, mode }) => {
+    const effectiveMode = mode ?? (process.env.AAKAAR_MODE === 'simulation' ? 'simulation' : 'live');
+    const project = await repository.getProject(projectId);
+    if (!project) {
+      throw new Error(`Project not found: ${projectId}`);
+    }
+
+    const browserController = new PlaywrightBrowserController();
+    try {
+      const models =
+        effectiveMode === 'simulation'
+          ? createSimulationModelsForSpec(project.businessSpec, goal)
+          : undefined;
+      const defaultPricing = MODEL_PRICING_REGISTRY[DEFAULT_COST_FIRST_MODEL_ID];
+      const modelProvider =
+        effectiveMode === 'live'
+          ? createOpenRouterClient({
+              providerRouting: defaultPricing
+                ? {
+                    maxPrice: {
+                      prompt: defaultPricing.inputUsdPerMillion,
+                      completion: defaultPricing.outputUsdPerMillion,
+                    },
+                    allowFallbacks: true,
+                  }
+                : undefined,
+            })
+          : undefined;
+      const modelExecutionService = new ModelExecutionService({
+        defaultProvider: modelProvider,
+        logger,
+      });
+
+      const runner = new GenerationWorkflowRunner({
+        repository,
+        toolRegistry,
+        sandboxManager,
+        browserController,
+        storage,
+        modelProvider,
+        modelExecutionService,
+        developmentBudget,
+        models,
+        logger,
+      });
+
+      await runner.run({
+        generationId,
+        projectId,
+        goal,
+        retainSandboxOnSuccess: true,
+      });
+    } finally {
+      await browserController.close();
+    }
   },
 });
 

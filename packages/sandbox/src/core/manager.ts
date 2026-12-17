@@ -89,6 +89,28 @@ export class SandboxManager {
     return this.provider.getLogs(managed.session);
   }
 
+  async stop(generationId: string): Promise<void> {
+    const managed = this.get(generationId);
+    this.logger.info('Stopping sandbox preview', { generationId, containerId: managed.session.containerId });
+    await managed.preview.stopPreview(managed.session);
+    managed.session.status = 'stopped';
+    managed.session.updatedAt = new Date().toISOString();
+  }
+
+  async restart(generationId: string) {
+    const managed = this.get(generationId);
+    const prev = managed.preview.getPreviewInfo();
+    this.logger.info('Restarting sandbox preview', { generationId, containerId: managed.session.containerId });
+    const info = await managed.preview.startPreview(managed.session, {
+      containerPort: prev?.containerPort ?? 3000,
+    });
+    managed.session.status = 'running';
+    managed.session.previewUrl = info.url;
+    managed.session.previewPort = info.hostPort;
+    managed.session.updatedAt = new Date().toISOString();
+    return info;
+  }
+
   async destroy(generationId: string): Promise<void> {
     const managed = this.sessions.get(generationId);
     if (!managed) return;

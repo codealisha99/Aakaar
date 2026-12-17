@@ -3,6 +3,8 @@ import * as path from 'node:path';
 import {
   AgentRole,
   BuilderOutput,
+  BuildValidationReport,
+  DesignComplianceReport,
   DesignSpecification,
   FileArtifact,
   Generation,
@@ -149,7 +151,10 @@ export class ArtifactPersistenceService {
     workspaceRoot?: string;
     designSpec?: DesignSpecification | null;
     builderOutput?: BuilderOutput | null;
+    designComplianceReport?: DesignComplianceReport | null;
+    buildValidationReport?: BuildValidationReport | null;
     buildLogs?: string;
+    browserEvidence?: QAReport | null;
     qaReport?: QAReport | null;
     screenshotPaths?: string[];
   }): Promise<FileArtifact[]> {
@@ -185,6 +190,44 @@ export class ArtifactPersistenceService {
           contentType: 'application/json; charset=utf-8',
         })
       );
+      if (params.builderOutput.implementationManifest) {
+        results.push(
+          await this.persistArtifact({
+            generationId: generation.id,
+            artifactPath: 'metadata/implementation-manifest.json',
+            content: JSON.stringify(params.builderOutput.implementationManifest, null, 2),
+            category: 'report',
+            createdByAgent: 'builder',
+            contentType: 'application/json; charset=utf-8',
+          })
+        );
+      }
+    }
+
+    if (params.designComplianceReport) {
+      results.push(
+        await this.persistArtifact({
+          generationId: generation.id,
+          artifactPath: 'metadata/design-compliance-report.json',
+          content: JSON.stringify(params.designComplianceReport, null, 2),
+          category: 'report',
+          createdByAgent: 'orchestrator',
+          contentType: 'application/json; charset=utf-8',
+        })
+      );
+    }
+
+    if (params.buildValidationReport) {
+      results.push(
+        await this.persistArtifact({
+          generationId: generation.id,
+          artifactPath: 'metadata/build-validation-report.json',
+          content: JSON.stringify(params.buildValidationReport, null, 2),
+          category: 'report',
+          createdByAgent: 'builder',
+          contentType: 'application/json; charset=utf-8',
+        })
+      );
     }
 
     if (params.buildLogs) {
@@ -196,6 +239,19 @@ export class ArtifactPersistenceService {
           category: 'log',
           createdByAgent: 'builder',
           contentType: 'text/plain; charset=utf-8',
+        })
+      );
+    }
+
+    if (params.browserEvidence) {
+      results.push(
+        await this.persistArtifact({
+          generationId: generation.id,
+          artifactPath: 'metadata/browser-qa-evidence.json',
+          content: JSON.stringify(params.browserEvidence, null, 2),
+          category: 'report',
+          createdByAgent: 'qa',
+          contentType: 'application/json; charset=utf-8',
         })
       );
     }
@@ -234,9 +290,18 @@ export class ArtifactPersistenceService {
 
     const agentRuns = await this.repository.listAgentRuns(generation.id);
     const toolInvocations = await this.repository.listToolInvocations(generation.id);
+    const normalModelCalls = agentRuns
+      .filter((r) => !r.isRepair)
+      .reduce((sum, r) => sum + (r.modelCalls ?? 1), 0);
+    const repairModelCalls = agentRuns
+      .filter((r) => Boolean(r.isRepair))
+      .reduce((sum, r) => sum + (r.modelCalls ?? 1), 0);
     const summary = sanitizeValue({
       generation,
       agentRunCount: agentRuns.length,
+      normalModelCalls,
+      repairModelCalls,
+      totalModelCalls: normalModelCalls + repairModelCalls,
       toolInvocationCount: toolInvocations.length,
       artifactCount: results.length + 1,
       persistedAt: new Date().toISOString(),

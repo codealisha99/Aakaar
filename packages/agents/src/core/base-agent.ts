@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { generateText, NoObjectGeneratedError, Output, type CoreTool, type LanguageModelV1 } from 'ai';
+import type { CoreTool, LanguageModelV1 } from 'ai';
 import { z } from 'zod';
 import {
   AgentRole,
@@ -11,10 +11,11 @@ import {
 } from '@aakaar/shared';
 import {
   AgentModelConfig,
-  extractTokenUsage,
-  getModelConfigForRole,
-  normalizeProviderError,
-  type OpenRouterClient,
+  GenerationBudgetTracker,
+  ModelExecutionService,
+  type ModelErrorCategory,
+  type ModelProvider,
+  type StepTelemetry,
   type TokenUsage,
 } from '@aakaar/ai';
 import { ToolExecutionContext, ToolRegistry } from '@aakaar/tools';
@@ -23,7 +24,9 @@ export interface AgentExecutionMetadata {
   agentRunId: string;
   agentId: string;
   agentRole: AgentRole;
+  provider: string;
   modelId: string;
+  modelCalls: number;
   executionMode: ExecutionMode;
   durationMs: number;
   stepsUsed: number;
@@ -33,6 +36,15 @@ export interface AgentExecutionMetadata {
   usage?: TokenUsage;
   startedAt: string;
   completedAt: string;
+  retryCount?: number;
+  stepTelemetry?: StepTelemetry[];
+  toolCallCount?: number;
+  toolNames?: string[];
+  estimatedCostUsd?: number;
+  actualCostUsd?: number;
+  remainingRequestsBudget?: number;
+  remainingUsdBudget?: number;
+  errorCategory?: ModelErrorCategory;
 }
 
 export interface AgentRunResult<TOutput> {
@@ -43,10 +55,13 @@ export interface AgentRunResult<TOutput> {
 
 export interface AgentExecutionDependencies {
   model?: LanguageModelV1;
-  openRouterClient?: OpenRouterClient;
+  modelProvider?: ModelProvider;
+  modelExecutionService?: ModelExecutionService;
   toolRegistry: ToolRegistry;
   toolContext: Omit<ToolExecutionContext, 'agentRole'>;
   modelConfigOverrides?: Partial<AgentModelConfig>;
+  budgetTracker?: GenerationBudgetTracker;
+  abortSignal?: AbortSignal;
   logger?: Logger;
 }
 
@@ -97,23 +112,16 @@ export abstract class BaseAgent<
     model: LanguageModelV1;
     config: AgentModelConfig;
   } {
-    const config = getModelConfigForRole(this.role, {
-      ...this.defaultModelConfig,
-      ...deps.modelConfigOverrides,
-    });
-
-    if (deps.model) {
-      return { model: deps.model, config };
-    }
-    if (deps.openRouterClient) {
-      return deps.openRouterClient.getModelForAgent(this.role, {
+    const executionService = deps.modelExecutionService ?? new ModelExecutionService({ logger: deps.logger });
+    const resolved = executionService.resolveModel(this.role, {
+      model: deps.model,
+      modelProvider: deps.modelProvider,
+      modelConfigOverrides: {
         ...this.defaultModelConfig,
         ...deps.modelConfigOverrides,
-      });
-    }
-    throw new ValidationError(
-      `Agent "${this.name}" requires either a LanguageModelV1 or OpenRouterClient.`
-    );
+      },
+    });
+    return { model: resolved.model, config: resolved.config };
   }
 
   protected buildPermittedTools(
@@ -133,17 +141,6 @@ export abstract class BaseAgent<
       }
     }
     return filtered;
-  }
-
-  protected detectExecutionMode(model: LanguageModelV1): ExecutionMode {
-    if (
-      model.provider === 'mock' ||
-      model.modelId === 'mock-model-id' ||
-      model.provider.toLowerCase().includes('mock')
-    ) {
-      return 'simulation';
-    }
-    return 'live';
   }
 
   protected summarizeDecision(output: unknown, mode: ExecutionMode): string {
@@ -182,123 +179,104 @@ export abstract class BaseAgent<
     }
 
     const agentRunId = `run_${randomUUID().slice(0, 8)}`;
-    const { model, config } = this.resolveModel(deps);
-    const executionMode = this.detectExecutionMode(model);
+    const executionService =
+      deps.modelExecutionService ?? new ModelExecutionService({ logger });
+    const mergedOverrides: Partial<AgentModelConfig> = {
+      ...this.defaultModelConfig,
+      ...deps.modelConfigOverrides,
+    };
     const tools = this.buildPermittedTools(deps, agentRunId);
     const prompt = this.buildUserPrompt(parsedInput.data);
     const inputSummary = sanitizeValue(parsedInput.data) as Record<string, unknown>;
 
-    const startedAt = new Date().toISOString();
-    const startTime = Date.now();
+    const resolved = executionService.resolveModel(this.role, {
+      model: deps.model,
+      modelProvider: deps.modelProvider,
+      modelConfigOverrides: mergedOverrides,
+    });
 
     logger.info('Starting agent execution', {
       agentRunId,
       agentId: this.id,
       role: this.role,
-      modelId: config.modelId,
-      executionMode,
+      modelId: resolved.config.modelId,
+      executionMode:
+        resolved.providerName === 'mock' ? 'simulation' : 'live',
       permittedToolCount: Object.keys(tools).length,
-      maxSteps: config.maxSteps,
+      maxSteps: resolved.config.maxSteps,
     });
 
     try {
-      const result = await generateText({
-        model,
+      const result = await executionService.executeStructured<z.infer<TOutput>>({
+        executionId: agentRunId,
+        agentName: this.name,
+        agentRole: this.role,
         system: this.systemInstructions,
         prompt,
+        outputSchema: this.outputSchema,
+        model: deps.model,
+        modelProvider: deps.modelProvider,
+        modelConfigOverrides: mergedOverrides,
         tools,
-        maxSteps: config.maxSteps,
-        maxTokens: config.maxTokens,
-        temperature: config.temperature,
-        experimental_output: Output.object({
-          schema: this.outputSchema,
-        }),
-        abortSignal: AbortSignal.timeout(config.timeoutMs),
+        budgetTracker: deps.budgetTracker,
+        abortSignal: deps.abortSignal,
+        logger,
       });
 
-      const structuredCandidate =
-        result.experimental_output !== undefined
-          ? result.experimental_output
-          : parseJsonFromText(result.text);
-
-      const validatedOutput = this.outputSchema.safeParse(structuredCandidate);
-      if (!validatedOutput.success) {
-        throw new ValidationError(
-          `Agent "${this.name}" produced invalid structured output`,
-          {
-            issues: validatedOutput.error.issues,
-            rawTextPreview: result.text.slice(0, 400),
-          }
-        );
-      }
-
-      const completedAt = new Date().toISOString();
-      const durationMs = Date.now() - startTime;
-      const usage = extractTokenUsage(result.usage);
-      const decisionSummary = this.summarizeDecision(validatedOutput.data, executionMode);
+      const decisionSummary = this.summarizeDecision(
+        result.output,
+        result.telemetry.executionMode
+      );
 
       const metadata: AgentExecutionMetadata = {
         agentRunId,
         agentId: this.id,
         agentRole: this.role,
-        modelId: executionMode === 'simulation' ? `simulation(${config.modelId})` : config.modelId,
-        executionMode,
-        durationMs,
-        stepsUsed: result.steps.length,
-        finishReason: result.finishReason,
+        provider: result.telemetry.provider,
+        modelId: result.telemetry.modelId,
+        modelCalls: result.telemetry.modelCalls,
+        executionMode: result.telemetry.executionMode,
+        durationMs: result.telemetry.durationMs,
+        stepsUsed: result.telemetry.stepsUsed,
+        finishReason: result.telemetry.finishReason,
         decisionSummary,
         inputSummary,
-        usage,
-        startedAt,
-        completedAt,
+        usage: result.telemetry.usage,
+        startedAt: result.telemetry.startedAt,
+        completedAt: result.telemetry.completedAt,
+        retryCount: result.telemetry.retryCount,
+        stepTelemetry: result.telemetry.stepTelemetry,
+        toolCallCount: result.telemetry.toolCallCount,
+        toolNames: result.telemetry.toolNames,
+        estimatedCostUsd: result.telemetry.estimatedCostUsd,
+        actualCostUsd: result.telemetry.actualCostUsd,
+        remainingRequestsBudget: result.telemetry.remainingRequestsBudget,
+        remainingUsdBudget: result.telemetry.remainingUsdBudget,
       };
 
       logger.info('Completed agent execution', {
         agentRunId,
         agentId: this.id,
         role: this.role,
-        executionMode,
-        durationMs,
+        executionMode: metadata.executionMode,
+        durationMs: metadata.durationMs,
         stepsUsed: metadata.stepsUsed,
-        usage,
+        usage: metadata.usage,
+        retryCount: metadata.retryCount,
       });
 
       return {
-        output: validatedOutput.data,
+        output: result.output,
         metadata,
-        rawText: result.text,
+        rawText: result.rawText,
       };
     } catch (error) {
-      if (error instanceof ValidationError) {
-        throw error;
-      }
-      if (NoObjectGeneratedError.isInstance(error)) {
-        throw new ValidationError(
-          `Agent "${this.name}" failed structured output validation: ${error.message}`,
-          { rawTextPreview: error.text?.slice(0, 400) }
-        );
-      }
-      const normalized = normalizeProviderError(error, {
-        modelId: config.modelId,
-        agentRole: this.role,
-      });
       logger.error('Agent execution failed', {
         agentId: this.id,
         role: this.role,
-        error: normalized.message,
+        error: error instanceof Error ? error.message : String(error),
       });
-      throw normalized;
+      throw error;
     }
-  }
-}
-
-function parseJsonFromText(text: string): unknown {
-  const trimmed = text.trim();
-  const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fencedMatch?.[1]?.trim() ?? trimmed;
-  try {
-    return JSON.parse(candidate);
-  } catch {
-    return trimmed;
   }
 }

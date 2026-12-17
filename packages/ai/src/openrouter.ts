@@ -6,6 +6,7 @@ import {
   ProviderError,
 } from '@aakaar/shared';
 import { AgentModelConfig, getModelConfigForRole } from './model-config.js';
+import type { ModelProvider } from './model-execution-service.js';
 
 export const OPENROUTER_DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
 
@@ -15,15 +16,29 @@ export interface OpenRouterClientOptions {
   siteUrl?: string;
   appName?: string;
   env?: Record<string, string | undefined>;
+  /**
+   * Optional OpenRouter provider routing constraint (e.g. max_price per 1M tokens)
+   * injected into Chat Completions request bodies.
+   */
+  providerRouting?: {
+    maxPrice?: {
+      prompt: number;
+      completion: number;
+    };
+    allowFallbacks?: boolean;
+    order?: string[];
+  };
 }
 
 export interface TokenUsage {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+  reasoningTokens?: number;
 }
 
-export interface OpenRouterClient {
+export interface OpenRouterClient extends ModelProvider {
+  readonly name: 'openrouter';
   readonly baseURL: string;
   getModel(modelId: string): LanguageModelV1;
   getModelForAgent(role: AgentRole, overrides?: Partial<AgentModelConfig>): {
@@ -56,6 +71,33 @@ export function createOpenRouterClient(options: OpenRouterClientOptions = {}): O
   const siteUrl = options.siteUrl ?? env.OPENROUTER_SITE_URL ?? 'https://aakaar.local';
   const appName = options.appName ?? env.OPENROUTER_APP_NAME ?? 'Aakaar';
 
+  const customFetch: typeof fetch | undefined = options.providerRouting
+    ? async (input, init) => {
+        if (init?.body && typeof init.body === 'string') {
+          try {
+            const parsed = JSON.parse(init.body) as Record<string, unknown>;
+            const providerPayload: Record<string, unknown> = {};
+            if (options.providerRouting?.maxPrice) {
+              providerPayload.max_price = options.providerRouting.maxPrice;
+            }
+            if (options.providerRouting?.allowFallbacks !== undefined) {
+              providerPayload.allow_fallbacks = options.providerRouting.allowFallbacks;
+            }
+            if (options.providerRouting?.order) {
+              providerPayload.order = options.providerRouting.order;
+            }
+            if (Object.keys(providerPayload).length > 0 && !parsed.provider) {
+              parsed.provider = providerPayload;
+              init = { ...init, body: JSON.stringify(parsed) };
+            }
+          } catch {
+            // Non-JSON body; forward unmodified
+          }
+        }
+        return fetch(input, init);
+      }
+    : undefined;
+
   const provider = createOpenAICompatible({
     name: 'openrouter',
     baseURL,
@@ -64,9 +106,11 @@ export function createOpenRouterClient(options: OpenRouterClientOptions = {}): O
       'HTTP-Referer': siteUrl,
       'X-Title': appName,
     },
+    ...(customFetch ? { fetch: customFetch } : {}),
   });
 
   return {
+    name: 'openrouter',
     baseURL,
     getModel(modelId: string): LanguageModelV1 {
       if (!modelId || !modelId.trim()) {
@@ -125,10 +169,32 @@ export function extractTokenUsage(usage?: {
   promptTokens?: number;
   completionTokens?: number;
   totalTokens?: number;
+  reasoningTokens?: number;
 }): TokenUsage | undefined {
   if (!usage) return undefined;
   const promptTokens = usage.promptTokens ?? 0;
   const completionTokens = usage.completionTokens ?? 0;
   const totalTokens = usage.totalTokens ?? promptTokens + completionTokens;
-  return { promptTokens, completionTokens, totalTokens };
+  const reasoningTokens =
+    typeof usage.reasoningTokens === 'number' && Number.isFinite(usage.reasoningTokens)
+      ? usage.reasoningTokens
+      : undefined;
+  return {
+    promptTokens,
+    completionTokens,
+    totalTokens,
+    ...(reasoningTokens !== undefined ? { reasoningTokens } : {}),
+  };
+}
+
+export function extractActualCostUsd(providerMetadata?: unknown): number | undefined {
+  if (!providerMetadata || typeof providerMetadata !== 'object') return undefined;
+  const meta = providerMetadata as Record<string, unknown>;
+  const openrouter = meta.openrouter as Record<string, unknown> | undefined;
+  const usage = openrouter?.usage as Record<string, unknown> | undefined;
+  const candidate = usage?.cost ?? openrouter?.cost ?? meta.cost;
+  if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0) {
+    return candidate;
+  }
+  return undefined;
 }

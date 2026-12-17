@@ -115,6 +115,8 @@ export interface GenerationInspectionPayload {
   previewStatus: {
     available: boolean;
     url?: string;
+    mode?: 'live_container' | 'static_artifact' | 'none';
+    sandboxStatus?: string;
     lastKnownUrl?: string;
     checkedAt: string;
   };

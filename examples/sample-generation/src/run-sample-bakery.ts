@@ -153,11 +153,132 @@ function createSimulatedModels() {
                     name: 'sample-bakery',
                     private: true,
                     type: 'module',
-                    scripts: { build: 'node -e "console.log(\'Sample Bakery built\')"' },
+                    scripts: {
+                      build: 'node --check server.mjs && node --check app.js',
+                    },
                   },
                   null,
                   2
                 ),
+              }),
+            },
+            {
+              toolCallType: 'function',
+              toolCallId: 'call_css',
+              toolName: 'write_file',
+              args: JSON.stringify({
+                path: 'styles.css',
+                content: `:root {
+  --color-primary: #7C3F1D;
+  --color-secondary: #A6633C;
+  --color-accent: #D97706;
+  --color-bg: #FBF7F2;
+  --color-surface: #FFFFFF;
+  --color-text: #2E2520;
+  --color-text-secondary: #6B5B53;
+  --font-heading: Georgia, serif;
+  --font-body: system-ui, -apple-system, sans-serif;
+  --container-max: 1040px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  padding: 8px 16px;
+  z-index: 100;
+}
+.skip-link:focus { left: 16px; top: 16px; }
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.container { max-width: var(--container-max); margin: 0 auto; padding: 0 24px; }
+header { border-bottom: 1px solid #e7dfd6; background: var(--color-surface); }
+.header-inner { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; flex-wrap: wrap; gap: 16px; }
+.brand { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700; color: var(--color-primary); text-decoration: none; }
+nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; }
+nav a { color: var(--color-text); text-decoration: none; font-weight: 600; }
+nav a:hover { color: var(--color-primary); }
+section { padding: 64px 24px; }
+h1, h2, h3 { font-family: var(--font-heading); color: var(--color-primary); margin-top: 0; }
+h1 { font-size: 2.75rem; line-height: 1.15; }
+h2 { font-size: 1.75rem; }
+.subtitle { color: var(--color-text-secondary); max-width: 60ch; }
+.cta-btn, .filter-btn {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--color-secondary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.cta-btn, .filter-btn.active { background: var(--color-primary); color: var(--color-surface); border-color: var(--color-primary); }
+.filters { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.menu-card { background: var(--color-surface); border: 1px solid #e7dfd6; border-radius: 10px; padding: 20px; }
+.menu-card .price { color: var(--color-secondary); font-weight: 700; }
+.menu-card[hidden] { display: none; }
+form { display: grid; gap: 12px; max-width: 480px; margin-top: 24px; }
+label { font-weight: 600; display: block; margin-bottom: 4px; }
+input, textarea { width: 100%; padding: 10px 12px; border: 1px solid #d4c6b8; border-radius: 6px; font: inherit; }
+footer { border-top: 1px solid #e7dfd6; padding: 32px 24px; color: var(--color-text-secondary); }
+@media (max-width: 768px) {
+  h1 { font-size: 2rem; }
+  section { padding: 40px 16px; }
+  .header-inner { flex-direction: column; align-items: flex-start; }
+}`,
+              }),
+            },
+            {
+              toolCallType: 'function',
+              toolCallId: 'call_js',
+              toolName: 'write_file',
+              args: JSON.stringify({
+                path: 'app.js',
+                content: `document.addEventListener('DOMContentLoaded', () => {
+  const buttons = document.querySelectorAll('.filter-btn');
+  const cards = document.querySelectorAll('.menu-card');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      buttons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const category = btn.getAttribute('data-category');
+      cards.forEach((card) => {
+        if (category === 'all' || card.getAttribute('data-category') === category) {
+          card.removeAttribute('hidden');
+        } else {
+          card.setAttribute('hidden', '');
+        }
+      });
+    });
+  });
+
+  const form = document.getElementById('visit-form');
+  const statusEl = document.getElementById('form-status');
+  if (form && statusEl) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('visitor-name');
+      const emailInput = document.getElementById('visitor-email');
+      if (!nameInput.value.trim() || !emailInput.value.trim()) {
+        statusEl.textContent = 'Please enter your name and email address.';
+        return;
+      }
+      statusEl.textContent = 'Thank you! We received your bakery inquiry.';
+      form.reset();
+    });
+  }
+});`,
               }),
             },
             {
@@ -171,33 +292,87 @@ function createSimulatedModels() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sample Bakery — Artisan Sourdough & Pastries</title>
-  <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #FBF7F2; color: #2E2520; }
-    header, main, footer { max-width: 960px; margin: 0 auto; padding: 24px; }
-    h1, h2 { font-family: Georgia, serif; color: #7C3F1D; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-    .card { background: #fff; border: 1px solid #e7dfd6; border-radius: 10px; padding: 16px; }
-  </style>
+  <title>Sample Bakery — Artisan Sourdough &amp; Pastries</title>
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header>
-    <h1>Sample Bakery</h1>
-    <p>Slow-fermented sourdough and warm morning pastries.</p>
+    <div class="container header-inner">
+      <a class="brand" href="#hero">Sample Bakery</a>
+      <nav aria-label="Primary navigation">
+        <ul>
+          <li><a href="#hero">Home</a></li>
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#visit">Visit</a></li>
+        </ul>
+      </nav>
+    </div>
   </header>
-  <main>
-    <section aria-labelledby="menu-heading">
-      <h2 id="menu-heading">Daily Menu</h2>
-      <div class="grid">
-        <article class="card"><h3>Country Sourdough — $8.50</h3><p>36-hour naturally leavened loaf.</p></article>
-        <article class="card"><h3>Cardamom Morning Bun — $4.75</h3><p>Flaky laminated pastry with freshly ground cardamom.</p></article>
-        <article class="card"><h3>Seasonal Galette — $6.00</h3><p>Rustic tart with local orchard fruit.</p></article>
+  <main id="main-content">
+    <section id="hero" data-section="hero" aria-labelledby="hero-heading">
+      <div class="container">
+        <h1 id="hero-heading">Slow-Fermented Sourdough &amp; Morning Pastries</h1>
+        <p class="subtitle">Small-batch hearth loaves and laminated pastries baked fresh every morning in Portland, OR.</p>
+        <a class="cta-btn" href="#menu">Explore Today's Menu</a>
+      </div>
+    </section>
+    <section id="menu" data-section="menu" aria-labelledby="menu-heading">
+      <div class="container">
+        <h2 id="menu-heading">Menu</h2>
+        <div class="filters" role="group" aria-label="Filter menu items">
+          <button type="button" class="filter-btn active" data-category="all">All</button>
+          <button type="button" class="filter-btn" data-category="bread">Bread</button>
+          <button type="button" class="filter-btn" data-category="pastry">Pastry</button>
+        </div>
+        <div class="grid">
+          <article class="menu-card" data-category="bread">
+            <h3>Country Sourdough</h3>
+            <p class="price">$8.50</p>
+            <p>36-hour naturally leavened loaf with blistered crust.</p>
+          </article>
+          <article class="menu-card" data-category="pastry">
+            <h3>Cardamom Morning Bun</h3>
+            <p class="price">$4.75</p>
+            <p>Flaky laminated pastry with freshly ground cardamom.</p>
+          </article>
+          <article class="menu-card" data-category="pastry">
+            <h3>Seasonal Galette</h3>
+            <p class="price">$6.00</p>
+            <p>Rustic tart with local orchard fruit.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section id="visit" data-section="visit" aria-labelledby="visit-heading">
+      <div class="container">
+        <h2 id="visit-heading">Visit</h2>
+        <p>42 Hearthstone Lane, Portland, OR • Tue–Sun 7:00 AM – 3:00 PM</p>
+        <form id="visit-form" novalidate>
+          <div>
+            <label for="visitor-name">Name</label>
+            <input id="visitor-name" name="name" type="text" required />
+          </div>
+          <div>
+            <label for="visitor-email">Email</label>
+            <input id="visitor-email" name="email" type="email" required />
+          </div>
+          <div>
+            <label for="visitor-message">Pre-order or Question</label>
+            <textarea id="visitor-message" name="message" rows="3"></textarea>
+          </div>
+          <button type="submit" class="cta-btn">Send Inquiry</button>
+          <p id="form-status" role="status" aria-live="polite"></p>
+        </form>
       </div>
     </section>
   </main>
   <footer>
-    <p>42 Hearthstone Lane, Portland, OR • Tue-Sun 7:00 AM - 3:00 PM</p>
+    <div class="container">
+      <p>Sample Bakery • 42 Hearthstone Lane, Portland, OR • Tue-Sun 7:00 AM - 3:00 PM</p>
+    </div>
   </footer>
+  <script src="/app.js" defer></script>
 </body>
 </html>`,
               }),
@@ -210,10 +385,23 @@ function createSimulatedModels() {
                 path: 'server.mjs',
                 content: `import http from 'node:http';
 import fs from 'node:fs';
-const html = fs.readFileSync('./index.html', 'utf8');
-http.createServer((_req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end(html);
+import path from 'node:path';
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+};
+http.createServer((req, res) => {
+  const reqPath = (req.url || '/').split('?')[0];
+  const filePath = reqPath === '/' ? './index.html' : '.' + reqPath;
+  const ext = path.extname(filePath);
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+    res.end(fs.readFileSync(filePath));
+  } else {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+  }
 }).listen(3000, '0.0.0.0', () => console.log('Preview listening on 3000'));`,
               }),
             },
@@ -236,13 +424,25 @@ http.createServer((_req, res) => {
         finishReason: 'stop',
         usage: { promptTokens: 120, completionTokens: 90 },
         text: JSON.stringify({
-          filesCreated: ['package.json', 'index.html', 'server.mjs'],
+          filesCreated: ['package.json', 'styles.css', 'app.js', 'index.html', 'server.mjs'],
           filesModified: [],
           dependenciesAdded: [],
-          buildResult: { success: true, exitCode: 0, summary: 'Sample Bakery built cleanly.' },
+          buildResult: { success: true, exitCode: 0, summary: 'Sample Bakery built and syntax-verified cleanly.' },
           errorsEncountered: [],
           remainingWork: [],
           previewInfo: { status: 'running', port: 3000 },
+          implementationManifest: {
+            requiredPages: ['/'],
+            implementedPages: ['/'],
+            requiredSections: ['Hero', 'Menu', 'Visit'],
+            implementedSections: ['Hero', 'Menu', 'Visit'],
+            requiredComponents: ['MenuCard'],
+            implementedComponents: ['MenuCard'],
+            requiredInteractions: ['Accessible skip/anchor navigation to menu and visit sections'],
+            implementedInteractions: ['Accessible skip/anchor navigation to menu and visit sections'],
+            designTokensUsed: designSpec.colorTokens,
+            outstandingRequirements: [],
+          },
         }),
       };
     },

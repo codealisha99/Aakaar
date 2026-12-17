@@ -289,7 +289,8 @@ describe('Observability, Artifact Persistence & Generation Inspector', () => {
 
     const inspection = await fetchGenerationInspection('http://api.test', gen.id, mockFetch);
     expect(inspection.generation.id).toBe(gen.id);
-    expect(inspection.previewStatus.available).toBe(false);
+    expect(inspection.previewStatus.available).toBe(true);
+    expect(inspection.previewStatus.mode).toBe('static_artifact');
     expect(inspection.artifacts).toHaveLength(1);
 
     const artRes = await app.request(

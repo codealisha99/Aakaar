@@ -36,6 +36,20 @@ export const BusinessSpecificationSchema = z.object({
     .optional(),
   brandColors: z.array(z.string()).optional(),
   constraints: z.array(z.string()).optional(),
+  // Stage 7 structured onboarding extensions (optional for backward compatibility)
+  onboardingMetadata: z.record(z.unknown()).optional(),
+  brandIdentity: z.record(z.unknown()).optional(),
+  audienceProfile: z.record(z.unknown()).optional(),
+  catalogue: z.record(z.unknown()).optional(),
+  objectives: z.record(z.unknown()).optional(),
+  websiteRequirements: z.record(z.unknown()).optional(),
+  designPreferences: z.record(z.unknown()).optional(),
+  motionPreferences: z.record(z.unknown()).optional(),
+  contentPreferences: z.record(z.unknown()).optional(),
+  assets: z.record(z.unknown()).optional(),
+  displayRules: z.record(z.unknown()).optional(),
+  technicalPreferences: z.record(z.unknown()).optional(),
+  rawQuestionnaireAnswers: z.record(z.unknown()).optional(),
 });
 export type BusinessSpecification = z.infer<typeof BusinessSpecificationSchema>;
 
@@ -48,10 +62,25 @@ export const ProjectSchema = z.object({
 });
 export type Project = z.infer<typeof ProjectSchema>;
 
+export const ExecutionStatusSchema = z.enum(['pending', 'running', 'completed', 'failed']);
+export type ExecutionStatus = z.infer<typeof ExecutionStatusSchema>;
+
+export const ValidationStatusSchema = z.enum([
+  'pending',
+  'validating',
+  'passed',
+  'failed',
+  'incomplete',
+]);
+export type ValidationStatus = z.infer<typeof ValidationStatusSchema>;
+
 export const GenerationSchema = z.object({
   id: z.string().min(1),
   projectId: z.string().min(1),
+  goal: z.string().optional(),
   status: GenerationStatusSchema,
+  executionStatus: ExecutionStatusSchema.optional(),
+  validationStatus: ValidationStatusSchema.optional(),
   currentPhase: z.string().optional(),
   repairAttempts: z.number().int().min(0).default(0),
   maxRepairAttempts: z.number().int().min(0).default(2),
@@ -128,7 +157,13 @@ export const AgentRunSchema = z.object({
   dependsOn: z.array(z.string()).default([]),
   agentId: z.string().optional(),
   agentRole: AgentRoleSchema,
+  provider: z.string().optional(),
   modelId: z.string().min(1),
+  modelCalls: z.number().int().min(1).optional(),
+  sdkSteps: z.number().int().min(0).optional(),
+  toolExecutions: z.number().int().min(0).optional(),
+  retries: z.number().int().min(0).optional(),
+  isRepair: z.boolean().optional(),
   executionMode: ExecutionModeSchema.default('live'),
   status: z.enum(['running', 'completed', 'failed']),
   decisionSummary: z.string().optional(),
@@ -136,7 +171,12 @@ export const AgentRunSchema = z.object({
   outputSummary: z.record(z.unknown()).optional(),
   promptTokens: z.number().int().min(0).optional(),
   completionTokens: z.number().int().min(0).optional(),
+  reasoningTokens: z.number().int().min(0).optional(),
   totalTokens: z.number().int().min(0).optional(),
+  estimatedCostUsd: z.number().min(0).optional(),
+  actualCostUsd: z.number().min(0).optional(),
+  remainingRequestsBudget: z.number().int().min(0).optional(),
+  remainingUsdBudget: z.number().min(0).optional(),
   durationMs: z.number().int().min(0).optional(),
   error: z.string().optional(),
   startedAt: z.string().datetime(),
@@ -144,12 +184,107 @@ export const AgentRunSchema = z.object({
 });
 export type AgentRun = z.infer<typeof AgentRunSchema>;
 
+export const FactProvenanceSchema = z.enum([
+  'owner_confirmed',
+  'inferred',
+  'unknown',
+  'needs_confirmation',
+]);
+export type FactProvenance = z.infer<typeof FactProvenanceSchema>;
+
+export const ProvenancedFactSchema = z.object({
+  field: z.string().min(1),
+  value: z.string().nullable().optional(),
+  provenance: FactProvenanceSchema,
+  note: z.string().optional(),
+});
+export type ProvenancedFact = z.infer<typeof ProvenancedFactSchema>;
+
+export const BusinessIdentitySchema = z.object({
+  businessName: z.string().min(1),
+  category: z.string().min(1),
+  brandPositioning: z.string().min(1),
+  uniqueDifferentiators: z.array(z.string()).default([]),
+  brandPersonality: z.array(z.string()).default([]),
+  facts: z.array(ProvenancedFactSchema).default([]),
+});
+export type BusinessIdentity = z.infer<typeof BusinessIdentitySchema>;
+
+export const AudienceProfileSchema = z.object({
+  primaryAudience: z.string().min(1),
+  secondaryAudience: z.string().optional(),
+  needs: z.array(z.string()).default([]),
+  expectations: z.array(z.string()).default([]),
+  mainConversionObjective: z.string().min(1),
+});
+export type AudienceProfile = z.infer<typeof AudienceProfileSchema>;
+
+export const CustomerJourneySchema = z.object({
+  entryPoints: z.array(z.string()).default([]),
+  visitorPriorities: z.array(z.string()).default([]),
+  navigationFlow: z.array(z.string()).default([]),
+  primaryConversionPath: z.string().min(1),
+  secondaryConversionPaths: z.array(z.string()).default([]),
+});
+export type CustomerJourney = z.infer<typeof CustomerJourneySchema>;
+
+export const MotionSpecificationSchema = z.object({
+  enabled: z.boolean().default(true),
+  useGsap: z.boolean().default(false),
+  motionPrinciples: z.array(z.string()).default([]),
+  entranceAnimations: z.array(z.string()).default([]),
+  scrollAnimations: z.array(z.string()).default([]),
+  hoverInteractions: z.array(z.string()).default([]),
+  timing: z.string().default('200ms-450ms'),
+  easing: z.string().default('cubic-bezier(0.22, 1, 0.36, 1)'),
+  reducedMotionBehavior: z.string().default('Disable transforms and transitions under prefers-reduced-motion: reduce'),
+});
+export type MotionSpecification = z.infer<typeof MotionSpecificationSchema>;
+
+export const AssetUsageSpecificationSchema = z.object({
+  uploadedLogoKey: z.string().nullable().default(null),
+  uploadedImageKeys: z.array(z.string()).default([]),
+  wordmarkDirection: z.string().optional(),
+  placeholderStrategy: z.string().default('Explicit styled placeholders; never claim real photography exists'),
+});
+export type AssetUsageSpecification = z.infer<typeof AssetUsageSpecificationSchema>;
+
+export const ContentSpecificationSchema = z.object({
+  tone: z.array(z.string()).default([]),
+  writingStyle: z.string().default('Concise editorial'),
+  avoidClaims: z.array(z.string()).default([]),
+});
+export type ContentSpecification = z.infer<typeof ContentSpecificationSchema>;
+
+export const BuilderInstructionsSchema = z.object({
+  requiredRoutes: z.array(z.string()).default([]),
+  requiredComponents: z.array(z.string()).default([]),
+  approvedDependencies: z.array(z.string()).default([]),
+  implementationNotes: z.array(z.string()).default([]),
+});
+export type BuilderInstructions = z.infer<typeof BuilderInstructionsSchema>;
+
+export const UnresolvedQuestionsSchema = z.object({
+  missingInformation: z.array(z.string()).default([]),
+  assumptions: z.array(z.string()).default([]),
+  decisionsRequiringConfirmation: z.array(z.string()).default([]),
+});
+export type UnresolvedQuestions = z.infer<typeof UnresolvedQuestionsSchema>;
+
 export const DesignSpecificationSchema = z.object({
   id: z.string().min(1).optional(),
   generationId: z.string().min(1).optional(),
   version: z.number().int().min(1).default(1),
   designDirection: z.string().min(1),
   brandInterpretation: z.string().min(1),
+  businessIdentity: BusinessIdentitySchema.optional(),
+  audienceProfile: AudienceProfileSchema.optional(),
+  customerJourney: CustomerJourneySchema.optional(),
+  motionSpecification: MotionSpecificationSchema.optional(),
+  assetUsage: AssetUsageSpecificationSchema.optional(),
+  contentSpecification: ContentSpecificationSchema.optional(),
+  builderInstructions: BuilderInstructionsSchema.optional(),
+  unresolvedQuestions: UnresolvedQuestionsSchema.optional(),
   colorTokens: z.object({
     primary: z.string().min(1),
     secondary: z.string().min(1),
@@ -198,6 +333,79 @@ export const DesignSpecificationSchema = z.object({
 });
 export type DesignSpecification = z.infer<typeof DesignSpecificationSchema>;
 
+export const ImplementationManifestSchema = z.object({
+  requiredPages: z.array(z.string()).default([]),
+  implementedPages: z.array(z.string()).default([]),
+  requiredSections: z.array(z.string()).default([]),
+  implementedSections: z.array(z.string()).default([]),
+  requiredComponents: z.array(z.string()).default([]),
+  implementedComponents: z.array(z.string()).default([]),
+  requiredInteractions: z.array(z.string()).default([]),
+  implementedInteractions: z.array(z.string()).default([]),
+  designTokensUsed: z.record(z.string()).default({}),
+  outstandingRequirements: z.array(z.string()).default([]),
+});
+export type ImplementationManifest = z.infer<typeof ImplementationManifestSchema>;
+
+export const ComplianceViolationSchema = z.object({
+  requirementId: z.string().min(1),
+  category: z.enum([
+    'page_coverage',
+    'component_coverage',
+    'design_tokens',
+    'navigation_interaction',
+    'responsive',
+    'accessibility',
+    'manifest_integrity',
+  ]),
+  severity: z.enum(['critical', 'high', 'medium', 'low']),
+  description: z.string().min(1),
+  filePath: z.string().optional(),
+});
+export type ComplianceViolation = z.infer<typeof ComplianceViolationSchema>;
+
+export const DesignComplianceReportSchema = z.object({
+  overallStatus: z.enum(['passed', 'failed', 'passed_with_warnings']),
+  passed: z.array(z.string()).default([]),
+  failed: z.array(z.string()).default([]),
+  warnings: z.array(z.string()).default([]),
+  missingRequirements: z.array(z.string()).default([]),
+  violations: z.array(ComplianceViolationSchema).default([]),
+  coverage: z.object({
+    pages: z.number().min(0).max(1),
+    sections: z.number().min(0).max(1),
+    components: z.number().min(0).max(1),
+    tokens: z.number().min(0).max(1),
+    interactions: z.number().min(0).max(1),
+    accessibility: z.number().min(0).max(1),
+  }),
+});
+export type DesignComplianceReport = z.infer<typeof DesignComplianceReportSchema>;
+
+export const BuildValidationReportSchema = z.object({
+  projectType: z.enum(['static_html', 'framework', 'unknown']),
+  packageManager: z.enum(['npm', 'pnpm', 'none']).default('none'),
+  buildExecuted: z.boolean(),
+  isFakeBuild: z.boolean().default(false),
+  passed: z.boolean(),
+  exitCode: z.number().int(),
+  durationMs: z.number().int().min(0),
+  stdout: z.string().default(''),
+  stderr: z.string().default(''),
+  missingDependencies: z.array(z.string()).default([]),
+  validatedAssets: z.array(z.string()).default([]),
+  entryPoints: z.array(z.string()).default([]),
+  staticChecks: z.array(
+    z.object({
+      name: z.string(),
+      passed: z.boolean(),
+      detail: z.string().optional(),
+    })
+  ).default([]),
+  errors: z.array(z.string()).default([]),
+});
+export type BuildValidationReport = z.infer<typeof BuildValidationReportSchema>;
+
 export const BuilderOutputSchema = z.object({
   filesCreated: z.array(z.string()),
   filesModified: z.array(z.string()),
@@ -217,6 +425,7 @@ export const BuilderOutputSchema = z.object({
       status: z.string(),
     })
     .optional(),
+  implementationManifest: ImplementationManifestSchema.optional(),
 });
 export type BuilderOutput = z.infer<typeof BuilderOutputSchema>;
 
@@ -232,7 +441,55 @@ export type QAIssue = z.infer<typeof QAIssueSchema>;
 export const QAReportSchema = z.object({
   id: z.string().min(1).optional(),
   generationId: z.string().min(1).optional(),
+  qaExecutionId: z.string().optional(),
+  browserContextId: z.string().optional(),
   status: z.enum(['passed', 'failed', 'needs_review']),
+  executionMode: z.enum(['real_browser', 'static_validation', 'simulated']).optional(),
+  browserName: z.string().optional(),
+  browserVersion: z.string().optional(),
+  pagesTested: z.array(z.string()).optional(),
+  viewportsTested: z
+    .array(
+      z.object({
+        name: z.string(),
+        width: z.number().int(),
+        height: z.number().int(),
+        hasHorizontalOverflow: z.boolean(),
+        passed: z.boolean(),
+      })
+    )
+    .optional(),
+  functionalTests: z
+    .array(
+      z.object({
+        name: z.string(),
+        passed: z.boolean(),
+        detail: z.string().optional(),
+      })
+    )
+    .optional(),
+  accessibilityResults: z
+    .object({
+      engine: z.string(),
+      violationCount: z.number().int().min(0),
+      violations: z.array(
+        z.object({
+          id: z.string(),
+          impact: z.string().optional(),
+          description: z.string(),
+          nodes: z.number().int().min(0),
+        })
+      ),
+    })
+    .optional(),
+  consoleErrors: z.array(z.string()).optional(),
+  networkErrors: z.array(z.string()).optional(),
+  screenshots: z.array(z.string()).optional(),
+  failedAssertions: z.array(z.string()).optional(),
+  initialQaOutcome: z.enum(['passed', 'failed', 'needs_review']).optional(),
+  postRepairQaOutcome: z.enum(['passed', 'failed', 'needs_review']).optional(),
+  originalFailuresResolved: z.boolean().optional(),
+  agentSummary: z.string().optional(),
   summary: z.string().min(1),
   issues: z.array(QAIssueSchema),
   checksRun: z.array(z.string()).default([]),
