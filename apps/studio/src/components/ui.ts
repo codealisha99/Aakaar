@@ -33,20 +33,22 @@ type ButtonVariant = 'primary' | 'olive' | 'marigold' | 'ghost' | 'text';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 const BUTTON_BASE = cx(
-  'group/btn inline-flex items-center justify-center gap-2.5 whitespace-nowrap border border-transparent no-underline',
-  'transition-[background-color,box-shadow,color,transform] duration-200 ease-out',
+  // Border colour is set per variant: a base `border-transparent` would beat the ghost's colour in the generated CSS.
+  'group/btn inline-flex items-center justify-center gap-2.5 whitespace-nowrap border no-underline',
+  // Tailwind v4's translate-*/scale-* set the `translate`/`scale` properties, not `transform`.
+  'transition-[background-color,border-color,box-shadow,color,translate,scale] duration-200 ease-out',
   'hover:not-disabled:-translate-y-px active:not-disabled:translate-y-px active:not-disabled:scale-[0.98] active:duration-75',
   'disabled:cursor-not-allowed disabled:opacity-55 [-webkit-tap-highlight-color:transparent]',
   focusRing,
 );
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-ink text-white shadow-press hover:not-disabled:bg-ink-deep hover:not-disabled:shadow-halo',
-  olive: 'bg-olive text-white shadow-press hover:not-disabled:bg-olive-hover',
+  primary: 'border-transparent bg-ink text-white shadow-press hover:not-disabled:bg-ink-deep hover:not-disabled:shadow-halo',
+  olive: 'border-transparent bg-olive text-white shadow-press hover:not-disabled:bg-olive-hover',
   marigold:
-    'bg-marigold text-ink shadow-press-marigold hover:not-disabled:bg-marigold-light hover:not-disabled:shadow-glow-marigold',
-  ghost: 'border-line-strong bg-transparent text-ink hover:not-disabled:bg-surface',
-  text: 'bg-transparent text-ink-2 hover:not-disabled:text-ink',
+    'border-transparent bg-marigold text-ink shadow-press-marigold hover:not-disabled:bg-marigold-light hover:not-disabled:shadow-glow-marigold',
+  ghost: 'border-line-strong bg-transparent text-ink hover:not-disabled:border-ink hover:not-disabled:bg-surface',
+  text: 'border-transparent bg-transparent text-ink-2 hover:not-disabled:text-ink',
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
