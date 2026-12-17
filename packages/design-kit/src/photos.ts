@@ -44,7 +44,7 @@ const DEFAULT_PER_QUERY = 2;
 const DEFAULT_MAX = 10;
 const DEFAULT_TIMEOUT_MS = 8000;
 const UNSPLASH_UTM = 'utm_source=aakaar&utm_medium=referral';
-const OPENVERSE_SOURCES = 'rawpixel,stocksnap,wikimedia';
+const OPENVERSE_SOURCES = 'rawpixel,stocksnap,wikimedia,flickr';
 const OPENVERSE_LICENSES = 'commercial,modification';
 
 export function orientationOf(width: number, height: number): PhotoOrientation {
@@ -119,7 +119,15 @@ interface OpenversePhoto {
   license: string; license_version?: string; source: string; filetype?: string;
 }
 
+/** Openverse's index is small: when a specific query finds nothing, retry its first two words. */
 async function searchOpenverse(query: string, opts: PhotoSearchOptions): Promise<StockPhoto[]> {
+  const found = await searchOpenverseOnce(query, opts);
+  const broader = query.split(/\s+/).slice(0, 2).join(' ');
+  if (found.length > 0 || broader === query) return found;
+  return (await searchOpenverseOnce(broader, opts)).map((p) => ({ ...p, query }));
+}
+
+async function searchOpenverseOnce(query: string, opts: PhotoSearchOptions): Promise<StockPhoto[]> {
   const params = new URLSearchParams({
     q: query,
     license_type: OPENVERSE_LICENSES,
@@ -183,7 +191,11 @@ export async function findStockPhotos(
   const perQuery = options.perQuery ?? DEFAULT_PER_QUERY;
   const max = options.maxPhotos ?? DEFAULT_MAX;
   const unique = [...new Set(queries.map((q) => q.trim()).filter(Boolean))];
-  const results = await Promise.allSettled(unique.map((q) => provider.search(q, options)));
+  // Openverse throttles anonymous bursts (429), so query it one at a time.
+  const results =
+    provider.name === 'openverse'
+      ? await sequential(unique.map((q) => () => provider.search(q, options)))
+      : await Promise.allSettled(unique.map((q) => provider.search(q, options)));
   const seen = new Set<string>();
   const photos: StockPhoto[] = [];
   const errors: string[] = [];
@@ -205,6 +217,18 @@ export async function findStockPhotos(
     }
   });
   return { provider: provider.name, photos: photos.slice(0, max), errors };
+}
+
+async function sequential<T>(tasks: (() => Promise<T>)[]): Promise<PromiseSettledResult<T>[]> {
+  const out: PromiseSettledResult<T>[] = [];
+  for (const task of tasks) {
+    try {
+      out.push({ status: 'fulfilled', value: await task() });
+    } catch (reason) {
+      out.push({ status: 'rejected', reason });
+    }
+  }
+  return out;
 }
 
 /**
