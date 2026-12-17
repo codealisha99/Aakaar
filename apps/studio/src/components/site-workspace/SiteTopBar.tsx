@@ -25,7 +25,7 @@ export function SiteTopBar({
     <header
       style={{
         borderBottom: '1px solid var(--border-hairline)',
-        backgroundColor: 'rgba(247, 245, 240, 0.92)',
+        backgroundColor: 'rgba(250, 250, 252, 0.88)',
         backdropFilter: 'blur(8px)',
         position: 'sticky',
         top: 0,

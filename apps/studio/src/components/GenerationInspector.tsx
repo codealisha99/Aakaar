@@ -12,10 +12,10 @@ interface Props {
 }
 
 const cardStyle: React.CSSProperties = {
-  background: '#131722',
+  background: '#1b1e4f',
   // Dark card on the light app theme: set ink explicitly or text inherits the near-black body color.
   color: '#e5e7eb',
-  border: '1px solid #242b3d',
+  border: '1px solid #2e3275',
   borderRadius: 12,
   padding: 20,
   marginBottom: 20,
@@ -120,7 +120,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
   return (
     <div style={{ maxWidth: 1120, margin: '0 auto', padding: '32px 24px' }}>
       <div style={{ marginBottom: 16 }}>
-        <a href="/studio" style={{ color: '#93c5fd', textDecoration: 'none', fontSize: 14 }}>
+        <a href="/studio" style={{ color: '#f7b32b', textDecoration: 'none', fontSize: 14 }}>
           ← Back to Generations
         </a>
       </div>
@@ -132,7 +132,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
             <h1 style={{ margin: '0 0 6px', fontSize: 26 }}>
               {data.project?.name ?? data.generation.projectId}
             </h1>
-            <div style={{ color: '#9ca3af', fontSize: 13 }}>
+            <div style={{ color: '#a9abcf', fontSize: 13 }}>
               Generation ID: <code>{data.generation.id}</code>
             </div>
           </div>
@@ -143,7 +143,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                   ? '#14532d'
                   : data.generation.status === 'failed'
                     ? '#7f1d1d'
-                    : '#1e3a8a'
+                    : '#2f3390'
               )}
             >
               {data.generation.status.toUpperCase()}
@@ -163,19 +163,19 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
           }}
         >
           <div>
-            <div style={{ fontSize: 12, color: '#9ca3af' }}>Duration</div>
+            <div style={{ fontSize: 12, color: '#a9abcf' }}>Duration</div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>{data.totalDurationMs} ms</div>
           </div>
           <div>
-            <div style={{ fontSize: 12, color: '#9ca3af' }}>Agent Runs</div>
+            <div style={{ fontSize: 12, color: '#a9abcf' }}>Agent Runs</div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>{data.agentRuns.length}</div>
           </div>
           <div>
-            <div style={{ fontSize: 12, color: '#9ca3af' }}>Tool Calls</div>
+            <div style={{ fontSize: 12, color: '#a9abcf' }}>Tool Calls</div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>{data.toolInvocations.length}</div>
           </div>
           <div>
-            <div style={{ fontSize: 12, color: '#9ca3af' }}>Persisted Artifacts</div>
+            <div style={{ fontSize: 12, color: '#a9abcf' }}>Persisted Artifacts</div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>{data.artifacts.length}</div>
           </div>
         </div>
@@ -187,7 +187,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <h2 style={{ margin: 0, fontSize: 18 }}>Website Preview</h2>
             {data.previewStatus.available && (
-              <span style={badgeStyle(data.previewStatus.mode === 'live_container' ? '#065f46' : '#1e3a8a')}>
+              <span style={badgeStyle(data.previewStatus.mode === 'live_container' ? '#065f46' : '#2f3390')}>
                 {data.previewStatus.mode === 'live_container' ? 'LIVE CONTAINER' : 'STATIC ARTIFACT'}
               </span>
             )}
@@ -202,9 +202,9 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                   style={{
                     padding: '4px 10px',
                     borderRadius: 6,
-                    border: '1px solid #334155',
-                    background: viewportWidth === vp ? '#2563eb' : '#0e111a',
-                    color: '#f4f6fb',
+                    border: '1px solid #3a3f86',
+                    background: viewportWidth === vp ? '#f7b32b' : '#13163f',
+                    color: viewportWidth === vp ? '#1b1e4f' : '#f2f2f9',
                     fontSize: 12,
                     cursor: 'pointer',
                   }}
@@ -218,9 +218,9 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                 style={{
                   padding: '4px 10px',
                   borderRadius: 6,
-                  border: '1px solid #334155',
-                  background: '#0e111a',
-                  color: '#93c5fd',
+                  border: '1px solid #3a3f86',
+                  background: '#13163f',
+                  color: '#f7b32b',
                   fontSize: 12,
                   cursor: 'pointer',
                 }}
@@ -231,7 +231,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                 href={data.previewStatus.url}
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: '#93c5fd', fontSize: 13, textDecoration: 'none', marginLeft: 4 }}
+                style={{ color: '#f7b32b', fontSize: 13, textDecoration: 'none', marginLeft: 4 }}
               >
                 Open in New Tab ↗
               </a>
@@ -252,7 +252,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
         )}
 
         {data.previewStatus.available && data.previewStatus.url ? (
-          <div style={{ display: 'flex', justifyContent: 'center', background: '#0e111a', padding: 12, borderRadius: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', background: '#13163f', padding: 12, borderRadius: 8 }}>
             <iframe
               key={`${data.previewStatus.url}-${refreshNonce}`}
               src={data.previewStatus.url}
@@ -262,18 +262,18 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                 width: viewportWidth,
                 maxWidth: '100%',
                 height: 560,
-                border: '1px solid #242b3d',
+                border: '1px solid #2e3275',
                 borderRadius: 8,
                 background: '#fff',
               }}
             />
           </div>
         ) : !TERMINAL_STATUSES.has(data.generation.status) ? (
-          <p style={{ color: '#93c5fd', marginBottom: 0 }}>
+          <p style={{ color: '#f7b32b', marginBottom: 0 }}>
             Generating website... current stage: <strong>{data.generation.status.toUpperCase()}</strong>. Preview will appear automatically when ready.
           </p>
         ) : (
-          <p style={{ color: '#9ca3af', marginBottom: 0 }}>
+          <p style={{ color: '#a9abcf', marginBottom: 0 }}>
             Preview server is currently inactive or stopped.
             {data.previewStatus.lastKnownUrl
               ? ` (Last known URL: ${data.previewStatus.lastKnownUrl} — not reachable)`
@@ -287,7 +287,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
       <section style={cardStyle}>
         <h2 style={{ marginTop: 0, fontSize: 18 }}>Agent Timeline</h2>
         {data.agentRuns.length === 0 ? (
-          <p style={{ color: '#9ca3af' }}>No agent runs recorded.</p>
+          <p style={{ color: '#a9abcf' }}>No agent runs recorded.</p>
         ) : (
           data.agentRuns.map((run) => {
             const linkedTools = data.toolInvocations.filter((t) => t.agentRunId === run.id);
@@ -295,8 +295,8 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
               <details
                 key={run.id}
                 style={{
-                  background: '#0e111a',
-                  border: '1px solid #1f2638',
+                  background: '#13163f',
+                  border: '1px solid #262a66',
                   borderRadius: 8,
                   padding: 12,
                   marginBottom: 10,
@@ -304,11 +304,11 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
               >
                 <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
                   [{run.agentRole.toUpperCase()}] {run.decisionSummary ?? run.status} —{' '}
-                  <span style={{ color: '#9ca3af', fontWeight: 400 }}>
+                  <span style={{ color: '#a9abcf', fontWeight: 400 }}>
                     {run.durationMs ?? 0} ms • {linkedTools.length} tool call(s)
                   </span>
                 </summary>
-                <div style={{ marginTop: 12, fontSize: 13, color: '#cbd5e1' }}>
+                <div style={{ marginTop: 12, fontSize: 13, color: '#d4d5ec' }}>
                   <div>
                     <strong>Model:</strong> <code>{run.modelId}</code> ({run.executionMode})
                   </div>
@@ -319,13 +319,13 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                   )}
                   <div style={{ marginTop: 8 }}>
                     <strong>Input Summary:</strong>
-                    <pre style={{ background: '#090b10', padding: 10, borderRadius: 6, overflowX: 'auto' }}>
+                    <pre style={{ background: '#0e1033', padding: 10, borderRadius: 6, overflowX: 'auto' }}>
                       {JSON.stringify(run.inputSummary ?? {}, null, 2)}
                     </pre>
                   </div>
                   <div style={{ marginTop: 8 }}>
                     <strong>Structured Output:</strong>
-                    <pre style={{ background: '#090b10', padding: 10, borderRadius: 6, overflowX: 'auto' }}>
+                    <pre style={{ background: '#0e1033', padding: 10, borderRadius: 6, overflowX: 'auto' }}>
                       {JSON.stringify(run.outputSummary ?? {}, null, 2)}
                     </pre>
                   </div>
@@ -336,8 +336,8 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                         <div
                           key={tc.id}
                           style={{
-                            background: '#090b10',
-                            border: '1px solid #1f2638',
+                            background: '#0e1033',
+                            border: '1px solid #262a66',
                             borderRadius: 6,
                             padding: 8,
                             marginTop: 6,
@@ -346,7 +346,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                           <div>
                             <code>{tc.toolName}</code> — <strong>{tc.status}</strong> ({tc.durationMs} ms)
                           </div>
-                          <div style={{ color: '#9ca3af', fontSize: 12 }}>
+                          <div style={{ color: '#a9abcf', fontSize: 12 }}>
                             Args: <code>{JSON.stringify(tc.inputArguments)}</code>
                           </div>
                           {tc.error && (
@@ -370,7 +370,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
           <a
             href={`${apiUrl}/generations/${data.generation.id}/archive`}
             style={{
-              background: '#1d4ed8',
+              background: '#e39a0c',
               color: '#fff',
               padding: '6px 12px',
               borderRadius: 6,
@@ -382,7 +382,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
           </a>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 16 }}>
-          <div style={{ borderRight: '1px solid #242b3d', paddingRight: 12 }}>
+          <div style={{ borderRight: '1px solid #2e3275', paddingRight: 12 }}>
             {data.artifacts.map((art) => (
               <div
                 key={art.id}
@@ -392,13 +392,13 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                   borderRadius: 6,
                   cursor: 'pointer',
                   fontSize: 13,
-                  background: selectedArtifact?.id === art.id ? '#1e293b' : 'transparent',
+                  background: selectedArtifact?.id === art.id ? '#262a66' : 'transparent',
                   marginBottom: 4,
                   wordBreak: 'break-all',
                 }}
               >
                 <div>{art.path}</div>
-                <div style={{ fontSize: 11, color: '#9ca3af' }}>
+                <div style={{ fontSize: 11, color: '#a9abcf' }}>
                   {art.category} • {art.sizeBytes} B
                 </div>
               </div>
@@ -413,14 +413,14 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                     href={`${apiUrl}/generations/${data.generation.id}/artifact?path=${encodeURIComponent(
                       selectedArtifact.path
                     )}&download=1`}
-                    style={{ color: '#93c5fd' }}
+                    style={{ color: '#f7b32b' }}
                   >
                     Download File
                   </a>
                 </div>
                 <pre
                   style={{
-                    background: '#090b10',
+                    background: '#0e1033',
                     padding: 12,
                     borderRadius: 8,
                     overflowX: 'auto',
@@ -432,7 +432,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
                 </pre>
               </div>
             ) : (
-              <p style={{ color: '#9ca3af' }}>No artifacts persisted.</p>
+              <p style={{ color: '#a9abcf' }}>No artifacts persisted.</p>
             )}
           </div>
         </div>
@@ -454,7 +454,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
             </div>
             <p>{data.qaReport.summary}</p>
             {data.qaReport.checksRun && data.qaReport.checksRun.length > 0 && (
-              <div style={{ fontSize: 13, color: '#cbd5e1', marginBottom: 8 }}>
+              <div style={{ fontSize: 13, color: '#d4d5ec', marginBottom: 8 }}>
                 <strong>Checks Run:</strong> {data.qaReport.checksRun.join(', ')}
               </div>
             )}
@@ -470,7 +470,7 @@ export function GenerationInspector({ data: initialData, apiUrl }: Props) {
             )}
           </div>
         ) : (
-          <p style={{ color: '#9ca3af', marginBottom: 0 }}>No QA report recorded.</p>
+          <p style={{ color: '#a9abcf', marginBottom: 0 }}>No QA report recorded.</p>
         )}
       </section>
     </div>

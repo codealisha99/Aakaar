@@ -27,7 +27,7 @@ export function ScaledFrame({ src, title, device, availableWidth }: Props) {
         backgroundColor: '#fff',
         border: '1px solid var(--border-hairline)',
         borderRadius: 'var(--radius-md)',
-        boxShadow: '0 18px 40px -28px rgba(24, 24, 22, 0.35)',
+        boxShadow: '0 18px 40px -28px rgba(27, 30, 79, 0.35)',
       }}
     >
       <iframe

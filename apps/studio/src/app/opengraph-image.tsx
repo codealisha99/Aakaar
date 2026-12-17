@@ -1,12 +1,14 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'Aakaar — Tell us about your business. We’ll build the website.';
+export const alt = 'Aakaar: Tell us about your business. We’ll build its website.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-/** Share preview for WhatsApp, LinkedIn, X and iMessage, in the landing page's ivory/olive look. */
+const INK = '#1b1e4f';
+const MARIGOLD = '#f7b32b';
+
+/** Share preview for WhatsApp, LinkedIn, X and iMessage, in the landing page's indigo/marigold look. */
 export default function OpenGraphImage() {
-  const grid = 'linear-gradient(to right, rgba(24,24,22,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(24,24,22,0.05) 1px, transparent 1px)';
   return new ImageResponse(
     (
       <div
@@ -17,45 +19,40 @@ export default function OpenGraphImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '64px 72px',
-          background: '#f7f5f0',
-          backgroundImage: grid,
-          backgroundSize: '64px 64px',
-          color: '#181816',
-          fontFamily: 'serif',
+          background: '#ffffff',
+          color: INK,
+          fontFamily: 'sans-serif',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 34 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 36, fontWeight: 800 }}>
           <div
             style={{
-              width: 44,
-              height: 44,
-              border: '2px solid #181816',
-              borderRadius: 8,
+              width: 48,
+              height: 48,
+              borderRadius: 12,
+              background: INK,
+              color: MARIGOLD,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#4a5546',
-              fontSize: 28,
+              fontSize: 30,
             }}
           >
             A
           </div>
           Aakaar
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ fontSize: 86, lineHeight: 1.02, letterSpacing: -2, maxWidth: 980 }}>
-            Tell us about your business. We’ll build the website.
-          </div>
-          <div style={{ fontSize: 30, color: '#5c5a54', fontFamily: 'sans-serif' }}>
-            Your words, your photos — designed, built and tested for you.
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', fontSize: 84, fontWeight: 800, lineHeight: 1.02, letterSpacing: -3 }}>
+          <span>Tell us about your</span>
+          <span style={{ display: 'flex' }}>
+            <span style={{ background: `linear-gradient(transparent 62%, ${MARIGOLD} 62%, ${MARIGOLD} 92%, transparent 92%)` }}>
+              business.
+            </span>
+          </span>
+          <span style={{ color: '#4d5078' }}>We’ll build its website.</span>
         </div>
-        <div style={{ display: 'flex', gap: 28, fontSize: 24, color: '#4a5546', fontFamily: 'sans-serif' }}>
-          <span>11 calm questions</span>
-          <span>·</span>
-          <span>English or Hindi</span>
-          <span>·</span>
-          <span>Type or speak</span>
+        <div style={{ display: 'flex', fontSize: 26, color: '#4d5078' }}>
+          11 plain questions, typed or spoken, in English or Hindi.
         </div>
       </div>
     ),

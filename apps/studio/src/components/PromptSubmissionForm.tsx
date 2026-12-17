@@ -11,9 +11,9 @@ const inputStyle: React.CSSProperties = {
   width: '100%',
   padding: '10px 12px',
   borderRadius: 8,
-  border: '1px solid #2a3247',
-  background: '#0e111a',
-  color: '#f4f6fb',
+  border: '1px solid #353a80',
+  background: '#13163f',
+  color: '#f2f2f9',
   fontSize: 14,
   boxSizing: 'border-box',
 };
@@ -23,7 +23,7 @@ const labelStyle: React.CSSProperties = {
   fontSize: 13,
   fontWeight: 600,
   marginBottom: 6,
-  color: '#cbd5e1',
+  color: '#d4d5ec',
 };
 
 export function PromptSubmissionForm({ apiUrl }: Props) {
@@ -125,8 +125,8 @@ export function PromptSubmissionForm({ apiUrl }: Props) {
   return (
     <section
       style={{
-        background: '#131722',
-        border: '1px solid #242b3d',
+        background: '#1b1e4f',
+        border: '1px solid #2e3275',
         borderRadius: 12,
         padding: 24,
         marginBottom: 24,
@@ -140,9 +140,9 @@ export function PromptSubmissionForm({ apiUrl }: Props) {
           style={{
             padding: '6px 12px',
             borderRadius: 6,
-            border: '1px solid #334155',
-            background: '#1e293b',
-            color: '#93c5fd',
+            border: '1px solid #3a3f86',
+            background: '#262a66',
+            color: '#f7b32b',
             cursor: 'pointer',
             fontSize: 13,
           }}
@@ -263,8 +263,8 @@ export function PromptSubmissionForm({ apiUrl }: Props) {
               padding: '10px 20px',
               borderRadius: 8,
               border: 'none',
-              background: submitting ? '#475569' : '#2563eb',
-              color: '#fff',
+              background: submitting ? '#4b5094' : '#f7b32b',
+              color: submitting ? '#fff' : '#1b1e4f',
               fontWeight: 600,
               fontSize: 14,
               cursor: submitting ? 'not-allowed' : 'pointer',

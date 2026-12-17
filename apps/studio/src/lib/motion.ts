@@ -8,47 +8,6 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * Coordinated entrance timeline for the Aakaar landing hero.
- * Returns a cleanup function that reverts the GSAP context on unmount.
- */
-export function animateLandingEntrance(rootEl: HTMLElement): () => void {
-  if (prefersReducedMotion()) {
-    return () => {};
-  }
-
-  const ctx = gsap.context(() => {
-    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-    tl.from('[data-gsap="brand-mark"]', { opacity: 0, y: -6, duration: 0.35 })
-      .from('[data-gsap="hero-stagger"]', { opacity: 0, y: 22, duration: 0.7, stagger: 0.08 }, '-=0.15')
-      .from('[data-gsap="hero-visual"]', { opacity: 0, y: 30, scale: 0.98, duration: 0.9 }, '-=0.6');
-  }, rootEl);
-
-  return () => ctx.revert();
-}
-
-/** Adds `is-visible` to every `.reveal` element as it scrolls into view. */
-export function observeReveals(rootEl: HTMLElement): () => void {
-  const targets = Array.from(rootEl.querySelectorAll<HTMLElement>('.reveal'));
-  if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
-    targets.forEach((el) => el.classList.add('is-visible'));
-    return () => {};
-  }
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      }
-    },
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.12 }
-  );
-  targets.forEach((el) => observer.observe(el));
-  return () => observer.disconnect();
-}
-
-/**
  * Coordinated enter animation for a single questionnaire question panel.
  * Kills any in-flight tweens on the element to prevent rapid-navigation conflicts.
  */

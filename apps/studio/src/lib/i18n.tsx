@@ -142,7 +142,7 @@ const en = {
     linksPh: 'https://a-site-you-like.com',
   },
   summary: {
-    eyebrow: 'Review · everything in your words',
+    eyebrow: 'Review your answers, all in your own words',
     titleBefore: 'Here’s ',
     titleAfter: ', as you described it.',
     titleGeneric: 'Here’s your business, as you described it.',
@@ -318,7 +318,7 @@ const hi: Dictionary = {
     linksPh: 'https://a-site-you-like.com',
   },
   summary: {
-    eyebrow: 'समीक्षा · सब कुछ आपके शब्दों में',
+    eyebrow: 'अपने जवाब देखें, सब कुछ आपके शब्दों में',
     titleBefore: 'यह रहा ',
     titleAfter: ', जैसा आपने बताया।',
     titleGeneric: 'यह रहा आपका बिज़नेस, जैसा आपने बताया।',

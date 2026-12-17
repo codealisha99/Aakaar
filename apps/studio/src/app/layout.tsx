@@ -1,18 +1,8 @@
 import type { Metadata } from 'next';
-import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Analytics } from '@vercel/analytics/next';
+import { fontVars } from './fonts';
 import './globals.css';
-
-const display = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-instrument',
-  display: 'swap',
-});
-const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-jakarta', display: 'swap' });
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', display: 'swap' });
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -38,11 +28,11 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport = { themeColor: '#f7f5f0' };
+export const viewport = { themeColor: '#fafafc' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={fontVars}>
       <body>
         {children}
         <Analytics />

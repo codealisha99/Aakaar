@@ -15,15 +15,15 @@ export default async function StudioPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0b0d12', color: '#f4f6fb' }}>
+    <div style={{ minHeight: '100vh', background: '#11133a', color: '#f2f2f9' }}>
       <main style={{ maxWidth: 920, margin: '0 auto', padding: '48px 24px', lineHeight: 1.6 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h1 style={{ fontSize: 32, margin: 0 }}>Aakaar Studio</h1>
-          <a href="/" style={{ color: '#93c5fd', fontSize: 14, textDecoration: 'none' }}>
+          <a href="/" style={{ color: '#f7b32b', fontSize: 14, textDecoration: 'none' }}>
             ← Customer Discovery View
           </a>
         </div>
-        <p style={{ color: '#9ca3af', marginBottom: 32 }}>
+        <p style={{ color: '#a9abcf', marginBottom: 32 }}>
           Agentic AI Foundation, Tool Registry, Artifact Persistence &amp; Generation Inspector
         </p>
 
@@ -31,8 +31,8 @@ export default async function StudioPage() {
 
         <section
           style={{
-            background: '#131722',
-            border: '1px solid #242b3d',
+            background: '#1b1e4f',
+            border: '1px solid #2e3275',
             borderRadius: 12,
             padding: 24,
             marginBottom: 24,
@@ -45,7 +45,7 @@ export default async function StudioPage() {
               <code>pnpm dev:api</code>.
             </p>
           ) : generations.length === 0 ? (
-            <p style={{ color: '#9ca3af', marginBottom: 0 }}>
+            <p style={{ color: '#a9abcf', marginBottom: 0 }}>
               No generations recorded yet. Run <code>pnpm example:bakery</code> to create one.
             </p>
           ) : (
@@ -60,20 +60,20 @@ export default async function StudioPage() {
                     gap: 12,
                     padding: 14,
                     borderRadius: 8,
-                    background: '#0e111a',
-                    border: '1px solid #1f2638',
-                    color: '#f4f6fb',
+                    background: '#13163f',
+                    border: '1px solid #262a66',
+                    color: '#f2f2f9',
                   }}
                 >
-                  <a href={`/sites/${gen.id}`} style={{ color: '#f4f6fb', textDecoration: 'none' }}>
+                  <a href={`/sites/${gen.id}`} style={{ color: '#f2f2f9', textDecoration: 'none' }}>
                     <div style={{ fontWeight: 600 }}>{gen.projectName}</div>
-                    <div style={{ fontSize: 12, color: '#9ca3af' }}>
+                    <div style={{ fontSize: 12, color: '#a9abcf' }}>
                       <code>{gen.id}</code> • {gen.agentRunCount} agent runs •{' '}
                       {gen.executionMode.toUpperCase()}
                     </div>
                   </a>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <a href={`/generations/${gen.id}`} style={{ fontSize: 12, color: '#93c5fd' }}>
+                    <a href={`/generations/${gen.id}`} style={{ fontSize: 12, color: '#f7b32b' }}>
                       Developer view
                     </a>
                   <span
@@ -87,7 +87,7 @@ export default async function StudioPage() {
                           ? '#14532d'
                           : gen.status === 'failed'
                             ? '#7f1d1d'
-                            : '#1e3a8a',
+                            : '#2f3390',
                     }}
                   >
                     {gen.status}

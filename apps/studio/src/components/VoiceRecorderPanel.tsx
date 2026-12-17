@@ -323,7 +323,7 @@ export function VoiceRecorderPanel({
                   borderRadius: 'var(--radius-sm)',
                   border: 'none',
                   backgroundColor: 'var(--accent-olive)',
-                  color: '#FAF9F6',
+                  color: '#fff',
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: 'pointer',

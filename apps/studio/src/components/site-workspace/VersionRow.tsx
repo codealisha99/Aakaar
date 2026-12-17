@@ -43,7 +43,7 @@ export function VersionRow({ version, viewing, restoring, onRestore }: Props) {
               padding: '2px 9px',
               borderRadius: 999,
               backgroundColor: 'var(--accent-olive)',
-              color: '#FAF9F6',
+              color: '#fff',
             }}
           >
             Current

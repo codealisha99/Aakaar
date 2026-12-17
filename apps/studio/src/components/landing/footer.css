@@ -1,0 +1,110 @@
+/* Landing footer, scoped under .lp. */
+
+/* ---------- Footer ---------- */
+
+.lp-footer {
+  margin-top: clamp(40px, 6vw, 80px);
+  background: var(--lp-ink);
+  color: #e6e7f4;
+  border-radius: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) 0 0;
+  overflow: hidden;
+  padding-top: clamp(64px, 9vw, 120px);
+}
+.lp-footer :focus-visible {
+  outline-color: var(--lp-marigold);
+}
+.lp-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  padding-bottom: clamp(56px, 8vw, 96px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.lp-cta-title {
+  margin: 0;
+  max-width: 17ch;
+  color: #fff;
+  font-size: clamp(38px, 5.6vw, 76px);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 80;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.lp-foot-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  padding: 56px 0 24px;
+}
+.lp-foot-brand p {
+  margin: 18px 0 0;
+  max-width: 36ch;
+  font-size: 15.5px;
+  color: #b7b9d6;
+}
+.lp-foot-meaning {
+  font-style: italic;
+}
+.lp-foot-meaning span {
+  font-style: normal;
+  color: var(--lp-marigold);
+  font-weight: 600;
+}
+.lp-foot-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+.lp-foot-nav h3 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #8f92bd;
+}
+.lp-foot-nav a {
+  display: block;
+  width: fit-content;
+  padding: 5px 0;
+  color: #fff !important;
+  text-decoration: none;
+  background: linear-gradient(var(--lp-marigold), var(--lp-marigold)) 0 100% / 0 2px no-repeat;
+  transition: background-size 0.35s var(--lp-ease);
+}
+.lp-foot-nav a:hover {
+  background-size: 100% 2px;
+}
+
+.lp-giant {
+  display: flex;
+  justify-content: center;
+  font-size: 23vw;
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: var(--lp-marigold);
+  padding-top: 2vw;
+  margin-bottom: -2.6vw;
+  user-select: none;
+  white-space: nowrap;
+}
+.lp-giant span {
+  --w: 100;
+  display: inline-block;
+  font-variation-settings: 'wdth' var(--w);
+  transition: font-variation-settings 0.5s var(--lp-ease);
+}
+.lp-foot-base {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 18px;
+  padding-bottom: 22px;
+  font-size: 13.5px;
+  color: #b7b9d6;
+  background: var(--lp-ink);
+}

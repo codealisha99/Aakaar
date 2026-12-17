@@ -1,11 +1,9 @@
 import type { CSSProperties } from 'react';
 
 export const eyebrow: CSSProperties = {
-  fontFamily: 'var(--font-mono)',
-  fontSize: 11,
-  letterSpacing: '0.12em',
-  textTransform: 'uppercase',
-  color: 'var(--accent-olive)',
+  fontSize: 14,
+  fontWeight: 600,
+  color: 'var(--ink-secondary)',
   margin: '0 0 10px',
 };
 
@@ -22,7 +20,7 @@ const buttonBase: CSSProperties = {
   gap: 8,
   minHeight: 40,
   padding: '8px 16px',
-  borderRadius: 'var(--radius-sm)',
+  borderRadius: 'var(--radius-md)',
   fontFamily: 'inherit',
   fontSize: 13.5,
   fontWeight: 600,
@@ -35,7 +33,7 @@ export const primaryButton: CSSProperties = {
   ...buttonBase,
   border: '1px solid var(--accent-olive)',
   backgroundColor: 'var(--accent-olive)',
-  color: '#FAF9F6',
+  color: '#fff',
 };
 
 export const secondaryButton: CSSProperties = {

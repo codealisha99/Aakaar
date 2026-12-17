@@ -19,7 +19,7 @@ export function StatusPill({ status }: { status: string }) {
           : failed
             ? 'var(--danger-soft)'
             : 'var(--accent-olive-soft)',
-        color: live ? '#FAF9F6' : failed ? 'var(--danger)' : 'var(--accent-olive)',
+        color: live ? '#fff' : failed ? 'var(--danger)' : 'var(--accent-olive)',
         whiteSpace: 'nowrap',
       }}
     >

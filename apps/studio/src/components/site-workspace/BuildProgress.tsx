@@ -108,7 +108,7 @@ export function BuildProgress({ status, pollError }: Props) {
                   fontSize: 11,
                   border: `1px solid ${done || active ? 'var(--accent-olive)' : 'var(--border-strong)'}`,
                   backgroundColor: done ? 'var(--accent-olive)' : 'transparent',
-                  color: done ? '#FAF9F6' : 'var(--accent-olive)',
+                  color: done ? '#fff' : 'var(--accent-olive)',
                 }}
               >
                 {done ? '✓' : active ? '•' : ''}

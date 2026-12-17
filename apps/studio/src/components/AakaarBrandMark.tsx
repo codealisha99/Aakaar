@@ -2,62 +2,17 @@
 
 import Link from 'next/link';
 
+/** App-wide wordmark, matching the landing page's. */
 export function AakaarBrandMark({ compact = false }: { compact?: boolean }) {
+  const size = compact ? 22 : 26;
   return (
-    <Link
-      href="/"
-      data-gsap="brand-mark"
-      className="aakaar-focus-ring"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 10,
-        textDecoration: 'none',
-        color: 'var(--ink-primary)',
-      }}
-    >
-      <svg
-        width={compact ? 24 : 28}
-        height={compact ? 24 : 28}
-        viewBox="0 0 28 28"
-        fill="none"
-        aria-hidden="true"
-      >
-        <rect
-          x="2"
-          y="2"
-          width="24"
-          height="24"
-          rx="4"
-          stroke="var(--ink-primary)"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M8 21L14 7L20 21"
-          stroke="var(--accent-olive)"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <line
-          x1="10.2"
-          y1="16.2"
-          x2="17.8"
-          y2="16.2"
-          stroke="var(--ink-primary)"
-          strokeWidth="1.3"
-        />
+    <Link href="/" data-gsap="brand-mark" className="aakaar-focus-ring aakaar-wordmark" aria-label="Aakaar home">
+      <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
+        <rect width="26" height="26" rx="7" fill="var(--ink-primary)" />
+        <path d="M7.5 19.5 13 6.5l5.5 13" stroke="var(--accent-marigold)" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M9.6 15h6.8" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <span
-        style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: compact ? 22 : 25,
-          letterSpacing: '-0.02em',
-          lineHeight: 1,
-        }}
-      >
-        Aakaar
-      </span>
+      <span style={{ fontSize: compact ? 19 : 22 }}>Aakaar</span>
     </Link>
   );
 }
