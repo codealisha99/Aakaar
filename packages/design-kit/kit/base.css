@@ -64,6 +64,9 @@ h1, h2, h3, h4, .k-display {
   text-transform: var(--k-display-transform);
   font-style: var(--k-display-style);
   text-wrap: balance;
+  /* Long words in wide or uppercase display faces must wrap, never widen the page. */
+  overflow-wrap: break-word;
+  hyphens: auto;
   color: var(--k-ink);
 }
 .k-invert h1, .k-invert h2, .k-invert h3, .k-invert h4 { color: inherit; }

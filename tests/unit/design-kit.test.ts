@@ -40,6 +40,12 @@ describe('style presets', () => {
     expect(contrastRatio(accentTextColor(c), c.bg)).toBeGreaterThanOrEqual(3);
   });
 
+  it.each(STYLE_PRESETS.map((p) => [p.id, p] as const))('%s keeps card radii card-shaped', (_id, preset) => {
+    // radiusLg rounds cards, panels and media; pill values turn them into ovals that clip text.
+    expect(parseFloat(preset.shape.radiusLg)).toBeLessThanOrEqual(40);
+    expect(parseFloat(preset.shape.radius)).toBeLessThanOrEqual(24);
+  });
+
   it.each(STYLE_PRESETS.map((p) => [p.id, p] as const))('%s only recommends real sections', (_id, preset) => {
     const recommended = Object.values(preset.sections).flat();
     expect(recommended.length).toBeGreaterThan(10);

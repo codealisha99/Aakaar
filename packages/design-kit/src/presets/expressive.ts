@@ -179,7 +179,7 @@ export const EXPRESSIVE_PRESETS: StylePreset[] = [
       line: '#1F1A16', primary: '#C8432A', onPrimary: '#FFF5E6', accent: '#E3A42F', onAccent: '#1F1A16',
     },
     type: { base: 1.0625, ratio: 1.333, displayWeight: 400, displayTracking: '0em', displayLeading: 1, displayTransform: 'uppercase', displayStyle: 'normal', bodyLeading: 1.6 },
-    shape: { radius: '6px', radiusLg: '999px', buttonRadius: '6px', borderWidth: '2px', shadow: '3px 3px 0 #1F1A16' },
+    shape: { radius: '6px', radiusLg: '16px', buttonRadius: '6px', borderWidth: '2px', shadow: '3px 3px 0 #1F1A16' },
     space: { section: 'clamp(4rem, 8vw, 7rem)', container: '1180px', gutter: 'clamp(1.25rem, 4vw, 2.5rem)' },
     motion: { ease: 'cubic-bezier(0.5, 0, 0.2, 1)', duration: '600ms', character: 'Slightly mechanical: badges rotate slowly, stamps "press" in with scale 1.2 to 1, marquee price ribbons.' },
     imagery: {
