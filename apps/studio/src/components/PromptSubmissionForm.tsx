@@ -1,30 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Panel } from './dev/bits';
+
+const HEX = /^#(?:[0-9a-f]{3}){1,2}$/i;
 import { useRouter } from 'next/navigation';
 
 interface Props {
   apiUrl: string;
 }
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '10px 12px',
-  borderRadius: 8,
-  border: '1px solid #353a80',
-  background: '#13163f',
-  color: '#f2f2f9',
-  fontSize: 14,
-  boxSizing: 'border-box',
-};
-
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 13,
-  fontWeight: 600,
-  marginBottom: 6,
-  color: '#d4d5ec',
-};
 
 export function PromptSubmissionForm({ apiUrl }: Props) {
   const router = useRouter();
@@ -122,158 +106,119 @@ export function PromptSubmissionForm({ apiUrl }: Props) {
     }
   };
 
-  return (
-    <section
-      style={{
-        background: '#1b1e4f',
-        border: '1px solid #2e3275',
-        borderRadius: 12,
-        padding: 24,
-        marginBottom: 24,
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        <h2 style={{ fontSize: 18, margin: 0 }}>Generate a Website</h2>
-        <button
-          type="button"
-          onClick={loadMorrowPreset}
-          style={{
-            padding: '6px 12px',
-            borderRadius: 6,
-            border: '1px solid #3a3f86',
-            background: '#262a66',
-            color: '#f7b32b',
-            cursor: 'pointer',
-            fontSize: 13,
-          }}
-        >
-          Load Morrow &amp; Crumb Fixture
-        </button>
-      </div>
+  const swatches = colorsText
+    .split(',')
+    .map((c) => c.trim())
+    .filter((c) => HEX.test(c));
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 14 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-          <div>
-            <label htmlFor="business-name" style={labelStyle}>Business Name</label>
-            <input
-              id="business-name"
-              required
-              value={businessName}
-              onChange={(e) => setBusinessName(e.target.value)}
-              placeholder="e.g. Morrow & Crumb"
-              style={inputStyle}
-            />
-          </div>
-          <div>
-            <label htmlFor="industry" style={labelStyle}>Industry / Category</label>
-            <input
-              id="industry"
-              required
-              value={industry}
-              onChange={(e) => setIndustry(e.target.value)}
-              placeholder="e.g. Artisan Bakery"
-              style={inputStyle}
-            />
-          </div>
+  return (
+    <Panel
+      title="New generation"
+      id="new-gen"
+      actions={
+        <button type="button" onClick={loadMorrowPreset} className="dv-btn dv-btn--ghost dv-btn--sm">
+          Load Morrow &amp; Crumb fixture
+        </button>
+      }
+    >
+      <form onSubmit={handleSubmit} className="dv-form">
+        <div className="dv-row">
+          <label className="dv-field">
+            <span>Business name</span>
+            <input required value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Morrow & Crumb" />
+          </label>
+          <label className="dv-field">
+            <span>Industry</span>
+            <input required value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Artisan bakery" />
+          </label>
         </div>
 
-        <div>
-          <label htmlFor="prompt-description" style={labelStyle}>Business Prompt &amp; Website Requirements</label>
+        <label className="dv-field">
+          <span>Brief</span>
           <textarea
-            id="prompt-description"
             required
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe the business, identity, pages, and experience you want to generate..."
-            style={inputStyle}
+            placeholder="Describe the business, identity, pages and experience to generate"
           />
+        </label>
+
+        <div className="dv-row">
+          <label className="dv-field">
+            <span>Target audience</span>
+            <input value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)} placeholder="Local customers, gift buyers" />
+          </label>
+          <label className="dv-field">
+            <span>Brand tone</span>
+            <input value={brandTone} onChange={(e) => setBrandTone(e.target.value)} placeholder="Warm, editorial, refined" />
+          </label>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-          <div>
-            <label htmlFor="target-audience" style={labelStyle}>Target Audience</label>
-            <input
-              id="target-audience"
-              value={targetAudience}
-              onChange={(e) => setTargetAudience(e.target.value)}
-              placeholder="e.g. Local customers and celebration buyers"
-              style={inputStyle}
-            />
-          </div>
-          <div>
-            <label htmlFor="brand-tone" style={labelStyle}>Brand Tone</label>
-            <input
-              id="brand-tone"
-              value={brandTone}
-              onChange={(e) => setBrandTone(e.target.value)}
-              placeholder="e.g. Warm, editorial, refined"
-              style={inputStyle}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="products-input" style={labelStyle}>Products / Services (one per line: Name | Description | Price)</label>
+        <label className="dv-field">
+          <span>
+            Products or services <em>one per line: name | description | price</em>
+          </span>
           <textarea
-            id="products-input"
             rows={3}
             value={productsText}
             onChange={(e) => setProductsText(e.target.value)}
             placeholder="Country Sourdough | Naturally leavened loaf | INR 320"
-            style={inputStyle}
+            className="dv-mono"
           />
-        </div>
+        </label>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-          <div>
-            <label htmlFor="pages-input" style={labelStyle}>Pages / Routes (comma-separated)</label>
-            <input
-              id="pages-input"
-              value={pagesText}
-              onChange={(e) => setPagesText(e.target.value)}
-              style={inputStyle}
-            />
+        <label className="dv-field">
+          <span>
+            Pages <em>comma-separated routes</em>
+          </span>
+          <input value={pagesText} onChange={(e) => setPagesText(e.target.value)} className="dv-mono" />
+        </label>
+
+        <label className="dv-field">
+          <span>
+            Brand colours <em>comma-separated hex</em>
+          </span>
+          <div className="dv-colours">
+            <input value={colorsText} onChange={(e) => setColorsText(e.target.value)} className="dv-mono" />
+            {swatches.length > 0 && (
+              <span className="dv-swatches" aria-hidden="true">
+                {swatches.map((c, i) => (
+                  <i key={`${c}-${i}`} style={{ background: c }} />
+                ))}
+              </span>
+            )}
           </div>
-          <div>
-            <label htmlFor="execution-mode" style={labelStyle}>Execution Mode</label>
-            <select
-              id="execution-mode"
-              value={mode}
-              onChange={(e) => setMode(e.target.value as 'simulation' | 'live')}
-              style={inputStyle}
-            >
-              <option value="simulation">Simulation (Deterministic Mocked LLM + Real Docker/Playwright)</option>
-              <option value="live">Live (OpenRouter LLM — requires OPENROUTER_API_KEY)</option>
-            </select>
-          </div>
-        </div>
+        </label>
+
+        <fieldset className="dv-modes">
+          <legend>Execution mode</legend>
+          <label>
+            <input type="radio" name="mode" value="simulation" checked={mode === 'simulation'} onChange={() => setMode('simulation')} />
+            <span>
+              <strong>Simulation</strong>
+              Deterministic mocked LLM, real Docker and Playwright
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="mode" value="live" checked={mode === 'live'} onChange={() => setMode('live')} />
+            <span>
+              <strong>Live</strong>
+              OpenRouter models, needs <code>OPENROUTER_API_KEY</code>
+            </span>
+          </label>
+        </fieldset>
 
         {error && (
-          <div role="alert" style={{ padding: 12, borderRadius: 8, background: '#450a0a', color: '#fecaca', fontSize: 13 }}>
+          <div role="alert" className="dv-callout" data-tone="bad">
             {error}
           </div>
         )}
 
-        <div>
-          <button
-            type="submit"
-            disabled={submitting}
-            style={{
-              padding: '10px 20px',
-              borderRadius: 8,
-              border: 'none',
-              background: submitting ? '#4b5094' : '#f7b32b',
-              color: submitting ? '#fff' : '#1b1e4f',
-              fontWeight: 600,
-              fontSize: 14,
-              cursor: submitting ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {submitting ? 'Starting Generation...' : 'Generate Website'}
-          </button>
-        </div>
+        <button type="submit" disabled={submitting} className="dv-btn dv-btn--primary dv-btn--block">
+          {submitting ? 'Starting generation…' : 'Generate website'}
+        </button>
       </form>
-    </section>
+    </Panel>
   );
 }

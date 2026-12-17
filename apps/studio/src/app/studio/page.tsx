@@ -1,5 +1,8 @@
-import { fetchGenerationsList, type GenerationListItem } from '../../lib/inspector-types';
+import { Command, Panel } from '../../components/dev/bits';
+import { DevShell } from '../../components/dev/DevShell';
+import { GenerationsList, GenerationsSummary } from '../../components/dev/GenerationsList';
 import { PromptSubmissionForm } from '../../components/PromptSubmissionForm';
+import { fetchGenerationsList, type GenerationListItem } from '../../lib/inspector-types';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,90 +18,42 @@ export default async function StudioPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#11133a', color: '#f2f2f9' }}>
-      <main style={{ maxWidth: 920, margin: '0 auto', padding: '48px 24px', lineHeight: 1.6 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h1 style={{ fontSize: 32, margin: 0 }}>Aakaar Studio</h1>
-          <a href="/" style={{ color: '#f7b32b', fontSize: 14, textDecoration: 'none' }}>
-            ← Customer Discovery View
-          </a>
+    <DevShell apiUrl={apiUrl} apiReachable={apiError === null}>
+      <div className="dv-pagehead">
+        <div>
+          <h1>Generations</h1>
+          <p>Every website the agents have built: open the customer view, or inspect the agents, tools, artifacts and QA behind it.</p>
         </div>
-        <p style={{ color: '#a9abcf', marginBottom: 32 }}>
-          Agentic AI Foundation, Tool Registry, Artifact Persistence &amp; Generation Inspector
-        </p>
+      </div>
 
-        <PromptSubmissionForm apiUrl={apiUrl} />
-
-        <section
-          style={{
-            background: '#1b1e4f',
-            border: '1px solid #2e3275',
-            borderRadius: 12,
-            padding: 24,
-            marginBottom: 24,
-          }}
-        >
-          <h2 style={{ fontSize: 18, marginTop: 0 }}>Recent Generations</h2>
+      <div className="dv-studio">
+        <div className="dv-studio-main">
           {apiError ? (
-            <p style={{ color: '#fcd34d', marginBottom: 0 }}>
-              API not reachable at <code>{apiUrl}</code> ({apiError}). Start it with{' '}
-              <code>pnpm dev:api</code>.
-            </p>
-          ) : generations.length === 0 ? (
-            <p style={{ color: '#a9abcf', marginBottom: 0 }}>
-              No generations recorded yet. Run <code>pnpm example:bakery</code> to create one.
-            </p>
-          ) : (
-            <div style={{ display: 'grid', gap: 12 }}>
-              {generations.map((gen) => (
-                <div
-                  key={gen.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: 14,
-                    borderRadius: 8,
-                    background: '#13163f',
-                    border: '1px solid #262a66',
-                    color: '#f2f2f9',
-                  }}
-                >
-                  <a href={`/sites/${gen.id}`} style={{ color: '#f2f2f9', textDecoration: 'none' }}>
-                    <div style={{ fontWeight: 600 }}>{gen.projectName}</div>
-                    <div style={{ fontSize: 12, color: '#a9abcf' }}>
-                      <code>{gen.id}</code> • {gen.agentRunCount} agent runs •{' '}
-                      {gen.executionMode.toUpperCase()}
-                    </div>
-                  </a>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <a href={`/generations/${gen.id}`} style={{ fontSize: 12, color: '#f7b32b' }}>
-                      Developer view
-                    </a>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      padding: '2px 10px',
-                      borderRadius: 999,
-                      background:
-                        gen.status === 'completed'
-                          ? '#14532d'
-                          : gen.status === 'failed'
-                            ? '#7f1d1d'
-                            : '#2f3390',
-                    }}
-                  >
-                    {gen.status}
-                  </span>
-                  </div>
-                </div>
-              ))}
+            <div className="dv-callout" data-tone="bad" role="alert">
+              <strong>The API isn&rsquo;t reachable at {apiUrl}.</strong>
+              <p>{apiError}. Start it, then refresh this page.</p>
+              <Command cmd="pnpm dev:api" />
             </div>
+          ) : (
+            <>
+              <GenerationsSummary generations={generations} />
+              <Panel title="Recent generations" id="recent">
+                {generations.length === 0 ? (
+                  <div className="dv-empty">
+                    <p>No generations yet. Start one with the form, or seed the bakery example:</p>
+                    <Command cmd="pnpm example:bakery" />
+                  </div>
+                ) : (
+                  <GenerationsList generations={generations} />
+                )}
+              </Panel>
+            </>
           )}
-        </section>
-      </main>
-    </div>
+        </div>
+        <aside className="dv-studio-side">
+          <PromptSubmissionForm apiUrl={apiUrl} />
+        </aside>
+      </div>
+    </DevShell>
   );
 }
