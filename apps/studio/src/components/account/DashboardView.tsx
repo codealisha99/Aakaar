@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AakaarBrandMark } from '../AakaarBrandMark';
 import { AccountError, type Dashboard, getDashboard, getToken, signOut } from '../../lib/account';
+import { signInHref } from '../../lib/routes';
 import { alert, button, container, cx, display } from '../ui';
 import { SiteCard } from './SiteCard';
 
@@ -42,7 +43,7 @@ export function DashboardView() {
       setError(null);
     } catch (err) {
       if (err instanceof AccountError && err.status === 401) {
-        router.replace('/signin');
+        router.replace(signInHref());
         return;
       }
       setError(err instanceof Error ? err.message : 'We could not load your websites.');
@@ -51,7 +52,7 @@ export function DashboardView() {
 
   useEffect(() => {
     if (!getToken()) {
-      router.replace('/signin');
+      router.replace(signInHref());
       return;
     }
     void load();

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { authHeaders, rememberUnclaimedSite } from '../lib/account';
+import { authHeaders } from '../lib/account';
 import { API_URL } from '../lib/discovery-api';
 import { useLocale } from '../lib/i18n';
 import type { NormalizationResult } from '../lib/questionnaire/business-spec-mapper';
@@ -52,7 +52,6 @@ export function GenerateWebsiteButton({
       if (!res.ok || !payload?.generationId) {
         throw new Error(payload?.message ?? `The generation service returned HTTP ${res.status}.`);
       }
-      rememberUnclaimedSite(payload.generationId, payload.claimToken);
       onStarted?.();
       router.push(`/sites/${payload.generationId}`);
     } catch (err) {

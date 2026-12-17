@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { signInHref } from './routes';
 
 // Not imported from site-api: site-api imports this module for authHeaders.
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8787';
 
 const TOKEN_KEY = 'aakaar.session';
-/** Sites built while signed out, so they can join the account after sign-up. */
-const UNCLAIMED_KEY = 'aakaar.unclaimed';
 
 export interface AccountUser {
   id: string;
@@ -74,44 +73,9 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return payload;
 }
 
-interface UnclaimedSite {
-  generationId: string;
-  claimToken: string;
-}
-
-/** Sites kept from before this change were bare ids without a token; they can no longer be claimed. */
-function readUnclaimed(): UnclaimedSite[] {
-  try {
-    const parsed: unknown = JSON.parse(readStore(UNCLAIMED_KEY) ?? '[]');
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (s): s is UnclaimedSite =>
-            typeof s?.generationId === 'string' && typeof s?.claimToken === 'string',
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-export function rememberUnclaimedSite(generationId: string, claimToken: string | undefined) {
-  if (getToken() || !claimToken) return;
-  const sites = [...readUnclaimed(), { generationId, claimToken }].slice(-10);
-  window.localStorage.setItem(UNCLAIMED_KEY, JSON.stringify(sites));
-}
-
 async function startSession(path: string, body: unknown): Promise<AccountUser> {
   const { token, user } = await call<{ token: string; user: AccountUser }>(path, body);
   window.localStorage.setItem(TOKEN_KEY, token);
-  const unclaimed = readUnclaimed();
-  if (unclaimed.length === 0) {
-    window.localStorage.removeItem(UNCLAIMED_KEY);
-  } else {
-    // Best effort: a failed claim must not block signing in; the sites stay for the next try.
-    await call('/me/claim', { sites: unclaimed })
-      .then(() => window.localStorage.removeItem(UNCLAIMED_KEY))
-      .catch(() => undefined);
-  }
   return user;
 }
 
@@ -126,6 +90,16 @@ export async function signOut() {
 }
 
 export const getDashboard = () => call<Dashboard>('/me/dashboard');
+
+/** Sends signed-out visitors to sign-up, then back here. True once a session is present. */
+export function useRequireSession(): boolean {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    if (getToken()) setOk(true);
+    else window.location.replace(signInHref(window.location.pathname + window.location.search));
+  }, []);
+  return ok;
+}
 
 /** Whether this browser holds a session. Undefined until mounted, to avoid a hydration flash. */
 export function useHasSession(): boolean | undefined {

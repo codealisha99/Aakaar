@@ -54,6 +54,9 @@ The repo pins `pnpm@12.4.2`; Vercel installs with `npx -y pnpm@12.4.2 install --
 ## Known limits (MVP)
 
 - No browser (Playwright) QA in the hosted runner; QA is LLM review + build/design-compliance checks.
-- No auth yet: the Worker applies a global hourly generation cap. Add per-user limits with Better Auth.
+- Accounts are email + password (PBKDF2, bearer sessions). The studio sends every "Start your website"
+  through sign-up/sign-in to the dashboard, and `/discover` needs a session. The API itself still accepts
+  signed-out builds (developer console, scripts); those get a claim token and count toward the global hourly cap.
+  There are no per-user generation limits yet.
 - Generations must finish within the runner's 300s function limit (typical: 90–220s).
 - Artifacts are stored as base64 rows in `stored_objects` (fine for small static sites).

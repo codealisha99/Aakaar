@@ -30,7 +30,8 @@ const SHAPES = [
   { w: 151, d: '280ms', tone: 'text-white/28' },
 ];
 
-export function AuthForm({ initialMode }: { initialMode: AuthMode }) {
+/** `next` must already be a safe same-site path (see safeNext). */
+export function AuthForm({ initialMode, next }: { initialMode: AuthMode; next: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState('');
@@ -42,11 +43,11 @@ export function AuthForm({ initialMode }: { initialMode: AuthMode }) {
   const copy = COPY[mode];
 
   useEffect(() => {
-    if (getToken()) router.replace('/dashboard');
-  }, [router]);
+    if (getToken()) router.replace(next);
+  }, [router, next]);
 
-  const switchTo = (next: AuthMode) => {
-    setMode(next);
+  const switchTo = (target: AuthMode) => {
+    setMode(target);
     setError(null);
   };
 
@@ -61,7 +62,7 @@ export function AuthForm({ initialMode }: { initialMode: AuthMode }) {
     try {
       if (mode === 'signup') await signUp({ name, email, password });
       else await signIn({ email, password });
-      router.push('/dashboard');
+      router.push(next);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Please try again.';
       const status = err instanceof AccountError ? err.status : null;

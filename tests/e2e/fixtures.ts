@@ -9,6 +9,13 @@ export const PNG = Buffer.from(
   'base64'
 );
 
+/** A well-formed session token; the stubbed API accepts it. */
+export const SESSION = 'e'.repeat(64);
+
+/** Starts every page in this browser context signed in, as if the owner had already signed up. */
+export const signInBrowser = (page: Page) =>
+  page.addInitScript((token) => window.localStorage.setItem('aakaar.session', token), SESSION);
+
 export interface ApiStub {
   uploads: number;
   /** When true, the next uploads fail with HTTP 503. */
@@ -57,6 +64,17 @@ export async function stubApi(page: Page): Promise<ApiStub> {
     if (url.pathname === '/discovery/follow-ups') {
       return json({ followUps: ['What does a loaf cost?', 'Which neighbourhood are you in?'] });
     }
+    if (url.pathname === '/auth/signup' || url.pathname === '/auth/login') {
+      const body = JSON.parse(req.postData() ?? '{}') as { email?: string; name?: string };
+      return json({ token: SESSION, user: { id: 'usr_e2e', email: body.email, name: body.name ?? null, createdAt: new Date().toISOString() } });
+    }
+    if (url.pathname === '/me/dashboard') {
+      return json({
+        user: { id: 'usr_e2e', email: 'owner@example.com', name: 'Asha', createdAt: new Date().toISOString() },
+        usage: { websites: 0, builds: 0, changes: 0, thisMonth: 0 },
+        sites: [],
+      });
+    }
     if (url.pathname.startsWith('/discovery/drafts/')) {
       const id = url.pathname.split('/').pop()!;
       if (req.method() === 'PUT') {
@@ -103,6 +121,7 @@ export async function answerUpToPhotos(page: Page) {
 
 export const test = base.extend<{ api: ApiStub }>({
   api: async ({ page }, use) => {
+    await signInBrowser(page);
     await use(await stubApi(page));
   },
 });

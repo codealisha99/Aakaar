@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { useHasSession } from '../../lib/account';
+import { START_HREF } from '../../lib/routes';
 import { button, cx } from '../ui';
 import { RollLabel } from './RollLabel';
 import { Wordmark } from './Wordmark';
@@ -55,10 +55,6 @@ export function SiteHeader() {
   }, [target, scrolled]);
 
   const closeMenu = () => menuRef.current?.removeAttribute('open');
-  const hasSession = useHasSession();
-  const account = hasSession
-    ? { href: '/dashboard', label: 'My websites' }
-    : { href: '/signin', label: 'Sign in' };
 
   return (
     <header
@@ -101,10 +97,7 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
-        <Link href={account.href} className={cx(button('text', 'sm'), 'max-[760px]:hidden')}>
-          {account.label}
-        </Link>
-        <Link href="/discover" className={cx(button('primary', 'sm'), 'ml-1 max-[760px]:ml-auto')}>
+        <Link href={START_HREF} className={cx(button('primary', 'sm'), 'ml-1 max-[760px]:ml-auto')}>
           <RollLabel text="Start your website" />
         </Link>
         <details className="group/menu relative hidden max-[760px]:block" ref={menuRef}>
@@ -121,9 +114,6 @@ export function SiteHeader() {
                 {l.label}
               </a>
             ))}
-            <Link href={account.href} onClick={closeMenu} className="rounded-md px-3.5 py-3 font-medium hover:bg-mist">
-              {account.label}
-            </Link>
           </div>
         </details>
       </div>

@@ -107,7 +107,8 @@ test('a continue-on-another-device link restores answers and uploaded photos in 
 
   const other = await browser.newContext();
   const page2 = await other.newPage();
-  const { stubApi } = await import('./fixtures');
+  const { signInBrowser, stubApi } = await import('./fixtures');
+  await signInBrowser(page2); // the owner signs in on the other device too
   const api2 = await stubApi(page2);
   api.drafts.forEach((v, k) => api2.drafts.set(k, v)); // same server, new device
   await page2.goto(link);

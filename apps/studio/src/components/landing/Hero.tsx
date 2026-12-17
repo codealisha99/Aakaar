@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { START_HREF } from '../../lib/routes';
 import { useEffect, useState } from 'react';
 import { prefersReducedMotion } from '../../lib/motion';
 import { button, cx } from '../ui';
@@ -65,7 +66,7 @@ export function Hero() {
           website made around your business, not poured into a template.
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/discover" className={cx(button('primary', 'lg'), 'max-[420px]:w-full')}>
+          <Link href={START_HREF} className={cx(button('primary', 'lg'), 'max-[420px]:w-full')}>
             <RollLabel text="Start your website" />
           </Link>
           <a href="#how" className={cx(button('ghost', 'lg'), 'max-[420px]:w-full')}>

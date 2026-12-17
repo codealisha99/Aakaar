@@ -1,9 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Command } from '../../../components/dev/bits';
 import { callout } from '../../../components/dev/classes';
 import { DevShell } from '../../../components/dev/DevShell';
 import { GenerationInspector } from '../../../components/GenerationInspector';
 import { fetchGenerationInspection, type GenerationInspectionPayload } from '../../../lib/inspector-types';
+
+export const metadata: Metadata = { title: 'Generation details — Aakaar developer console' };
 
 export const dynamic = 'force-dynamic';
 

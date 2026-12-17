@@ -1,9 +1,12 @@
+import type { Metadata } from 'next';
 import { Command, Panel } from '../../components/dev/bits';
 import { callout, empty, h1 } from '../../components/dev/classes';
 import { DevShell } from '../../components/dev/DevShell';
 import { GenerationsList, GenerationsSummary } from '../../components/dev/GenerationsList';
 import { PromptSubmissionForm } from '../../components/PromptSubmissionForm';
 import { fetchGenerationsList, type GenerationListItem } from '../../lib/inspector-types';
+
+export const metadata: Metadata = { title: 'Generations — Aakaar developer console' };
 
 export const dynamic = 'force-dynamic';
 

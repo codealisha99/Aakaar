@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { START_HREF } from '../lib/routes';
 import type { ReactNode } from 'react';
 import { DISCOVERY_QUESTIONS } from '../lib/questionnaire/questions';
 import { button, cx } from './ui';
@@ -158,7 +159,7 @@ export function LandingExperience() {
             >
               <span>You have everything you need.</span>
               <Link
-                href="/discover"
+                href={START_HREF}
                 className={cx(button('primary'), 'group-has-[[data-required]:not(:checked)]/ready:invisible')}
               >
                 <RollLabel text="Start your website" />
@@ -215,7 +216,7 @@ export function LandingExperience() {
             <h2 className="max-w-[17ch] font-display text-[clamp(38px,5.6vw,76px)] font-extrabold leading-none tracking-[-0.03em] wdth-80 text-balance text-white">
               Your business isn&rsquo;t a template. Its website shouldn&rsquo;t be either.
             </h2>
-            <Link href="/discover" className={button('marigold', 'lg')}>
+            <Link href={START_HREF} className={button('marigold', 'lg')}>
               <RollLabel text="Start your website" />
             </Link>
           </div>
@@ -243,7 +244,7 @@ export function LandingExperience() {
               </div>
               <div>
                 <h3>Get started</h3>
-                <Link href="/discover" className={footLink}>Start your website</Link>
+                <Link href={START_HREF} className={footLink}>Start your website</Link>
                 <a href="#main" className={footLink}>Back to top</a>
               </div>
             </nav>
