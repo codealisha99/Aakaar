@@ -92,6 +92,23 @@ async function defaultCheckPreviewAvailable(url: string): Promise<boolean> {
 
 const LIST_LIMIT = 20;
 
+/** Runner functions are killed at 300s; a run with no progress for this long will never finish. */
+const STALE_RUN_MS = 10 * 60 * 1000;
+const TERMINAL = new Set(['completed', 'failed']);
+
+async function failIfStale<T extends { id: string; status: string; updatedAt: string } | null>(
+  repository: AakaarRepository,
+  generation: T
+): Promise<T> {
+  if (!generation || TERMINAL.has(generation.status)) return generation;
+  if (Date.now() - new Date(generation.updatedAt).getTime() < STALE_RUN_MS) return generation;
+  return (await repository.updateGenerationStatus(generation.id, 'failed', {
+    errorMessage:
+      'This build stopped before finishing (time limit). Start it again, or improve the previous version.',
+    executionStatus: 'failed',
+  })) as unknown as T;
+}
+
 export function createApiApp(deps: ApiDependencies): Hono {
   const app = new Hono();
   const activeWorkflows = new Set<string>();
@@ -391,7 +408,7 @@ export function createApiApp(deps: ApiDependencies): Hono {
 
   app.get('/generations/:id/status', async (c) => {
     const id = c.req.param('id');
-    const generation = await deps.repository.getGeneration(id);
+    const generation = await failIfStale(deps.repository, await deps.repository.getGeneration(id));
     if (!generation) {
       throw new NotFoundError('Generation', id);
     }
@@ -430,7 +447,7 @@ export function createApiApp(deps: ApiDependencies): Hono {
 
   app.get('/generations/:id/inspect', async (c) => {
     const id = c.req.param('id');
-    const generation = await deps.repository.getGeneration(id);
+    const generation = await failIfStale(deps.repository, await deps.repository.getGeneration(id));
     if (!generation) {
       throw new NotFoundError('Generation', id);
     }

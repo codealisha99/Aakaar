@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MockLanguageModelV1 } from 'ai/test';
 import type { DesignSpecification, Generation, SandboxSession } from '@aakaar/shared';
 import { createApiApp } from '../../apps/api/src/app.js';
@@ -452,5 +452,92 @@ describe('Revision workflow path', () => {
     expect(agentRoles).not.toContain('orchestrator');
     expect(agentRoles).not.toContain('designer');
     expect(agentRoles).toContain('builder');
+  });
+});
+
+describe('Time limits: deadline-aware completion and stale-run guard', () => {
+  it('keeps a built site as completed-with-issues instead of starting a repair past the deadline', async () => {
+    const repo = new InMemoryAakaarRepository();
+    const storage = new FilesystemObjectStorageAdapter(await makeTempDir('dl-art-'));
+    const ws = await makeTempDir('dl-ws-');
+    const project = await repo.createProject({ name: 'Bakery', businessSpec: BUSINESS_SPEC });
+    const parent = await seedCompletedVersion(repo, project.id);
+    await repo.saveDesignSpecification(parent.id, { ...BASE_SPEC, pageStructure: [BASE_SPEC.pageStructure[0]!] });
+    await putWorkspaceFile(repo, storage, parent.id, 'workspace/index.html', VALID_HTML);
+    await putWorkspaceFile(repo, storage, parent.id, 'workspace/styles.css', VALID_CSS);
+    const revision = await repo.createGeneration({ projectId: project.id, parentGenerationId: parent.id });
+
+    let builderCalls = 0;
+    const reply = (text: string) => ({
+      rawCall: { rawPrompt: null, rawSettings: {} },
+      finishReason: 'stop' as const,
+      usage: { promptTokens: 1, completionTokens: 1 },
+      text,
+    });
+    const runner = new GenerationWorkflowRunner({
+      repository: repo,
+      toolRegistry: createDefaultToolRegistry(),
+      sandboxManager: new SandboxManager({
+        name: 'local-test',
+        createSandbox: async () => makeFakeSession(ws),
+        execCommand: async () => ({ exitCode: 0, stdout: 'ok', stderr: '', durationMs: 2, timedOut: false }),
+        destroySandbox: async () => {},
+      } as SandboxProvider),
+      storage,
+      models: {
+        builder: new MockLanguageModelV1({
+          doGenerate: async () => {
+            builderCalls++;
+            return reply(JSON.stringify({
+              filesCreated: [], filesModified: [], dependenciesAdded: [],
+              buildResult: { success: true, exitCode: 0, summary: 'Built' },
+              errorsEncountered: [], remainingWork: [],
+            }));
+          },
+        }),
+        qa: new MockLanguageModelV1({
+          doGenerate: async () =>
+            reply(JSON.stringify({
+              status: 'failed', summary: 'CTA missing', checksRun: ['smoke'],
+              issues: [{ severity: 'high', category: 'functionality', description: 'Primary CTA missing',
+                affected_page: '/', suggested_fix: 'Add a CTA' }],
+            })),
+        }),
+      },
+    });
+
+    const final = await runner.run({
+      generationId: revision.id,
+      projectId: project.id,
+      revision: { parentGenerationId: parent.id, instructions: 'Tweak copy' },
+      deadlineAt: Date.now(), // already out of time for a repair
+    });
+
+    expect(final.status).toBe('completed');
+    expect(final.validationStatus).toBe('failed');
+    expect(final.errorMessage).toMatch(/^Completed with open issues/);
+    expect(builderCalls).toBe(1); // no repair attempted
+    expect((await repo.listFileArtifacts(revision.id)).some((a) => a.path === 'workspace/index.html')).toBe(true);
+  });
+
+  it('marks a run that stopped making progress as failed when its status is read', async () => {
+    const repo = new InMemoryAakaarRepository();
+    const project = await repo.createProject({ name: 'Bakery', businessSpec: BUSINESS_SPEC });
+    const gen = await repo.createGeneration({ projectId: project.id });
+    await repo.updateGenerationStatus(gen.id, 'planning');
+    const app = createApiApp({ repository: repo, triggerWorkflow: async () => {} });
+
+    const fresh = await (await app.request(`/generations/${gen.id}/status`)).json();
+    expect(fresh.status).toBe('planning');
+
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+      const stale = await (await app.request(`/generations/${gen.id}/status`)).json();
+      expect(stale.status).toBe('failed');
+      expect(stale.errorMessage).toMatch(/stopped before finishing/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

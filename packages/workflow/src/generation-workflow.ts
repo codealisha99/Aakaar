@@ -65,7 +65,12 @@ export interface GenerationWorkflowPayload {
   goal?: string;
   retainSandboxOnSuccess?: boolean;
   revision?: GenerationRevisionPayload;
+  /** Epoch ms by which the run must wrap up (serverless time limit). Repairs are skipped past it. */
+  deadlineAt?: number;
 }
+
+/** A repair (Builder + validation + QA) takes ~60–120s; don't start one with less time left. */
+const REPAIR_TIME_BUDGET_MS = 120_000;
 
 const WORKSPACE_PREFIX = 'workspace/';
 const REVISION_TASK = 'Revise the existing website';
@@ -853,6 +858,19 @@ export class GenerationWorkflowRunner {
 
         const currentGen = await this.deps.repository.getGeneration(payload.generationId);
         if (!currentGen) throw new NotFoundError('Generation', payload.generationId);
+
+        // Out of time for another repair: keep the working site (it built) and report what's open,
+        // rather than being killed mid-repair and losing everything.
+        if (payload.deadlineAt && Date.now() + REPAIR_TIME_BUDGET_MS > payload.deadlineAt) {
+          return await step.do('mark-completed-with-issues', () =>
+            this.deps.repository.updateGenerationStatus(payload.generationId, 'completed', {
+              previewUrl: lastBuilderOutput?.previewInfo?.url ?? currentGen.previewUrl,
+              errorMessage: `Completed with open issues (time limit reached before repair): ${blockingFailures.join('; ')}`,
+              executionStatus: 'completed',
+              validationStatus: 'failed',
+            })
+          );
+        }
 
         if (currentGen.repairAttempts >= currentGen.maxRepairAttempts) {
           return await step.do('mark-validation-failed', () =>

@@ -38,7 +38,11 @@ export function isAuthorized(header: string | null, token: string | undefined): 
 }
 
 /** Runs one generation end to end: agents via OpenRouter, code in a Vercel Sandbox, state + artifacts in Neon. */
+/** vercel.json maxDuration is 300s; leave ~50s to persist artifacts and clean up. */
+const RUN_TIME_BUDGET_MS = 250_000;
+
 export async function runGeneration(req: RunRequest): Promise<void> {
+  const startedAt = Date.now();
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL is not configured on the runner.');
 
@@ -72,7 +76,7 @@ export async function runGeneration(req: RunRequest): Promise<void> {
       logger,
     });
 
-    await runner.run({ ...req, retainSandboxOnSuccess: false });
+    await runner.run({ ...req, retainSandboxOnSuccess: false, deadlineAt: startedAt + RUN_TIME_BUDGET_MS });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     logger.error('Generation run failed', { generationId: req.generationId, message });
