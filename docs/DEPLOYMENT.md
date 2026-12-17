@@ -21,7 +21,21 @@ Studio (Next.js, Vercel) ──► API (Hono Worker, Cloudflare) ──► Neon 
 - **Worker (Cloudflare secrets):** `DATABASE_URL`, `EXECUTION_RUNNER_URL`, `EXECUTION_RUNNER_TOKEN`, optional `AAKAAR_MAX_GENERATIONS_PER_HOUR`.
 - **Studio (Vercel env):** `NEXT_PUBLIC_API_URL` = Worker URL.
 
-## Deploy
+## Continuous deployment (push to `main` = live)
+
+| Piece  | How it deploys on push to `main` | Other branches / PRs |
+|--------|----------------------------------|----------------------|
+| Studio | Vercel Git integration (`aakaar-studio`, root `apps/studio`) | Preview URL per push |
+| Runner | Vercel Git integration (`aakaar-runner`, root `apps/runner`) | Preview URL per push |
+| API    | GitHub Actions `.github/workflows/ci-deploy.yml`: unit tests + typecheck + Playwright e2e, then DB migrations, then `wrangler deploy --env production`, then a `/health` + `/ready` smoke test | Tests only, no deploy |
+
+The Worker only deploys when every test passes; a failed run leaves the previous version live.
+GitHub repository secrets used by the workflow: `CLOUDFLARE_API_TOKEN` (Workers Scripts › Edit),
+`CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL` (migrations are skipped if unset). Worker runtime secrets
+(`DATABASE_URL`, `OPENROUTER_API_KEY`, runner URL/token) live in Cloudflare and are kept across deploys.
+Re-run a deploy without a new commit from the Actions tab (`workflow_dispatch`).
+
+## Manual deploy
 
 ```bash
 # Migrations (use the unpooled URL)
