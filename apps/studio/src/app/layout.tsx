@@ -14,7 +14,9 @@ const display = Instrument_Serif({
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-jakarta', display: 'swap' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', display: 'swap' });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.NODE_ENV === 'production' ? 'https://aakaarstudio.vercel.app' : 'http://localhost:3000');
 const DESCRIPTION =
   'Tell us about your business in your own words — by typing, speaking, or sharing your photos — and Aakaar designs, builds and tests a website that is unmistakably yours.';
 

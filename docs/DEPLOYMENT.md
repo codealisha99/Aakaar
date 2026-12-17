@@ -10,7 +10,7 @@ Studio (Next.js, Vercel) ──► API (Hono Worker, Cloudflare) ──► Neon 
 
 | Piece   | Where                         | Project / name                  |
 |---------|-------------------------------|---------------------------------|
-| Studio  | Vercel                        | `aakaar-studio` (root `apps/studio`) |
+| Studio  | Vercel                        | `aakaar-studio` (root `apps/studio`), live at https://aakaarstudio.vercel.app |
 | Runner  | Vercel                        | `aakaar-runner` (root `apps/runner`) |
 | API     | Cloudflare Workers            | `aakaar-api-production`         |
 | DB      | Neon (via Vercel Marketplace) | `aakaar-db`                     |

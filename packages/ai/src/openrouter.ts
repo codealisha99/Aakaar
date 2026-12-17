@@ -68,7 +68,7 @@ export function createOpenRouterClient(options: OpenRouterClientOptions = {}): O
   const env = options.env ?? process.env;
   const apiKey = validateOpenRouterApiKey(options.apiKey ?? env.OPENROUTER_API_KEY);
   const baseURL = options.baseURL ?? env.OPENROUTER_BASE_URL ?? OPENROUTER_DEFAULT_BASE_URL;
-  const siteUrl = options.siteUrl ?? env.OPENROUTER_SITE_URL ?? 'https://aakaar.local';
+  const siteUrl = options.siteUrl ?? env.OPENROUTER_SITE_URL ?? 'https://aakaarstudio.vercel.app';
   const appName = options.appName ?? env.OPENROUTER_APP_NAME ?? 'Aakaar';
 
   // Reasoning models spend hidden tokens from the same max_tokens budget; cap the effort so
