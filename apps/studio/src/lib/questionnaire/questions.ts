@@ -1,3 +1,6 @@
+/** Interface language of the discovery flow. */
+export type Locale = 'en' | 'hi';
+
 export type QuestionInputType =
   | 'business_identity'
   | 'textarea_voice'

@@ -54,7 +54,11 @@ export interface BusinessSpecificationDraft {
     mimeType: string;
     sizeBytes: number;
     category: string;
+    url: string;
+    role: 'logo' | 'photo' | 'document';
     r2ObjectKey?: string;
+    width?: number;
+    height?: number;
   }>;
   externalLinks: string[];
   additionalCustomerRequirements?: string;
@@ -201,14 +205,20 @@ export function mapQuestionnaireToBusinessSpecDraft(
           ? 'owner_confirmed'
           : 'unconfirmed',
     },
-    uploadedAssetReferences: (a.q_business_materials?.files ?? []).map((f) => ({
-      id: f.id,
-      name: f.name,
-      mimeType: f.mimeType,
-      sizeBytes: f.sizeBytes,
-      category: f.category,
-      ...(f.r2ObjectKey ? { r2ObjectKey: f.r2ObjectKey } : {}),
-    })),
+    // Only files that reached the server can be used by the website builder.
+    uploadedAssetReferences: (a.q_business_materials?.files ?? [])
+      .filter((f) => f.uploadStatus === 'uploaded' && f.url)
+      .map((f) => ({
+        id: f.id,
+        name: f.name,
+        mimeType: f.mimeType,
+        sizeBytes: f.sizeBytes,
+        category: f.category,
+        url: f.url!,
+        role: f.role ?? (f.category === 'image' ? 'photo' : 'document'),
+        ...(f.r2ObjectKey ? { r2ObjectKey: f.r2ObjectKey } : {}),
+        ...(f.width && f.height ? { width: f.width, height: f.height } : {}),
+      })),
     externalLinks: a.q_business_materials?.links ?? [],
     ...(a.q_additional_notes?.text
       ? { additionalCustomerRequirements: a.q_additional_notes.text }

@@ -221,3 +221,115 @@ export class BrowserSpeechTranscriptionService implements TranscriptionService {
     this.activeCallbacks?.onStateChange?.('ready');
   }
 }
+
+const MAX_RECORDING_MS = 3 * 60 * 1000;
+
+function pickRecordingMime(): string | undefined {
+  if (typeof MediaRecorder === 'undefined') return undefined;
+  return ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) =>
+    MediaRecorder.isTypeSupported(m)
+  );
+}
+
+/**
+ * Records audio in the browser and transcribes it on the Aakaar API (speech-to-text model on OpenRouter).
+ * Used where the browser has no built-in speech recognition (e.g. Firefox). No live transcript:
+ * the text appears after the owner stops recording, for review before it is added.
+ */
+export class ServerTranscriptionService implements TranscriptionService {
+  public readonly providerName = 'aakaar-server-stt';
+  private recorder: MediaRecorder | null = null;
+  private stream: MediaStream | null = null;
+  private chunks: Blob[] = [];
+  private cancelled = false;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(private readonly transcribe: (audio: Blob, language?: 'en' | 'hi') => Promise<string>) {}
+
+  isSupported(): boolean {
+    return typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia) && Boolean(pickRecordingMime());
+  }
+
+  async start(languageHint: SpeechLanguageHint, callbacks: TranscriptionCallbacks): Promise<void> {
+    this.cancelled = false;
+    this.chunks = [];
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      const name = (err as { name?: string })?.name ?? '';
+      const denied = name === 'NotAllowedError' || name === 'PermissionDeniedError';
+      callbacks.onStateChange?.(denied ? 'permission_denied' : 'transcription_failed');
+      callbacks.onError?.(
+        denied
+          ? 'Microphone access was denied. Allow it in your browser settings, or type your answer.'
+          : 'Could not access your microphone. Please check your device and try again.',
+        denied ? 'permission_denied' : 'transcription_failed'
+      );
+      return;
+    }
+
+    const mimeType = pickRecordingMime();
+    const recorder = new MediaRecorder(this.stream, mimeType ? { mimeType } : undefined);
+    recorder.ondataavailable = (e) => e.data.size > 0 && this.chunks.push(e.data);
+    recorder.onstop = async () => {
+      this.releaseStream();
+      if (this.cancelled) return;
+      const audio = new Blob(this.chunks, { type: (recorder.mimeType || mimeType || 'audio/webm').split(';')[0] });
+      try {
+        const text = await this.transcribe(audio, languageHint === 'hi-IN' ? 'hi' : 'en');
+        if (this.cancelled) return;
+        if (!text) {
+          callbacks.onStateChange?.('transcription_failed');
+          callbacks.onError?.('No speech was detected. Please try speaking closer to the microphone.', 'transcription_failed');
+          return;
+        }
+        callbacks.onFinalTranscript?.({ transcript: text, languageDetected: languageHint, provider: this.providerName });
+        callbacks.onStateChange?.('transcription_available');
+      } catch (err) {
+        callbacks.onStateChange?.('transcription_failed');
+        callbacks.onError?.(
+          err instanceof Error ? err.message : 'We couldn’t transcribe that. Please try again or type.',
+          'transcription_failed'
+        );
+      }
+    };
+    this.recorder = recorder;
+    recorder.start(1000);
+    callbacks.onStateChange?.('recording');
+    // Keep uploads within the server's limit.
+    this.timer = setTimeout(() => void this.stop(), MAX_RECORDING_MS);
+    this.onState = callbacks.onStateChange;
+  }
+
+  private onState?: (state: VoiceInputState) => void;
+
+  private releaseStream(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+  }
+
+  async stop(): Promise<void> {
+    if (this.recorder?.state === 'recording') {
+      this.onState?.('processing');
+      this.recorder.stop();
+    }
+  }
+
+  cancel(): void {
+    this.cancelled = true;
+    if (this.recorder?.state === 'recording') this.recorder.stop();
+    this.releaseStream();
+    this.onState?.('ready');
+  }
+}
+
+/** Browser speech recognition where available (live transcript); otherwise record and transcribe on the server. */
+export function createDefaultTranscriptionService(
+  transcribe: (audio: Blob, language?: 'en' | 'hi') => Promise<string>
+): TranscriptionService {
+  if (getSpeechRecognitionConstructor()) return new BrowserSpeechTranscriptionService();
+  const server = new ServerTranscriptionService(transcribe);
+  return server.isSupported() ? server : new BrowserSpeechTranscriptionService();
+}

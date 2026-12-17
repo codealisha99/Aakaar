@@ -4,7 +4,7 @@
   --bg-elevated: #fbf9f5;
   --ink-primary: #181816;
   --ink-secondary: #5c5a54;
-  --ink-muted: #8a867d;
+  --ink-muted: #6b675f; /* 5.3:1 on ivory (WCAG AA) */
   --accent-olive: #4a5546;
   --accent-olive-hover: #3b4438;
   --accent-olive-soft: rgba(74, 85, 70, 0.08);
@@ -856,6 +856,7 @@ textarea.field {
 }
 .thumb {
   position: relative;
+  margin: 0;
   aspect-ratio: 1;
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -884,6 +885,7 @@ textarea.field {
 }
 .thumb-remove {
   position: absolute;
+  z-index: 2;
   top: 6px;
   right: 6px;
   width: 26px;
@@ -896,6 +898,162 @@ textarea.field {
   font-size: 14px;
   line-height: 1;
   z-index: 1;
+}
+
+/* ---------- Discovery helpers: language, uploads, import, hints, share ---------- */
+
+.lang-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-elevated);
+}
+.lang-toggle button {
+  border: none;
+  background: transparent;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.lang-toggle button[aria-pressed='true'] {
+  background: var(--ink-primary);
+  color: var(--bg-ivory);
+}
+
+.thumb-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(247, 245, 240, 0.82);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  z-index: 1;
+}
+.thumb[data-status='uploading'] .thumb-overlay {
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+.thumb-overlay.is-error {
+  color: var(--danger);
+  background: rgba(253, 236, 236, 0.92);
+}
+.thumb-role {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  z-index: 1;
+  border: none;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(24, 24, 22, 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+.thumb-role.is-logo {
+  background: var(--accent-olive);
+}
+.thumb-warn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-clay);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.import-teaser {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: var(--accent-olive-soft);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+.import-teaser strong {
+  color: var(--ink-primary);
+}
+.import-teaser:hover {
+  border-color: var(--accent-olive);
+}
+.import-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-ivory);
+  cursor: pointer;
+}
+.import-row input {
+  margin-top: 3px;
+  accent-color: var(--accent-olive);
+}
+.import-label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+.import-value {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.hints {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--accent-olive);
+  background: var(--accent-olive-soft);
+  font-size: 14px;
+}
+.hints-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.hints ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.share-dialog {
+  width: min(520px, calc(100vw - 32px));
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  padding: 28px;
+  box-shadow: var(--shadow-lift);
+}
+.share-dialog::backdrop {
+  background: rgba(24, 24, 22, 0.35);
+  backdrop-filter: blur(2px);
 }
 
 /* ---------- Responsive ---------- */
@@ -938,7 +1096,8 @@ textarea.field {
   .ready-grid {
     grid-template-columns: 1fr;
   }
-  .disc-nav .kbd-hint {
+  .disc-nav .kbd-hint,
+  .hide-sm {
     display: none;
   }
 }

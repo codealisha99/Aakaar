@@ -2,6 +2,7 @@ import {
   DISCOVERY_QUESTIONS,
   type DiscoveryQuestion,
   type DiscoveryQuestionId,
+  type Locale,
 } from './questions';
 
 export interface OfferingItem {
@@ -25,11 +26,26 @@ export interface UploadedMaterialItem {
   sizeBytes: number;
   mimeType: string;
   category: 'image' | 'pdf' | 'document' | 'video' | 'other';
-  /** Ephemeral client-side File reference for future R2 upload; not persisted across page reloads */
+  /** The (prepared) file bytes, kept until the upload succeeds and for local previews. */
   file?: File;
   previewUrl?: string;
-  /** Placeholder key for future Cloudflare R2 upload integration */
+  /** Storage key on the Aakaar API once uploaded (uploads/<id>/<name>). */
   r2ObjectKey?: string;
+  /** Public URL the website builder uses for this file. */
+  url?: string;
+  uploadStatus?: 'uploading' | 'uploaded' | 'error';
+  uploadError?: string;
+  /** The owner's logo (at most one), otherwise a photo or document. */
+  role?: 'logo' | 'photo' | 'document';
+  width?: number;
+  height?: number;
+  /** Non-blocking quality note, e.g. a low-resolution photo. */
+  qualityWarning?: string;
+}
+
+/** Uploaded images that the website can actually use. */
+export function usableImages(files: UploadedMaterialItem[] | undefined): UploadedMaterialItem[] {
+  return (files ?? []).filter((f) => f.category === 'image' && f.uploadStatus === 'uploaded' && Boolean(f.url));
 }
 
 export interface BusinessIdentityConfirmations {
@@ -103,12 +119,33 @@ export function toStorableDraft(state: QuestionnaireState, savedAt: string): Que
 export function dropMissingFiles(state: QuestionnaireState): QuestionnaireState {
   const materials = state.answers.q_business_materials;
   if (!materials?.files?.length) return state;
-  const kept = materials.files.filter((f) => typeof File !== 'undefined' && f.file instanceof File);
-  if (kept.length === materials.files.length) return state;
+  const hasBytes = (f: UploadedMaterialItem) => typeof File !== 'undefined' && f.file instanceof File;
+  const files = materials.files.flatMap((f): UploadedMaterialItem[] => {
+    if (f.uploadStatus === 'uploaded' && f.url) return [f]; // lives on the server
+    if (!hasBytes(f)) return []; // nothing left to upload
+    // An upload interrupted by a reload must be retried by the owner.
+    return [f.uploadStatus === 'uploading' ? { ...f, uploadStatus: 'error', uploadError: 'Upload was interrupted.' } : f];
+  });
+  const unchanged =
+    files.length === materials.files.length && files.every((f, i) => f === materials.files![i]);
+  if (unchanged) return state;
   return {
     ...state,
-    answers: { ...state.answers, q_business_materials: { ...materials, files: kept } },
+    answers: { ...state.answers, q_business_materials: { ...materials, files } },
   };
+}
+
+/** A draft safe to send to the server: no file bytes or local previews, only uploaded references. */
+export function toRemoteDraft(state: QuestionnaireState): QuestionnaireState {
+  const materials = state.answers.q_business_materials;
+  if (!materials?.files) return toStorableDraft(state, new Date().toISOString());
+  const files = materials.files
+    .filter((f) => f.uploadStatus === 'uploaded' && f.url)
+    .map(({ file: _file, previewUrl: _preview, ...meta }) => meta);
+  return toStorableDraft(
+    { ...state, answers: { ...state.answers, q_business_materials: { ...materials, files } } },
+    new Date().toISOString()
+  );
 }
 
 export class InMemoryQuestionnairePersistenceAdapter
@@ -176,10 +213,71 @@ export function isValidLink(value: string): boolean {
 
 const trimmedLength = (value: string | undefined): number => value?.trim().length ?? 0;
 
-function validateLinks(links: string[] | undefined): string | null {
+function validateLinks(links: string[] | undefined, M: ValidationMessages): string | null {
   const bad = (links ?? []).find((link) => !isValidLink(link));
-  return bad ? `"${bad}" doesn't look like a web address. Please check or remove it.` : null;
+  return bad ? M.linkInvalid(bad) : null;
 }
+
+export interface ValidationMessages {
+  nameMissing: string;
+  nameShort: string;
+  industryMissing: string;
+  textEmpty: string;
+  textShort: (min: number, have: number) => string;
+  audienceMissing: string;
+  goalsMissing: string;
+  offeringUnnamed: string;
+  offeringsMissing: string;
+  phoneInvalid: string;
+  emailInvalid: string;
+  contactMissing: string;
+  uploading: string;
+  uploadFailed: string;
+  photoMissing: string;
+  moodMissing: string;
+  linkInvalid: (link: string) => string;
+}
+
+export const VALIDATION_MESSAGES: Record<Locale, ValidationMessages> = {
+  en: {
+    nameMissing: 'Please enter your business name.',
+    nameShort: 'Your business name looks too short.',
+    industryMissing: 'Please tell us what kind of business it is (e.g. Bakery).',
+    textEmpty: 'Please share a brief response before continuing.',
+    textShort: (min, have) => `Please add a few more words (at least ${min} characters — you have ${have}).`,
+    audienceMissing: 'Please select at least one option or describe your customers.',
+    goalsMissing: 'Please choose at least one goal for your website.',
+    offeringUnnamed: 'One of your items has a price or description but no name. Please name it or remove it.',
+    offeringsMissing: 'Please add at least one product or service with a name.',
+    phoneInvalid: 'Please check the phone number — it should have 7 to 15 digits.',
+    emailInvalid: 'Please check the email address — it looks incomplete.',
+    contactMissing: 'Please add a phone/WhatsApp number or an email so customers can reach you.',
+    uploading: 'Your photos are still uploading — one moment.',
+    uploadFailed: 'Your photo didn’t upload. Tap “Retry” on it, or add another photo.',
+    photoMissing: 'Please upload at least one photo or your logo (JPG, PNG, WebP or SVG).',
+    moodMissing: 'Please pick at least one mood for your website.',
+    linkInvalid: (link) => `"${link}" doesn't look like a web address. Please check or remove it.`,
+  },
+  hi: {
+    nameMissing: 'कृपया अपने बिज़नेस का नाम लिखें।',
+    nameShort: 'बिज़नेस का नाम बहुत छोटा लग रहा है।',
+    industryMissing: 'कृपया बताइए कि यह किस तरह का बिज़नेस है (जैसे बेकरी)।',
+    textEmpty: 'आगे बढ़ने से पहले कृपया थोड़ा-सा जवाब लिखें।',
+    textShort: (min, have) => `कृपया थोड़ा और लिखें (कम से कम ${min} अक्षर — अभी ${have} हैं)।`,
+    audienceMissing: 'कृपया कम से कम एक विकल्प चुनें या अपने ग्राहकों के बारे में लिखें।',
+    goalsMissing: 'कृपया अपनी वेबसाइट के लिए कम से कम एक लक्ष्य चुनें।',
+    offeringUnnamed: 'एक आइटम में कीमत या विवरण है पर नाम नहीं। कृपया नाम लिखें या उसे हटा दें।',
+    offeringsMissing: 'कृपया कम से कम एक प्रोडक्ट या सर्विस का नाम जोड़ें।',
+    phoneInvalid: 'कृपया फ़ोन नंबर जाँचें — इसमें 7 से 15 अंक होने चाहिए।',
+    emailInvalid: 'कृपया ईमेल पता जाँचें — यह अधूरा लग रहा है।',
+    contactMissing: 'ग्राहक आपसे संपर्क कर सकें, इसके लिए फ़ोन/WhatsApp नंबर या ईमेल जोड़ें।',
+    uploading: 'आपकी फ़ोटो अभी अपलोड हो रही है — एक पल रुकिए।',
+    uploadFailed: 'आपकी फ़ोटो अपलोड नहीं हुई। उस पर “फिर से कोशिश करें” दबाएँ या दूसरी फ़ोटो जोड़ें।',
+    photoMissing: 'कृपया कम से कम एक फ़ोटो या अपना लोगो अपलोड करें (JPG, PNG, WebP या SVG)।',
+    moodMissing: 'कृपया अपनी वेबसाइट के लिए कम से कम एक मूड चुनें।',
+    linkInvalid: (link) => `"${link}" वेब पता नहीं लग रहा। कृपया जाँचें या हटा दें।`,
+  },
+};
 
 /**
  * Returns a friendly message when the answer cannot be accepted, otherwise null.
@@ -187,39 +285,41 @@ function validateLinks(links: string[] | undefined): string | null {
  */
 export function validateQuestionAnswer(
   question: DiscoveryQuestion,
-  answer: QuestionAnswer | undefined
+  answer: QuestionAnswer | undefined,
+  locale: Locale = 'en'
 ): string | null {
   const required = question.required;
+  const M = VALIDATION_MESSAGES[locale];
 
   switch (question.inputType) {
     case 'business_identity': {
       const name = answer?.identity?.businessName?.trim() ?? '';
       const industry = answer?.identity?.industry?.trim() ?? '';
-      if (required && !name) return 'Please enter your business name.';
-      if (name && name.length < 2) return 'Your business name looks too short.';
-      if (required && !industry) return 'Please tell us what kind of business it is (e.g. Bakery).';
+      if (required && !name) return M.nameMissing;
+      if (name && name.length < 2) return M.nameShort;
+      if (required && !industry) return M.industryMissing;
       return null;
     }
     case 'textarea_voice': {
       const length = trimmedLength(answer?.text);
       if (!required) return null;
-      if (length === 0) return 'Please share a brief response before continuing.';
+      if (length === 0) return M.textEmpty;
       if (question.minLength && length < question.minLength) {
-        return `Please add a few more words (at least ${question.minLength} characters — you have ${length}).`;
+        return M.textShort(question.minLength, length);
       }
       return null;
     }
     case 'multi_select_text': {
       const hasSelection = (answer?.selectedOptions?.length ?? 0) > 0;
       if (required && !hasSelection && trimmedLength(answer?.text) === 0) {
-        return 'Please select at least one option or describe your customers.';
+        return M.audienceMissing;
       }
       return null;
     }
     case 'multi_select': {
       const hasSelection = (answer?.selectedOptions?.length ?? 0) > 0;
       if (required && !hasSelection && trimmedLength(answer?.text) === 0) {
-        return 'Please choose at least one goal for your website.';
+        return M.goalsMissing;
       }
       return null;
     }
@@ -228,37 +328,40 @@ export function validateQuestionAnswer(
       const unnamed = rows.find(
         (item) => !item.name.trim() && (trimmedLength(item.price) > 0 || trimmedLength(item.description) > 0)
       );
-      if (unnamed) return 'One of your items has a price or description but no name. Please name it or remove it.';
+      if (unnamed) return M.offeringUnnamed;
       const named = rows.filter((item) => item.name.trim().length > 0);
       if (required && named.length === 0) {
-        return 'Please add at least one product or service with a name.';
+        return M.offeringsMissing;
       }
       return null;
     }
     case 'contact_group': {
       const phone = answer?.contact?.phone?.trim() ?? '';
       const email = answer?.contact?.email?.trim() ?? '';
-      if (phone && !isValidPhone(phone)) return 'Please check the phone number — it should have 7 to 15 digits.';
-      if (email && !isValidEmail(email)) return 'Please check the email address — it looks incomplete.';
+      if (phone && !isValidPhone(phone)) return M.phoneInvalid;
+      if (email && !isValidEmail(email)) return M.emailInvalid;
       if (required && !phone && !email) {
-        return 'Please add a phone/WhatsApp number or an email so customers can reach you.';
+        return M.contactMissing;
       }
       return null;
     }
     case 'file_upload_links': {
-      const linkError = validateLinks(answer?.links);
+      const linkError = validateLinks(answer?.links, M);
       if (linkError) return linkError;
-      const images = (answer?.files ?? []).filter((file) => file.category === 'image');
-      if (required && images.length === 0) {
-        return 'Please upload at least one photo or your logo (JPG, PNG, WebP or SVG).';
+      const files = answer?.files ?? [];
+      if (files.some((f) => f.uploadStatus === 'uploading')) return M.uploading;
+      if (required && usableImages(files).length === 0) {
+        return files.some((f) => f.category === 'image' && f.uploadStatus === 'error')
+          ? M.uploadFailed
+          : M.photoMissing;
       }
       return null;
     }
     case 'style_preferences': {
-      const linkError = validateLinks(answer?.links);
+      const linkError = validateLinks(answer?.links, M);
       if (linkError) return linkError;
       const hasSelection = (answer?.selectedOptions?.length ?? 0) > 0;
-      if (required && !hasSelection) return 'Please pick at least one mood for your website.';
+      if (required && !hasSelection) return M.moodMissing;
       return null;
     }
     default:
@@ -317,6 +420,7 @@ export type QuestionnaireAction =
   | { type: 'SKIP' }
   | { type: 'GO_TO'; index: number }
   | { type: 'SET_SAVE_STATUS'; status: SaveStatus; savedAt?: string | null }
+  | { type: 'PATCH_FILE'; questionId: DiscoveryQuestionId; fileId: string; patch: Partial<UploadedMaterialItem> }
   | { type: 'RESUME'; state: QuestionnaireState };
 
 /**
@@ -362,6 +466,23 @@ export function questionnaireReducer(
         },
         skippedIds: nextSkipped,
         validationError: null,
+      };
+    }
+
+    case 'PATCH_FILE': {
+      // Upload results arrive asynchronously: merge into whatever the answer holds now.
+      const existing = state.answers[action.questionId];
+      if (!existing?.files?.some((f) => f.id === action.fileId)) return state;
+      return {
+        ...state,
+        answers: {
+          ...state.answers,
+          [action.questionId]: {
+            ...existing,
+            files: existing.files.map((f) => (f.id === action.fileId ? { ...f, ...action.patch } : f)),
+            updatedAt: new Date().toISOString(),
+          },
+        },
       };
     }
 

@@ -2,9 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { API_URL } from '../lib/discovery-api';
+import { useLocale } from '../lib/i18n';
 import type { NormalizationResult } from '../lib/questionnaire/business-spec-mapper';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8787';
 
 const FIELD_LABELS: Record<string, string> = {
   businessName: 'business name',
@@ -25,6 +26,7 @@ export function GenerateWebsiteButton({
   onStarted?: () => void;
 }) {
   const router = useRouter();
+  const { t } = useLocale();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = Boolean(normalization?.ready);
@@ -70,11 +72,11 @@ export function GenerateWebsiteButton({
         className="btn btn-primary btn-lg"
         data-testid="generate-website"
       >
-        {submitting ? 'Starting your build…' : 'Build my website'} <span className="arrow" aria-hidden="true">→</span>
+        {submitting ? t.generate.starting : t.generate.build} <span className="arrow" aria-hidden="true">→</span>
       </button>
       {!ready && missing && (
         <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--ink-secondary)' }}>
-          Still needed: {missing}. Use Edit above to add it.
+          {t.generate.stillNeeded(missing)}
         </p>
       )}
       {error && (

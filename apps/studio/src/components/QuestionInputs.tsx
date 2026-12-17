@@ -1,24 +1,33 @@
 'use client';
 
 import { useEffect, type KeyboardEvent } from 'react';
+import { useLocale } from '../lib/i18n';
 import {
   isValidEmail,
   isValidPhone,
   type ContactDetailsAnswer,
   type OfferingItem,
   type QuestionAnswer,
+  type UploadedMaterialItem,
 } from '../lib/questionnaire/questionnaire-state';
 import type { DiscoveryQuestion } from '../lib/questionnaire/questions';
 import type { TranscriptionService } from '../lib/questionnaire/transcription-service';
+import { FollowUpHints } from './FollowUpHints';
 import { LinkAdder, MaterialUploadPanel } from './MaterialUploadPanel';
 import { VoiceRecorderPanel } from './VoiceRecorderPanel';
+import { type ConfirmedImport, WebsiteImport } from './WebsiteImport';
 
 interface QuestionInputsProps {
+  /** Already localized for display. */
   question: DiscoveryQuestion;
   answer: QuestionAnswer | undefined;
   onChange: (partial: Partial<QuestionAnswer>) => void;
+  onPatchFile: (fileId: string, patch: Partial<UploadedMaterialItem>) => void;
+  /** Applies owner-confirmed details from their existing website; returns how many answers changed. */
+  onImport: (details: ConfirmedImport) => number;
   /** True once the owner tried to continue: highlights the fields that still need attention. */
   showErrors: boolean;
+  business: { name?: string; industry?: string };
   transcriptionService?: TranscriptionService;
 }
 
@@ -28,6 +37,9 @@ const INDUSTRY_SUGGESTIONS = [
   'Tuition & coaching', 'Law firm', 'Accounting & tax', 'Real estate', 'Event planning', 'Organic grocery',
   'Handicrafts', 'Travel agency', 'Consulting',
 ];
+
+/** Written answers where a follow-up hint can add useful specifics. */
+const HINTED_QUESTIONS = new Set(['q_business_overview', 'q_unique_value', 'q_brand_story']);
 
 const newOffering = (): OfferingItem => ({
   id: `off_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -50,13 +62,7 @@ function ChoiceGrid({
       {(question.options ?? []).map((opt) => {
         const isOn = selected.includes(opt.id);
         return (
-          <button
-            key={opt.id}
-            type="button"
-            className="choice"
-            aria-pressed={isOn}
-            onClick={() => onToggle(opt.id)}
-          >
+          <button key={opt.id} type="button" className="choice" aria-pressed={isOn} onClick={() => onToggle(opt.id)}>
             <span className="choice-title">{opt.label}</span>
             {opt.hint && <span className="choice-hint">{opt.hint}</span>}
             <span className="choice-check" aria-hidden="true">
@@ -78,6 +84,7 @@ function OfferingsEditor({
   onChange: (partial: Partial<QuestionAnswer>) => void;
   showErrors: boolean;
 }) {
+  const { t } = useLocale();
   const rows = answer?.offerings ?? [];
 
   // Start with one empty row so the owner can type immediately.
@@ -102,16 +109,14 @@ function OfferingsEditor({
     <div style={{ display: 'grid', gap: 12 }}>
       {rows.map((item, idx) => {
         const nameMissing =
-          showErrors &&
-          !item.name.trim() &&
-          (idx === 0 || Boolean(item.price?.trim() || item.description?.trim()));
+          showErrors && !item.name.trim() && (idx === 0 || Boolean(item.price?.trim() || item.description?.trim()));
         return (
           <div key={item.id} className="card" style={{ padding: 16, display: 'grid', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge">Item {idx + 1}</span>
+              <span className="badge">{t.offerings.item(idx + 1)}</span>
               {rows.length > 1 && (
                 <button type="button" className="btn btn-text btn-sm" onClick={() => remove(item.id)}>
-                  Remove
+                  {t.offerings.remove}
                 </button>
               )}
             </div>
@@ -123,14 +128,14 @@ function OfferingsEditor({
                 value={item.name}
                 onChange={(e) => update(item.id, { name: e.target.value })}
                 onKeyDown={(e) => onNameKey(e, idx === rows.length - 1)}
-                placeholder="Name — e.g. Country sourdough"
+                placeholder={t.offerings.namePh}
               />
               <input
                 className="field"
                 aria-label={`Product or service ${idx + 1} price`}
                 value={item.price ?? ''}
                 onChange={(e) => update(item.id, { price: e.target.value })}
-                placeholder="Price (optional)"
+                placeholder={t.offerings.pricePh}
               />
             </div>
             <input
@@ -138,14 +143,14 @@ function OfferingsEditor({
               aria-label={`Product or service ${idx + 1} description`}
               value={item.description ?? ''}
               onChange={(e) => update(item.id, { description: e.target.value })}
-              placeholder="Short description (optional)"
+              placeholder={t.offerings.descPh}
             />
           </div>
         );
       })}
       <div>
         <button type="button" className="btn btn-ghost" onClick={add}>
-          + Add another
+          {t.offerings.add}
         </button>
       </div>
       <textarea
@@ -154,7 +159,7 @@ function OfferingsEditor({
         value={answer?.text ?? ''}
         onChange={(e) => onChange({ text: e.target.value })}
         rows={3}
-        placeholder="Anything else about what you offer — packages, price ranges, seasonal items… (optional)"
+        placeholder={t.offerings.notesPh}
       />
     </div>
   );
@@ -169,6 +174,7 @@ function ContactEditor({
   onChange: (partial: Partial<QuestionAnswer>) => void;
   showErrors: boolean;
 }) {
+  const { t } = useLocale();
   const set = (patch: Partial<ContactDetailsAnswer>) => onChange({ contact: { ...contact, ...patch } });
   const phone = contact.phone?.trim() ?? '';
   const email = contact.email?.trim() ?? '';
@@ -179,12 +185,13 @@ function ContactEditor({
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <p className="field-hint" style={{ margin: 0 }}>
-        <span style={{ color: 'var(--accent-clay)' }}>*</span> At least one of phone or email is required.
+        <span style={{ color: 'var(--accent-clay)' }}>*</span> {t.contact.note}
       </p>
       <div className="field-grid">
         <div>
           <label className="field-label" htmlFor="contact-phone">
-            Phone or WhatsApp<span className="req">*</span>
+            {t.contact.phone}
+            <span className="req">*</span>
           </label>
           <input
             id="contact-phone"
@@ -197,11 +204,12 @@ function ContactEditor({
             onChange={(e) => set({ phone: e.target.value })}
             placeholder="+91 98450 12345"
           />
-          {phoneBad && <p className="field-hint" style={{ color: 'var(--danger)' }}>Should have 7 to 15 digits.</p>}
+          {phoneBad && <p className="field-hint" style={{ color: 'var(--danger)' }}>{t.contact.phoneBad}</p>}
         </div>
         <div>
           <label className="field-label" htmlFor="contact-email">
-            Email<span className="req">*</span>
+            {t.contact.email}
+            <span className="req">*</span>
           </label>
           <input
             id="contact-email"
@@ -214,40 +222,46 @@ function ContactEditor({
             onChange={(e) => set({ email: e.target.value })}
             placeholder="hello@yourbusiness.com"
           />
-          {emailBad && <p className="field-hint" style={{ color: 'var(--danger)' }}>Please check the email address.</p>}
+          {emailBad && <p className="field-hint" style={{ color: 'var(--danger)' }}>{t.contact.emailBad}</p>}
         </div>
       </div>
       <div>
-        <label className="field-label" htmlFor="contact-location">Address or area</label>
+        <label className="field-label" htmlFor="contact-location">
+          {t.contact.address}
+        </label>
         <input
           id="contact-location"
           className="field"
           autoComplete="street-address"
           value={contact.location ?? ''}
           onChange={(e) => set({ location: e.target.value })}
-          placeholder="Street address, neighbourhood, or city"
+          placeholder={t.contact.addressPh}
         />
       </div>
       <div className="field-grid">
         <div>
-          <label className="field-label" htmlFor="contact-hours">Opening hours</label>
+          <label className="field-label" htmlFor="contact-hours">
+            {t.contact.hours}
+          </label>
           <input
             id="contact-hours"
             className="field"
             value={contact.hoursNote ?? ''}
             onChange={(e) => set({ hoursNote: e.target.value })}
-            placeholder="e.g. Mon–Sat, 8am–8pm"
+            placeholder={t.contact.hoursPh}
           />
-          <p className="field-hint">Leave blank and we won’t show any hours.</p>
+          <p className="field-hint">{t.contact.hoursHint}</p>
         </div>
         <div>
-          <label className="field-label" htmlFor="contact-social">Instagram, Maps or website</label>
+          <label className="field-label" htmlFor="contact-social">
+            {t.contact.social}
+          </label>
           <input
             id="contact-social"
             className="field"
             value={contact.websiteOrSocial ?? ''}
             onChange={(e) => set({ websiteOrSocial: e.target.value })}
-            placeholder="@yourbusiness or a link"
+            placeholder={t.contact.socialPh}
           />
         </div>
       </div>
@@ -259,9 +273,13 @@ export function QuestionInputs({
   question,
   answer,
   onChange,
+  onPatchFile,
+  onImport,
   showErrors,
+  business,
   transcriptionService,
 }: QuestionInputsProps) {
+  const { t } = useLocale();
   const appendTranscript = (transcript: string) => {
     const existing = answer?.text?.trim() ?? '';
     onChange({ text: existing ? `${existing}\n${transcript}` : transcript, voiceTranscriptAccepted: true });
@@ -280,9 +298,11 @@ export function QuestionInputs({
       const set = (patch: Partial<typeof identity>) => onChange({ identity: { ...identity, ...patch } });
       return (
         <div style={{ display: 'grid', gap: 18 }}>
+          <WebsiteImport onApply={onImport} />
           <div>
             <label className="field-label" htmlFor="identity-name">
-              Business name<span className="req">*</span>
+              {t.identity.name}
+              <span className="req">*</span>
             </label>
             <input
               id="identity-name"
@@ -292,12 +312,13 @@ export function QuestionInputs({
               aria-invalid={(showErrors && !identity.businessName?.trim()) || undefined}
               value={identity.businessName ?? ''}
               onChange={(e) => set({ businessName: e.target.value })}
-              placeholder="e.g. Morrow & Crumb"
+              placeholder={t.identity.namePh}
             />
           </div>
           <div>
             <label className="field-label" htmlFor="identity-industry">
-              What kind of business is it?<span className="req">*</span>
+              {t.identity.industry}
+              <span className="req">*</span>
             </label>
             <input
               id="identity-industry"
@@ -306,14 +327,14 @@ export function QuestionInputs({
               aria-invalid={(showErrors && !identity.industry?.trim()) || undefined}
               value={identity.industry ?? ''}
               onChange={(e) => set({ industry: e.target.value })}
-              placeholder="e.g. Bakery, Dental clinic, Interior design studio"
+              placeholder={t.identity.industryPh}
             />
             <datalist id="industry-suggestions">
               {INDUSTRY_SUGGESTIONS.map((s) => (
                 <option key={s} value={s} />
               ))}
             </datalist>
-            <p className="field-hint">Pick a suggestion or type your own.</p>
+            <p className="field-hint">{t.identity.industryHint}</p>
           </div>
         </div>
       );
@@ -337,18 +358,30 @@ export function QuestionInputs({
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             {question.examples?.length ? (
               <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)', maxWidth: '52ch', lineHeight: 1.5 }}>
-                <span style={{ fontWeight: 600 }}>Examples: </span>
+                <span style={{ fontWeight: 600 }}>{t.text.examples}</span>
                 <em>{question.examples.join(' · ')}</em>
               </p>
             ) : (
               <span />
             )}
             {question.required && min > 0 && (
-              <span className="aakaar-mono" style={{ fontSize: 11.5, color: length >= min ? 'var(--success)' : 'var(--ink-muted)' }}>
-                {length >= min ? '✓ Enough detail' : `${length} / ${min} characters`}
+              <span
+                className="aakaar-mono"
+                style={{ fontSize: 11.5, color: length >= min ? 'var(--success)' : 'var(--ink-muted)' }}
+              >
+                {length >= min ? t.text.enough : t.text.count(length, min)}
               </span>
             )}
           </div>
+          {HINTED_QUESTIONS.has(question.id) && (
+            <FollowUpHints
+              questionId={question.id}
+              questionTitle={question.title}
+              answer={answer?.text ?? ''}
+              businessName={business.name}
+              industry={business.industry}
+            />
+          )}
           {voice}
         </div>
       );
@@ -388,6 +421,7 @@ export function QuestionInputs({
           files={answer?.files ?? []}
           links={answer?.links ?? []}
           onChangeFiles={(files) => onChange({ files })}
+          onPatchFile={onPatchFile}
           onChangeLinks={(links) => onChange({ links })}
           showRequired={showErrors}
         />
@@ -409,8 +443,8 @@ export function QuestionInputs({
             id="style-links"
             links={answer?.links ?? []}
             onChange={(links) => onChange({ links })}
-            label="Websites you admire (optional)"
-            placeholder="https://a-site-you-like.com"
+            label={t.style.links}
+            placeholder={t.style.linksPh}
           />
           {voice}
         </div>

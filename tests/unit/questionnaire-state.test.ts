@@ -5,6 +5,7 @@ import {
   computeQuestionnaireProgress,
   createInitialQuestionnaireState,
   dropMissingFiles,
+  toRemoteDraft,
   toStorableDraft,
   InMemoryQuestionnairePersistenceAdapter,
   questionnaireReducer,
@@ -25,7 +26,7 @@ function fillAllRequired(initial: ReturnType<typeof createInitialQuestionnaireSt
     { type: 'SET_ANSWER', questionId: 'q_website_goals', answer: { selectedOptions: ['visit_store'], updatedAt: now } },
     { type: 'SET_ANSWER', questionId: 'q_products_services', answer: { offerings: [{ id: 'o', name: 'Country Sourdough', price: 'INR 320' }], updatedAt: now } },
     { type: 'SET_ANSWER', questionId: 'q_contact_details', answer: { contact: { phone: '+91 98450 12345' }, updatedAt: now } },
-    { type: 'SET_ANSWER', questionId: 'q_business_materials', answer: { files: [{ id: 'img', name: 'shop.jpg', sizeBytes: 1, mimeType: 'image/jpeg', category: 'image' }], updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_business_materials', answer: { files: [{ id: 'img', name: 'shop.jpg', sizeBytes: 1, mimeType: 'image/jpeg', category: 'image', uploadStatus: 'uploaded', url: 'https://api.test/uploads/i/shop.jpg', r2ObjectKey: 'uploads/i/shop.jpg' }], updatedAt: now } },
     { type: 'SET_ANSWER', questionId: 'q_visual_style', answer: { selectedOptions: ['warm_welcoming'], updatedAt: now } },
   ];
   return answers.reduce(questionnaireReducer, initial);
@@ -116,6 +117,8 @@ describe('Aakaar Questionnaire State, Validation, Voice & Contract Mapping', () 
             sizeBytes: 1024,
             mimeType: 'application/pdf',
             category: 'pdf',
+            uploadStatus: 'uploaded',
+            url: 'https://api.test/uploads/x/menu.pdf',
           },
         ],
         links: ['https://instagram.com/morrowcrumb'],
@@ -342,5 +345,30 @@ describe('Discovery draft storage helpers', () => {
     expect(resumed.answers.q_business_materials?.files).toEqual([]);
     const materials = DISCOVERY_QUESTIONS.find((q) => q.id === 'q_business_materials')!;
     expect(validateQuestionAnswer(materials, resumed.answers.q_business_materials)).toContain('photo');
+  });
+
+  it('counts only photos that finished uploading, and patches async upload results', () => {
+    const now = new Date().toISOString();
+    const materials = DISCOVERY_QUESTIONS.find((q) => q.id === 'q_business_materials')!;
+    let state = createInitialQuestionnaireState('sess_upload');
+    state = questionnaireReducer(state, {
+      type: 'SET_ANSWER',
+      questionId: 'q_business_materials',
+      answer: { files: [{ id: 'p1', name: 'a.jpg', sizeBytes: 1, mimeType: 'image/jpeg', category: 'image', uploadStatus: 'uploading' }], updatedAt: now },
+    });
+    expect(validateQuestionAnswer(materials, state.answers.q_business_materials)).toContain('still uploading');
+    state = questionnaireReducer(state, { type: 'PATCH_FILE', questionId: 'q_business_materials', fileId: 'p1', patch: { uploadStatus: 'error' } });
+    expect(validateQuestionAnswer(materials, state.answers.q_business_materials)).toContain('Retry');
+    state = questionnaireReducer(state, {
+      type: 'PATCH_FILE',
+      questionId: 'q_business_materials',
+      fileId: 'p1',
+      patch: { uploadStatus: 'uploaded', url: 'https://api.test/uploads/p1/a.jpg', role: 'logo' },
+    });
+    expect(validateQuestionAnswer(materials, state.answers.q_business_materials)).toBeNull();
+    // Remote drafts carry only uploaded references, never file bytes
+    expect(toRemoteDraft(state).answers.q_business_materials?.files?.[0]?.url).toBe('https://api.test/uploads/p1/a.jpg');
+    // Uploaded references survive a reload even without the bytes
+    expect(dropMissingFiles(state).answers.q_business_materials?.files).toHaveLength(1);
   });
 });

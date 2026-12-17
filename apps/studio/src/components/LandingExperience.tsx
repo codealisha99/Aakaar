@@ -14,12 +14,12 @@ const STEPS = [
   {
     n: '01',
     title: 'Talk about your business',
-    body: 'Eleven calm questions, one at a time. Type or speak, in English, Hinglish or Hindi. No prompts, no jargon, no templates to pick.',
+    body: 'Eleven calm questions, one at a time, in English or हिंदी. Type or speak. Already have a website? We read it and fill in what we can.',
   },
   {
     n: '02',
     title: 'Show us what is real',
-    body: 'Upload your logo and real photos, your menu or price list. Your website is built around your business, not stock imagery.',
+    body: 'Upload your logo and real photos — straight from your phone, iPhone photos included. Your website is built around them, not stock imagery.',
   },
   {
     n: '03',
@@ -71,6 +71,18 @@ const FAQ = [
   {
     q: 'Can I answer by voice?',
     a: 'Yes. Most questions have a microphone option. You review the transcript before it is added, so nothing is saved without your approval.',
+  },
+  {
+    q: 'Can I answer in Hindi?',
+    a: 'Yes. Switch to हिंदी at the top of the questions and everything — questions, hints and voice input — works in Hindi. Mixed Hinglish is fine too.',
+  },
+  {
+    q: 'I already have a website. Do I start from scratch?',
+    a: 'No. Paste its link on the first question and we fill in what the page already says — name, description, phone, address, hours. You tick what is right before anything is used. (Instagram usually blocks automatic reading, so add those details by hand.)',
+  },
+  {
+    q: 'Can I start on my phone and finish on my laptop?',
+    a: 'Yes. Your answers are saved as you go, and “Continue on another device” gives you a private link that opens your answers anywhere, photos included.',
   },
   {
     q: 'How long does it take?',
@@ -139,6 +151,7 @@ export function LandingExperience() {
               <div className="hero-meta" data-gsap="hero-stagger">
                 <span>{DISCOVERY_QUESTIONS.length} questions</span>
                 <span>Type or speak</span>
+                <span lang="hi">English or हिंदी</span>
                 <span>About 6 minutes</span>
               </div>
             </div>

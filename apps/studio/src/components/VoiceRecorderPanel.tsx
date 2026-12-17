@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { transcribeAudio } from '../lib/discovery-api';
+import { useLocale } from '../lib/i18n';
 import {
-  BrowserSpeechTranscriptionService,
+  createDefaultTranscriptionService,
   type SpeechLanguageHint,
   type TranscriptionService,
   type VoiceInputState,
@@ -24,12 +26,13 @@ export function VoiceRecorderPanel({
   transcriptionService,
 }: VoiceRecorderPanelProps) {
   const service = useMemo(
-    () => transcriptionService ?? new BrowserSpeechTranscriptionService(),
+    () => transcriptionService ?? createDefaultTranscriptionService(transcribeAudio),
     [transcriptionService]
   );
 
   const [voiceState, setVoiceState] = useState<VoiceInputState>('ready');
-  const [language, setLanguage] = useState<SpeechLanguageHint>('en-IN');
+  const { locale, t } = useLocale();
+  const [language, setLanguage] = useState<SpeechLanguageHint>(locale === 'hi' ? 'hi-IN' : 'en-IN');
   const [draftTranscript, setDraftTranscript] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [waveTick, setWaveTick] = useState(0);
@@ -95,14 +98,7 @@ export function VoiceRecorderPanel({
     setVoiceState('ready');
   };
 
-  const statusLabel: Record<VoiceInputState, string> = {
-    ready: 'Speak naturally instead of typing',
-    recording: 'Listening — speak in English, Hindi, or mixed speech',
-    processing: 'Preparing your transcript…',
-    transcription_available: 'Review or edit your transcript before adding it',
-    transcription_failed: 'Voice capture could not complete',
-    permission_denied: 'Microphone permission is blocked',
-  };
+  const statusLabel: Record<VoiceInputState, string> = t.voice.status;
 
   return (
     <div
@@ -131,7 +127,7 @@ export function VoiceRecorderPanel({
               type="button"
               onClick={handleStop}
               className="aakaar-focus-ring"
-              aria-label="Stop recording"
+              aria-label={t.voice.stop}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -156,7 +152,7 @@ export function VoiceRecorderPanel({
                   backgroundColor: 'var(--danger)',
                 }}
               />
-              Stop recording
+              {t.voice.stop}
             </button>
           ) : (
             <button
@@ -164,7 +160,7 @@ export function VoiceRecorderPanel({
               onClick={handleStart}
               disabled={voiceState === 'processing'}
               className="aakaar-focus-ring"
-              aria-label="Speak your answer"
+              aria-label={t.voice.speak}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -197,7 +193,7 @@ export function VoiceRecorderPanel({
                   strokeLinecap="round"
                 />
               </svg>
-              {voiceState === 'processing' ? 'Processing…' : 'Speak your answer'}
+              {voiceState === 'processing' ? t.voice.processing : t.voice.speak}
             </button>
           )}
 
@@ -207,9 +203,9 @@ export function VoiceRecorderPanel({
         </div>
 
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
-          <span style={{ color: 'var(--ink-muted)' }}>Language:</span>
+          <span style={{ color: 'var(--ink-muted)' }}>{t.voice.language}</span>
           <select
-            aria-label="Speech language"
+            aria-label={t.voice.language}
             value={language}
             onChange={(e) => setLanguage(e.target.value as SpeechLanguageHint)}
             disabled={voiceState === 'recording'}
@@ -292,15 +288,15 @@ export function VoiceRecorderPanel({
             }}
           >
             {voiceState === 'transcription_available'
-              ? 'Transcript (you can edit this before accepting):'
-              : 'Live transcript:'}
+              ? t.voice.reviewLabel
+              : t.voice.liveLabel}
           </label>
           <textarea
-            aria-label="Voice transcript"
+            aria-label={t.voice.liveLabel}
             value={draftTranscript}
             onChange={(e) => setDraftTranscript(e.target.value)}
             rows={3}
-            placeholder="Your spoken words will appear here…"
+            placeholder={t.voice.placeholder}
             className="aakaar-focus-ring"
             style={{
               width: '100%',
@@ -333,7 +329,7 @@ export function VoiceRecorderPanel({
                   cursor: 'pointer',
                 }}
               >
-                Use this transcript
+                {t.voice.accept}
               </button>
               <button
                 type="button"
@@ -350,7 +346,7 @@ export function VoiceRecorderPanel({
                   cursor: 'pointer',
                 }}
               >
-                Discard
+                {t.voice.discard}
               </button>
             </div>
           )}

@@ -1,9 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { type Dictionary, useLocale } from '../lib/i18n';
 import type { NormalizationResult } from '../lib/questionnaire/business-spec-mapper';
-import type { QuestionAnswer, QuestionnaireState } from '../lib/questionnaire/questionnaire-state';
+import {
+  type QuestionAnswer,
+  type QuestionnaireState,
+  type UploadedMaterialItem,
+  usableImages,
+} from '../lib/questionnaire/questionnaire-state';
 import { DISCOVERY_QUESTIONS, type DiscoveryQuestion } from '../lib/questionnaire/questions';
+import { localizeQuestion } from '../lib/questionnaire/questions-hi';
 import { GenerateWebsiteButton } from './GenerateWebsiteButton';
 
 interface DiscoverySummaryProps {
@@ -14,7 +21,7 @@ interface DiscoverySummaryProps {
   onGenerationStarted?: () => void;
 }
 
-function describeAnswer(q: DiscoveryQuestion, ans: QuestionAnswer | undefined): string[] {
+function describeAnswer(q: DiscoveryQuestion, ans: QuestionAnswer | undefined, t: Dictionary): string[] {
   if (!ans) return [];
   const lines: string[] = [];
   if (ans.identity?.businessName) {
@@ -33,11 +40,13 @@ function describeAnswer(q: DiscoveryQuestion, ans: QuestionAnswer | undefined): 
       .filter(Boolean);
     if (c.length) lines.push(c.join(' · '));
   }
-  if (ans.files?.length) {
-    const images = ans.files.filter((f) => f.category === 'image').length;
-    const others = ans.files.length - images;
+  const uploaded = (ans.files ?? []).filter((f) => f.uploadStatus === 'uploaded');
+  if (uploaded.length) {
+    const images = uploaded.filter((f) => f.category === 'image');
     lines.push(
-      `${images} photo${images === 1 ? '' : 's'}${others ? ` and ${others} other file${others === 1 ? '' : 's'}` : ''}: ${ans.files.map((f) => f.name).join(', ')}`
+      `${t.summary.files(images.length, uploaded.length - images.length)}: ${uploaded
+        .map((f) => (f.role === 'logo' ? `${f.name} (${t.materials.isLogo})` : f.name))
+        .join(', ')}`
     );
   }
   if (ans.links?.length) lines.push(ans.links.join(', '));
@@ -46,37 +55,38 @@ function describeAnswer(q: DiscoveryQuestion, ans: QuestionAnswer | undefined): 
 }
 
 export function DiscoverySummary({ state, normalization, onEdit, onBack, onGenerationStarted }: DiscoverySummaryProps) {
+  const { locale, t } = useLocale();
   const identity = state.answers.q_business_identity?.identity;
-  const photos = (state.answers.q_business_materials?.files ?? []).filter((f) => f.category === 'image' && f.file);
+  const photos = usableImages(state.answers.q_business_materials?.files);
 
   return (
     <section data-testid="questionnaire-summary" aria-labelledby="summary-heading">
-      <p className="eyebrow">Review · everything in your words</p>
+      <p className="eyebrow">{t.summary.eyebrow}</p>
       <h1 id="summary-heading" className="aakaar-display" style={{ fontSize: 'clamp(36px, 5vw, 56px)', margin: '0 0 14px' }}>
         {identity?.businessName ? (
           <>
-            Here&rsquo;s <em>{identity.businessName}</em>, as you described it.
+            {t.summary.titleBefore}
+            <em>{identity.businessName}</em>
+            {t.summary.titleAfter}
           </>
         ) : (
-          'Here’s your business, as you described it.'
+          t.summary.titleGeneric
         )}
       </h1>
-      <p className="disc-desc">
-        Nothing has been rewritten or invented. Check each answer, edit anything that isn&rsquo;t
-        right, then start your build.
-      </p>
+      <p className="disc-desc">{t.summary.body}</p>
 
       {photos.length > 0 && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 24, overflowX: 'auto' }}>
           {photos.slice(0, 6).map((f) => (
-            <SummaryThumb key={f.id} file={f.file!} name={f.name} />
+            <SummaryThumb key={f.id} item={f} />
           ))}
         </div>
       )}
 
       <div className="card" style={{ overflow: 'hidden', marginBottom: 28 }}>
-        {DISCOVERY_QUESTIONS.map((q, idx) => {
-          const lines = describeAnswer(q, state.answers[q.id]);
+        {DISCOVERY_QUESTIONS.map((raw, idx) => {
+          const q = localizeQuestion(raw, locale);
+          const lines = describeAnswer(q, state.answers[q.id], t);
           const skipped = state.skippedIds.includes(q.id);
           return (
             <div
@@ -103,11 +113,11 @@ export function DiscoverySummary({ state, normalization, onEdit, onBack, onGener
                     color: lines.length ? 'var(--ink-primary)' : 'var(--ink-muted)',
                   }}
                 >
-                  {lines.length ? lines.join('\n') : skipped ? 'Skipped — we’ll leave this out' : 'Not provided'}
+                  {lines.length ? lines.join('\n') : skipped ? t.summary.skipped : t.summary.notProvided}
                 </div>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onEdit(idx)} aria-label={`Edit: ${q.title}`}>
-                Edit
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onEdit(idx)} aria-label={t.summary.editLabel(q.title)}>
+                {t.summary.edit}
               </button>
             </div>
           );
@@ -117,25 +127,27 @@ export function DiscoverySummary({ state, normalization, onEdit, onBack, onGener
       <GenerateWebsiteButton normalization={normalization} onStarted={onGenerationStarted} />
 
       <button type="button" className="btn btn-text" onClick={onBack}>
-        ← Back to last question
+        {t.summary.back}
       </button>
     </section>
   );
 }
 
-function SummaryThumb({ file, name }: { file: File; name: string }) {
-  const [src, setSrc] = useState('');
+/** Local bytes when this browser has them, otherwise the uploaded copy (e.g. a draft opened on another device). */
+function SummaryThumb({ item }: { item: UploadedMaterialItem }) {
+  const [src, setSrc] = useState(item.file ? '' : item.url ?? '');
   useEffect(() => {
-    const url = URL.createObjectURL(file);
+    if (!item.file) return;
+    const url = URL.createObjectURL(item.file);
     setSrc(url);
     return () => URL.revokeObjectURL(url);
-  }, [file]);
+  }, [item.file]);
   if (!src) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
-      alt={name}
+      alt={item.name}
       style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 12, border: '1px solid var(--border-hairline)', flexShrink: 0 }}
     />
   );
