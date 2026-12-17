@@ -20,6 +20,7 @@
     "@aakaar/agents": "workspace:*",
     "@aakaar/ai": "workspace:*",
     "@aakaar/database": "workspace:*",
+    "@aakaar/design-kit": "workspace:*",
     "@aakaar/sandbox": "workspace:*",
     "@aakaar/shared": "workspace:*",
     "@aakaar/tools": "workspace:*"

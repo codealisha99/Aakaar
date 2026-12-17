@@ -1,0 +1,59 @@
+<section class="proof-stats-band k-section" data-kit-section="proof-stats-band" aria-labelledby="proof-stats-band-title">
+  <div class="k-container proof-stats-band__inner">
+    <header class="proof-stats-band__head" data-reveal>
+      <p class="k-eyebrow">By the numbers</p>
+      <h2 id="proof-stats-band-title" class="proof-stats-band__title">Fourteen years of early mornings, <em>measured</em> honestly.</h2>
+    </header>
+    <dl class="proof-stats-band__grid" data-reveal-group>
+      <div class="proof-stats-band__stat" data-reveal>
+        <dt class="proof-stats-band__label">Years baking in Portland</dt>
+        <dd class="proof-stats-band__value"><span data-count-to="14">14</span></dd>
+      </div>
+      <div class="proof-stats-band__stat" data-reveal>
+        <dt class="proof-stats-band__label">Partner farms, all within 80 miles</dt>
+        <dd class="proof-stats-band__value"><span data-count-to="42">42</span></dd>
+      </div>
+      <div class="proof-stats-band__stat" data-reveal>
+        <dt class="proof-stats-band__label">Orders collected on time</dt>
+        <dd class="proof-stats-band__value"><span data-count-to="98.6">98.6</span><span class="proof-stats-band__unit" aria-hidden="true">%</span></dd>
+      </div>
+      <div class="proof-stats-band__stat" data-reveal>
+        <dt class="proof-stats-band__label">Average rating across 1,200 reviews</dt>
+        <dd class="proof-stats-band__value"><span data-count-to="4.9">4.9</span><span class="proof-stats-band__unit" aria-hidden="true">/5</span></dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<style>
+.proof-stats-band__inner { display: grid; gap: clamp(2.5rem, 5vw, 4rem); }
+.proof-stats-band__head { display: grid; gap: 1rem; max-width: 40rem; }
+.proof-stats-band__title { font-size: var(--k-step-4); }
+.proof-stats-band__title em { color: var(--k-accent-text); }
+.proof-stats-band__grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: var(--k-border) solid var(--k-ink);
+}
+@media (min-width: 900px) { .proof-stats-band__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.proof-stats-band__stat {
+  display: flex; flex-direction: column-reverse; justify-content: space-between; gap: 2.5rem;
+  padding: clamp(1.5rem, 3vw, 2.25rem) clamp(1rem, 2.4vw, 2rem) clamp(1.5rem, 3vw, 2.25rem) 0;
+  border-bottom: var(--k-border) solid var(--k-line);
+  container-type: inline-size;
+}
+.proof-stats-band__stat + .proof-stats-band__stat { padding-left: clamp(1rem, 2.4vw, 2rem); border-left: var(--k-border) solid var(--k-line); }
+@media (max-width: 899px) {
+  .proof-stats-band__stat:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .proof-stats-band__stat:nth-child(even) { padding-left: clamp(1rem, 4vw, 1.5rem); }
+}
+.proof-stats-band__label { color: var(--k-ink-muted); font-size: var(--k-step--1); line-height: 1.4; max-width: 22ch; }
+.proof-stats-band__value {
+  margin: 0; display: flex; align-items: flex-start; gap: 0.1em;
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight);
+  /* Sized to the cell so wide display faces never collide with the next stat. */
+  font-size: min(clamp(3.25rem, 7vw, 6.25rem), 34cqi); line-height: 0.9;
+  letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform);
+  font-variant-numeric: tabular-nums; font-feature-settings: 'lnum';
+}
+.proof-stats-band__unit { font-size: 0.32em; line-height: 1; margin-top: 0.12em; color: var(--k-accent-text); }
+</style>

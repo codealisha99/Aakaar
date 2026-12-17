@@ -1,0 +1,56 @@
+<section class="hero-editorial-split k-section" data-kit-section="hero-editorial-split" aria-labelledby="hero-editorial-split-title">
+  <div class="k-container hero-editorial-split__grid">
+    <div class="hero-editorial-split__copy" data-reveal-group>
+      <p class="k-eyebrow hero-editorial-split__eyebrow" data-reveal><span class="hero-editorial-split__dot" aria-hidden="true"></span>Est. 2014 · Portland, Oregon</p>
+      <h1 id="hero-editorial-split-title" class="hero-editorial-split__title" data-reveal>Bread worth <em>waking up</em> early for.</h1>
+      <p class="k-lede hero-editorial-split__lede" data-reveal>Slow-fermented sourdough, laminated pastries and single-origin coffee, baked in small batches every morning on Hearthstone Lane.</p>
+      <div class="hero-editorial-split__actions" data-reveal>
+        <a class="k-btn" href="#menu">See today’s bake
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="k-btn k-btn--ghost" href="#visit">Plan a visit</a>
+      </div>
+      <dl class="hero-editorial-split__facts" data-reveal>
+        <div><dt>Open</dt><dd>Tue–Sun, 7am–3pm</dd></div>
+        <div><dt>Bake</dt><dd>Fresh at 6:30am</dd></div>
+      </dl>
+    </div>
+    <figure class="hero-editorial-split__figure" data-reveal="scale">
+      <div class="k-media hero-editorial-split__media">
+        <img src="kit-art:portrait" alt="Golden sourdough loaves cooling on a wooden rack" width="1200" height="1500" fetchpriority="high">
+      </div>
+      <figcaption class="k-small k-muted hero-editorial-split__caption">Country sourdough, 36-hour ferment.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+.hero-editorial-split { padding-block: clamp(2.5rem, 6vw, 5rem) var(--k-section); }
+.hero-editorial-split__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(2.5rem, 6vw, 6rem);
+  align-items: end;
+}
+.hero-editorial-split__copy { display: grid; gap: clamp(1.25rem, 2.4vw, 2rem); padding-bottom: clamp(0rem, 3vw, 3rem); }
+.hero-editorial-split__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--k-accent); }
+.hero-editorial-split__title { font-size: clamp(3rem, 7.4vw, 7.25rem); max-width: 11ch; }
+.hero-editorial-split__title em { color: var(--k-accent-text); }
+.hero-editorial-split__lede { max-width: 34ch; }
+.hero-editorial-split__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.hero-editorial-split__facts {
+  display: flex; flex-wrap: wrap; gap: 0 clamp(1.5rem, 4vw, 3rem);
+  padding-top: 1.25rem; border-top: var(--k-border) solid var(--k-line); margin-top: 0.5rem;
+}
+.hero-editorial-split__facts div { display: grid; gap: 0.15rem; }
+.hero-editorial-split__facts dt { font-size: var(--k-step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted); }
+.hero-editorial-split__facts dd { margin: 0; font-weight: 500; }
+.hero-editorial-split__figure { display: grid; gap: 0.75rem; }
+.hero-editorial-split__media { aspect-ratio: 4 / 5; border-radius: var(--k-radius-lg); }
+.hero-editorial-split__caption { padding-left: 0.75rem; border-left: var(--k-border) solid var(--k-accent); }
+
+@media (max-width: 860px) {
+  .hero-editorial-split__grid { grid-template-columns: 1fr; }
+  .hero-editorial-split__media { aspect-ratio: 4 / 4.2; }
+}
+</style>

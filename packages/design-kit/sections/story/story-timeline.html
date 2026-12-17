@@ -1,0 +1,69 @@
+<section class="story-timeline k-section" data-kit-section="story-timeline" aria-labelledby="story-timeline-title">
+  <div class="k-container">
+    <header class="story-timeline__head" data-reveal>
+      <p class="k-eyebrow">Our story</p>
+      <h2 id="story-timeline-title" class="story-timeline__title">Fourteen years, one oven at a time.</h2>
+    </header>
+    <ol role="list" class="story-timeline__list" data-reveal-group>
+      <li class="story-timeline__item" data-reveal>
+        <time class="story-timeline__year" datetime="2014">2014</time>
+        <div class="story-timeline__body">
+          <h3>A garage and a secondhand oven</h3>
+          <p>Six loaves a day, sold from a folding table at the Saturday market.</p>
+        </div>
+      </li>
+      <li class="story-timeline__item" data-reveal>
+        <time class="story-timeline__year" datetime="2017">2017</time>
+        <div class="story-timeline__body">
+          <h3>The shop on Hearthstone Lane</h3>
+          <p>A storefront with a proper deck oven, and the first morning queue.</p>
+        </div>
+      </li>
+      <li class="story-timeline__item" data-reveal>
+        <time class="story-timeline__year" datetime="2020">2020</time>
+        <div class="story-timeline__body">
+          <h3>Wholesale to the valley</h3>
+          <p>Weekly drops to twelve cafés, with the same ferment and the same crust.</p>
+        </div>
+      </li>
+      <li class="story-timeline__item" data-reveal>
+        <time class="story-timeline__year" datetime="2026">2026</time>
+        <div class="story-timeline__body">
+          <h3>Forty-two farms, one rule</h3>
+          <p>Every flour supplier is within eighty miles. The first batch still goes in at 4am.</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.story-timeline__head { display: grid; gap: 1rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); max-width: 40rem; }
+.story-timeline__title { font-size: var(--k-step-4); }
+.story-timeline__list { position: relative; display: grid; max-width: 58rem; }
+.story-timeline__item {
+  position: relative; display: grid; gap: 0.5rem clamp(1.5rem, 4vw, 4rem);
+  padding: 0 0 clamp(2.25rem, 4.5vw, 3.5rem) clamp(2rem, 4vw, 3rem);
+}
+@media (min-width: 720px) { .story-timeline__item { grid-template-columns: minmax(8rem, 0.45fr) minmax(0, 1fr); } }
+/* Node on the rule */
+.story-timeline__item::before {
+  content: ''; position: absolute; left: 0; top: 0.5em; width: 0.9rem; height: 0.9rem;
+  border-radius: var(--k-btn-radius); background: var(--k-accent); box-shadow: 0 0 0 var(--k-border) var(--k-bg), 0 0 0 calc(var(--k-border) * 2 + 0.05rem) var(--k-line);
+  transform: translateX(calc(-50% + 0.45rem));
+}
+/* Rule running down between nodes */
+.story-timeline__item::after {
+  content: ''; position: absolute; left: calc(0.45rem - var(--k-border) / 2); top: 1.6rem; bottom: 0;
+  width: var(--k-border); background: var(--k-line);
+}
+.story-timeline__item:last-child::after { display: none; }
+.story-timeline__year {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-style: var(--k-display-style);
+  font-size: clamp(2.25rem, 4.6vw, 3.75rem); line-height: 0.95; letter-spacing: var(--k-display-tracking);
+  text-transform: var(--k-display-transform); color: var(--k-ink);
+}
+.story-timeline__body { display: grid; gap: 0.5rem; align-content: start; }
+.story-timeline__body h3 { font-size: var(--k-step-2); }
+.story-timeline__body p { color: var(--k-ink-muted); max-width: 42ch; }
+</style>

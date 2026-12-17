@@ -1,0 +1,65 @@
+<section class="pricing-single-offer k-section" data-kit-section="pricing-single-offer" aria-labelledby="pricing-single-offer-title">
+  <div class="k-container">
+    <article class="pricing-single-offer__panel k-card" data-reveal>
+      <div class="pricing-single-offer__price-col">
+        <p class="k-eyebrow">The Weekend Course</p>
+        <h2 id="pricing-single-offer-title" class="pricing-single-offer__title">Learn to bake <em>the bread</em> we bake.</h2>
+        <p class="pricing-single-offer__amount" aria-label="$480 one time">
+          <span class="pricing-single-offer__currency" aria-hidden="true">$</span><span class="pricing-single-offer__num" aria-hidden="true">480</span>
+        </p>
+        <p class="k-small k-muted">One payment, eight weeks of Saturday mornings. Five places each season.</p>
+        <a class="k-btn pricing-single-offer__cta" href="#enrol">Reserve a place</a>
+        <p class="pricing-single-offer__guarantee">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>Not for you after two sessions? Full refund, no questions.</span>
+        </p>
+      </div>
+
+      <div class="pricing-single-offer__detail-col">
+        <h3 class="pricing-single-offer__included-title">What is included</h3>
+        <ul role="list" class="pricing-single-offer__list">
+          <li><span class="pricing-single-offer__tick" aria-hidden="true"></span>Eight three-hour sessions, small groups of five</li>
+          <li><span class="pricing-single-offer__tick" aria-hidden="true"></span>Starter kit: banneton, bench knife and a cast-iron pan</li>
+          <li><span class="pricing-single-offer__tick" aria-hidden="true"></span>Our house sourdough starter, to take home</li>
+          <li><span class="pricing-single-offer__tick" aria-hidden="true"></span>Recipe book with every formula we teach</li>
+          <li><span class="pricing-single-offer__tick" aria-hidden="true"></span>A free loaf every week you attend</li>
+        </ul>
+        <figure class="pricing-single-offer__figure">
+          <div class="k-media pricing-single-offer__media">
+            <img src="kit-art:landscape:3" alt="Hands shaping dough on a floured wooden bench" width="1600" height="1000" loading="lazy">
+          </div>
+        </figure>
+      </div>
+    </article>
+  </div>
+</section>
+
+<style>
+.pricing-single-offer__panel {
+  display: grid; gap: 0; padding: 0; overflow: hidden;
+  border-radius: var(--k-radius-lg);
+}
+@media (min-width: 900px) { .pricing-single-offer__panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+
+.pricing-single-offer__price-col { display: grid; gap: 1.25rem; align-content: start; padding: clamp(2rem, 5vw, 4rem); }
+.pricing-single-offer__title { font-size: clamp(2.2rem, 4.4vw, 3.6rem); }
+.pricing-single-offer__title em { color: var(--k-accent-text); }
+.pricing-single-offer__amount { display: flex; align-items: flex-start; gap: 0.15rem; margin-top: 0.5rem; font-family: var(--k-font-display); font-weight: var(--k-display-weight); line-height: 0.9; letter-spacing: var(--k-display-tracking); }
+.pricing-single-offer__currency { font-size: clamp(1.5rem, 3vw, 2.25rem); margin-top: 0.4rem; color: var(--k-accent-text); }
+.pricing-single-offer__num { font-size: clamp(5rem, 11vw, 9rem); }
+.pricing-single-offer__cta { justify-self: start; min-height: 3.25rem; padding-inline: 2em; }
+.pricing-single-offer__guarantee {
+  display: flex; align-items: center; gap: 0.75rem; max-width: 40ch;
+  padding-top: 1.25rem; border-top: var(--k-border) dashed var(--k-line);
+  font-size: var(--k-step--1); color: var(--k-ink-muted);
+}
+.pricing-single-offer__guarantee svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--k-accent-text); }
+
+.pricing-single-offer__detail-col { display: grid; gap: 1.75rem; align-content: start; padding: clamp(2rem, 5vw, 4rem); background: var(--k-surface-2); }
+.pricing-single-offer__included-title { font-size: var(--k-step-1); font-family: var(--k-font-body); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.pricing-single-offer__list { display: grid; gap: 0.9rem; }
+.pricing-single-offer__list li { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: start; line-height: 1.5; }
+.pricing-single-offer__tick { width: 0.6rem; height: 0.6rem; margin-top: 0.5em; border-radius: 50%; background: var(--k-accent); }
+.pricing-single-offer__figure { margin: 0; }
+.pricing-single-offer__media { aspect-ratio: 16 / 9; border-radius: var(--k-radius); }
+</style>

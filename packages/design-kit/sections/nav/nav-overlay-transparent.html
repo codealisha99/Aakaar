@@ -1,0 +1,77 @@
+<header class="nav-overlay-transparent" data-kit-section="nav-overlay-transparent">
+  <div class="k-container nav-overlay-transparent__inner">
+    <a class="nav-overlay-transparent__brand" href="/" aria-label="Harbor &amp; Pine home">Harbor &amp; Pine</a>
+    <button class="nav-overlay-transparent__toggle" type="button" aria-expanded="false" aria-controls="nav-overlay-transparent-menu" data-nav-toggle>
+      <span class="k-sr-only">Menu</span>
+      <span class="nav-overlay-transparent__burger" aria-hidden="true"></span>
+    </button>
+    <nav class="nav-overlay-transparent__menu" id="nav-overlay-transparent-menu" aria-label="Main">
+      <ul role="list" class="nav-overlay-transparent__links">
+        <li><a class="k-link" href="#menu">Menu</a></li>
+        <li><a class="k-link" href="#rooms">Rooms</a></li>
+        <li><a class="k-link" href="#story">Our story</a></li>
+        <li><a class="k-link" href="#visit">Visit</a></li>
+      </ul>
+      <a class="k-btn nav-overlay-transparent__cta" href="#reserve">Reserve a table</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+/* Sits over the hero (position absolute, no background). Light text uses the always-dark shade/on-shade
+   pair, which is contrast-safe in every preset; a soft primary wash keeps it readable over photos. */
+.nav-overlay-transparent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  color: var(--k-on-shade);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--k-shade) 52%, transparent), transparent);
+}
+.nav-overlay-transparent__inner { display: flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 6rem; }
+.nav-overlay-transparent__brand {
+  font-family: var(--k-font-display);
+  font-weight: var(--k-display-weight);
+  font-size: var(--k-step-1);
+  letter-spacing: var(--k-display-tracking);
+  text-transform: var(--k-display-transform);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav-overlay-transparent__menu { display: flex; align-items: center; gap: clamp(1.5rem, 3vw, 2.75rem); }
+.nav-overlay-transparent__links { display: flex; gap: clamp(1.25rem, 2.4vw, 2.1rem); font-size: var(--k-step--1); font-weight: 500; letter-spacing: 0.03em; }
+.nav-overlay-transparent__links a { min-height: 44px; display: inline-flex; align-items: center; }
+.nav-overlay-transparent__cta {
+  --_bg: var(--k-on-shade); --_fg: var(--k-shade); --_bd: var(--k-on-shade);
+  min-height: 2.6rem; padding: 0.6em 1.2em; font-size: var(--k-step--1);
+}
+.nav-overlay-transparent__cta:hover { --_bg: transparent; --_fg: var(--k-on-shade); }
+.nav-overlay-transparent__toggle { display: none; }
+
+@media (max-width: 860px) {
+  .nav-overlay-transparent__toggle {
+    display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+    background: none; border: 0; padding: 0; margin-right: -0.5rem; z-index: 2; color: inherit;
+  }
+  .nav-overlay-transparent__burger, .nav-overlay-transparent__burger::before, .nav-overlay-transparent__burger::after {
+    display: block; width: 1.4rem; height: 2px; background: currentColor; transition: transform 300ms var(--k-ease), opacity 200ms;
+  }
+  .nav-overlay-transparent__burger { position: relative; }
+  .nav-overlay-transparent__burger::before, .nav-overlay-transparent__burger::after { content: ''; position: absolute; left: 0; }
+  .nav-overlay-transparent__burger::before { top: -7px; }
+  .nav-overlay-transparent__burger::after { top: 7px; }
+  [aria-expanded='true'] .nav-overlay-transparent__burger { background: transparent; }
+  [aria-expanded='true'] .nav-overlay-transparent__burger::before { transform: translateY(7px) rotate(45deg); }
+  [aria-expanded='true'] .nav-overlay-transparent__burger::after { transform: translateY(-7px) rotate(-45deg); }
+  [aria-expanded='true'] { color: var(--k-ink); }
+  .nav-overlay-transparent__menu {
+    position: fixed; inset: 0; flex-direction: column; align-items: flex-start; justify-content: center;
+    gap: 2.5rem; padding: var(--k-gutter); background: var(--k-bg); color: var(--k-ink);
+    opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 300ms;
+  }
+  .nav-overlay-transparent__menu[data-open] { opacity: 1; visibility: visible; }
+  .nav-overlay-transparent__links { flex-direction: column; gap: 1rem; font-family: var(--k-font-display); font-size: var(--k-step-4); letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform); }
+  .nav-overlay-transparent__cta { --_bg: var(--k-primary); --_fg: var(--k-on-primary); --_bd: var(--k-primary); min-height: 3rem; font-size: var(--k-step-0); }
+}
+</style>

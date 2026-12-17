@@ -1,0 +1,50 @@
+<section class="cta-newsletter k-section" data-kit-section="cta-newsletter" aria-labelledby="cta-newsletter-title">
+  <div class="k-container">
+    <div class="cta-newsletter__panel k-surface-2" data-reveal>
+      <div class="cta-newsletter__copy">
+        <p class="k-eyebrow">The Thursday letter</p>
+        <h2 id="cta-newsletter-title" class="cta-newsletter__title">Notes from the oven, <em>once a week.</em></h2>
+        <p class="k-lede cta-newsletter__lede">Seasonal menus, the bake we are testing, and first pick of the limited runs.</p>
+      </div>
+      <form class="cta-newsletter__form" action="/subscribe" method="post" aria-describedby="cta-newsletter-privacy">
+        <div class="k-field">
+          <label class="k-label" for="cta-newsletter-email">Email address</label>
+          <div class="cta-newsletter__row">
+            <input class="k-input cta-newsletter__input" id="cta-newsletter-email" name="email" type="email" required autocomplete="email" spellcheck="false">
+            <button class="k-btn cta-newsletter__submit" type="submit">Subscribe</button>
+          </div>
+        </div>
+        <p class="k-small k-muted cta-newsletter__privacy" id="cta-newsletter-privacy">No spam, ever. We only use your address for this letter, and you can unsubscribe in one click. <a class="k-link" href="/privacy">Privacy policy</a></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+.cta-newsletter__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  padding: clamp(2rem, 5.5vw, 4.5rem);
+  border-radius: var(--k-radius-lg);
+  border: var(--k-border) solid var(--k-line);
+}
+.cta-newsletter__copy { display: grid; gap: 1rem; }
+.cta-newsletter__title { font-size: clamp(2.2rem, 3.9vw, 3.6rem); max-width: 16ch; }
+.cta-newsletter__title em { color: var(--k-accent-text); font-style: italic; }
+.cta-newsletter__lede { max-width: 40ch; }
+.cta-newsletter__form { display: grid; gap: 0.9rem; }
+.cta-newsletter__row { display: flex; gap: 0.5rem; }
+.cta-newsletter__input { flex: 1 1 auto; min-width: 0; min-height: 3.25rem; }
+.cta-newsletter__submit { min-height: 3.25rem; padding-inline: 1.6em; }
+.cta-newsletter__privacy { max-width: 46ch; }
+
+@media (max-width: 820px) {
+  .cta-newsletter__panel { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .cta-newsletter__row { flex-direction: column; }
+  .cta-newsletter__submit { width: 100%; }
+}
+</style>

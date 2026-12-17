@@ -1,0 +1,58 @@
+<section class="hero-oversized-type k-section" data-kit-section="hero-oversized-type" aria-labelledby="hero-oversized-type-title">
+  <div class="k-container">
+    <div class="hero-oversized-type__meta" data-reveal>
+      <span>Harbor &amp; Pine — Studio &amp; Kitchen</span>
+      <span>Portland, OR</span>
+      <span>Booking open for Autumn</span>
+    </div>
+    <h1 id="hero-oversized-type-title" class="hero-oversized-type__title" data-reveal>
+      Honest food, <span class="hero-oversized-type__chip"><img src="kit-art:square:2" alt="" width="1200" height="1200" loading="eager"></span> slowly made.
+    </h1>
+    <div class="hero-oversized-type__foot" data-reveal>
+      <p class="k-lede hero-oversized-type__lede">We cook seasonal menus over open fire and set the room for people who stay past dessert. Small, specific and unhurried.</p>
+      <div class="hero-oversized-type__actions">
+        <a class="k-btn" href="#reserve">Reserve a table</a>
+        <a class="k-link" href="#menu">Read the menu</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.hero-oversized-type { padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(4rem, 9vw, 7rem); overflow: hidden; }
+.hero-oversized-type__meta {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem;
+  padding-bottom: 1rem; border-bottom: var(--k-border) solid var(--k-line);
+  font-size: var(--k-step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted);
+}
+.hero-oversized-type__title {
+  font-size: clamp(3.4rem, 12.4vw, 13.5rem);
+  line-height: 0.9;
+  letter-spacing: calc(var(--k-display-tracking) * 1.2);
+  margin: clamp(1.5rem, 4vw, 3rem) 0 0;
+  text-wrap: balance;
+  max-width: none;
+}
+.hero-oversized-type__chip {
+  display: inline-block;
+  width: 1.9em; height: 0.82em;
+  margin: 0 0.04em; vertical-align: baseline;
+  border-radius: calc(var(--k-radius-lg) + 999px) / 999px;
+  overflow: hidden; position: relative; top: 0.06em;
+  background: var(--k-surface-2);
+}
+.hero-oversized-type__chip img { width: 100%; height: 100%; object-fit: cover; }
+.hero-oversized-type__foot {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end;
+  gap: 1.5rem clamp(2rem, 6vw, 6rem); margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+.hero-oversized-type__lede { max-width: 46ch; }
+.hero-oversized-type__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
+.hero-oversized-type__actions .k-link { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+
+@media (max-width: 860px) {
+  .hero-oversized-type__meta span:nth-child(2) { display: none; }
+  .hero-oversized-type__foot { grid-template-columns: 1fr; }
+  .hero-oversized-type__actions .k-btn { width: 100%; }
+}
+</style>

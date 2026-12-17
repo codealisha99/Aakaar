@@ -1,0 +1,76 @@
+<section class="team-portrait-grid k-section" data-kit-section="team-portrait-grid" aria-labelledby="team-portrait-grid-title">
+  <div class="k-container">
+    <header class="team-portrait-grid__head" data-reveal>
+      <p class="k-eyebrow">The people</p>
+      <h2 id="team-portrait-grid-title" class="team-portrait-grid__title">The hands behind <em>every loaf.</em></h2>
+      <p class="k-lede">A small crew that starts before the streets wake up, and mostly stays until the last tray is sold out.</p>
+    </header>
+    <ul role="list" class="team-portrait-grid__grid" data-reveal-group>
+      <li class="team-portrait-grid__item" data-reveal>
+        <figure class="team-portrait-grid__figure">
+          <div class="k-media team-portrait-grid__media">
+            <img src="kit-art:portrait:1" alt="Portrait of Maya Chen, head baker, in a floured apron" width="800" height="1000" loading="lazy">
+          </div>
+          <figcaption class="team-portrait-grid__caption">
+            <span class="team-portrait-grid__name">Maya Chen</span>
+            <span class="k-eyebrow team-portrait-grid__role">Head baker</span>
+          </figcaption>
+        </figure>
+      </li>
+      <li class="team-portrait-grid__item" data-reveal>
+        <figure class="team-portrait-grid__figure">
+          <div class="k-media team-portrait-grid__media">
+            <img src="kit-art:portrait:2" alt="Portrait of Tomás Ruiz, pastry lead, smiling by the proofing racks" width="800" height="1000" loading="lazy">
+          </div>
+          <figcaption class="team-portrait-grid__caption">
+            <span class="team-portrait-grid__name">Tomás Ruiz</span>
+            <span class="k-eyebrow team-portrait-grid__role">Pastry lead</span>
+          </figcaption>
+        </figure>
+      </li>
+      <li class="team-portrait-grid__item" data-reveal>
+        <figure class="team-portrait-grid__figure">
+          <div class="k-media team-portrait-grid__media">
+            <img src="kit-art:portrait:3" alt="Portrait of Priya Nair, coffee and front of house, behind the counter" width="800" height="1000" loading="lazy">
+          </div>
+          <figcaption class="team-portrait-grid__caption">
+            <span class="team-portrait-grid__name">Priya Nair</span>
+            <span class="k-eyebrow team-portrait-grid__role">Coffee &amp; front of house</span>
+          </figcaption>
+        </figure>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.team-portrait-grid__head { display: grid; gap: 1rem; max-width: 46rem; margin-bottom: clamp(2.5rem, 6vw, 4.5rem); }
+.team-portrait-grid__title { font-size: clamp(2.6rem, 5.6vw, 5.25rem); max-width: 14ch; }
+.team-portrait-grid__title em { color: var(--k-accent-text); }
+.team-portrait-grid__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  align-items: start;
+}
+.team-portrait-grid__item:nth-child(2) { margin-top: clamp(3rem, 8vw, 7rem); }
+.team-portrait-grid__figure { display: grid; gap: 1rem; margin: 0; }
+.team-portrait-grid__media { aspect-ratio: 4 / 5; border-radius: var(--k-radius-lg); }
+.team-portrait-grid__media img { transition: transform 700ms var(--k-ease); }
+.team-portrait-grid__figure:hover .team-portrait-grid__media img,
+.team-portrait-grid__figure:focus-within .team-portrait-grid__media img { transform: scale(1.04); }
+.team-portrait-grid__caption {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem;
+  padding-top: 0.9rem; border-top: var(--k-border) solid var(--k-line);
+}
+.team-portrait-grid__name { font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-2); letter-spacing: var(--k-display-tracking); line-height: 1.1; }
+.team-portrait-grid__role { font-size: 0.7rem; letter-spacing: 0.12em; }
+
+@media (max-width: 760px) {
+  .team-portrait-grid__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
+  .team-portrait-grid__item:nth-child(2) { margin-top: 2.5rem; }
+  .team-portrait-grid__item:nth-child(3) { grid-column: 1 / -1; margin-top: 0; }
+  .team-portrait-grid__item:nth-child(3) .team-portrait-grid__media { aspect-ratio: 16 / 10; }
+  .team-portrait-grid__name { font-size: var(--k-step-1); }
+}
+</style>

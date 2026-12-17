@@ -1,0 +1,76 @@
+<section class="features-alternating-rows k-section" data-kit-section="features-alternating-rows" aria-labelledby="features-alternating-rows-title">
+  <div class="k-container">
+    <header class="features-alternating-rows__head" data-reveal>
+      <p class="k-eyebrow">Services in detail</p>
+      <h2 id="features-alternating-rows-title" class="features-alternating-rows__title">Made for the way you actually order.</h2>
+    </header>
+    <div class="features-alternating-rows__rows">
+      <article class="features-alternating-rows__row" data-reveal-group>
+        <figure class="features-alternating-rows__figure" data-reveal>
+          <div class="k-media features-alternating-rows__media">
+            <img src="kit-art:landscape:1" alt="Stacked crates of fresh loaves beside a delivery van" width="1600" height="1000">
+          </div>
+        </figure>
+        <div class="features-alternating-rows__copy" data-reveal>
+          <p class="k-eyebrow"><span class="features-alternating-rows__index">01</span> Wholesale</p>
+          <h3>Bread for the counter next door</h3>
+          <p>Cafés and grocers get a standing weekly order, delivered before the first rush. Same dough, same ferment, same crust.</p>
+          <ul role="list" class="features-alternating-rows__points">
+            <li>Weekly standing orders</li>
+            <li>Delivery by 7:30am</li>
+          </ul>
+          <a class="k-link" href="#wholesale">Ask about wholesale</a>
+        </div>
+      </article>
+      <article class="features-alternating-rows__row" data-reveal-group>
+        <figure class="features-alternating-rows__figure" data-reveal>
+          <div class="k-media features-alternating-rows__media">
+            <img src="kit-art:portrait:3" alt="Hands folding butter into a rectangle of pastry dough" width="1200" height="1500">
+          </div>
+        </figure>
+        <div class="features-alternating-rows__copy" data-reveal>
+          <p class="k-eyebrow"><span class="features-alternating-rows__index">02</span> Saturday classes</p>
+          <h3>Learn to laminate</h3>
+          <p>Three hours at the bench with our head baker. You leave with a tray of croissants and the confidence to try again at home.</p>
+          <ul role="list" class="features-alternating-rows__points">
+            <li>Six seats per session</li>
+            <li>Everything supplied</li>
+          </ul>
+          <a class="k-link" href="#classes">Book a seat</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.features-alternating-rows__head { display: grid; gap: 1rem; margin-bottom: clamp(3rem, 6vw, 5.5rem); max-width: 40rem; }
+.features-alternating-rows__title { font-size: var(--k-step-4); }
+.features-alternating-rows__rows { display: grid; gap: clamp(4rem, 9vw, 8rem); }
+.features-alternating-rows__row { display: grid; gap: clamp(2rem, 4vw, 3.5rem); align-items: center; }
+@media (min-width: 860px) {
+  .features-alternating-rows__row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(3rem, 7vw, 7rem); }
+  .features-alternating-rows__row:nth-child(even) .features-alternating-rows__figure { order: 2; }
+  .features-alternating-rows__row:nth-child(even) .features-alternating-rows__copy { order: 1; }
+}
+.features-alternating-rows__figure { position: relative; margin: 0; }
+/* Offset frame behind each image: a hard accent edge in brutal presets, a hairline ring in calm ones. */
+.features-alternating-rows__figure::before {
+  content: ''; position: absolute; z-index: 0; inset: 0.9rem -0.9rem -0.9rem 0.9rem;
+  border: var(--k-border) solid var(--k-accent); border-radius: var(--k-radius-lg);
+}
+.features-alternating-rows__media { position: relative; z-index: 1; border-radius: var(--k-radius-lg); }
+.features-alternating-rows__media img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.features-alternating-rows__copy { display: grid; gap: 1rem; justify-items: start; }
+.features-alternating-rows__copy h3 { font-size: var(--k-step-4); }
+.features-alternating-rows__copy > p:not(.k-eyebrow) { color: var(--k-ink-muted); max-width: 44ch; }
+.features-alternating-rows__index { color: var(--k-accent-text); }
+.features-alternating-rows__points { display: grid; width: 100%; max-width: 30rem; margin-block: 0.5rem 0.75rem; }
+.features-alternating-rows__points li {
+  display: flex; align-items: center; gap: 0.85rem; padding-block: 0.7rem;
+  border-top: var(--k-border) solid var(--k-line);
+}
+.features-alternating-rows__points li::before {
+  content: ''; flex: none; width: 1rem; height: var(--k-border); background: var(--k-accent);
+}
+</style>

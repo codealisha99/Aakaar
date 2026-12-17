@@ -1,0 +1,84 @@
+<section class="pricing-three-tier k-section" data-kit-section="pricing-three-tier" aria-labelledby="pricing-three-tier-title">
+  <div class="k-container">
+    <header class="pricing-three-tier__head" data-reveal>
+      <p class="k-eyebrow">Memberships</p>
+      <h2 id="pricing-three-tier-title" class="pricing-three-tier__title">Pick the way you <em>bake</em> with us.</h2>
+      <p class="k-lede">Every plan includes the same flour, the same ovens and the same early-morning queue. Change or pause any time.</p>
+    </header>
+
+    <div class="pricing-three-tier__grid" data-reveal-group>
+      <article class="pricing-three-tier__tier k-card" data-reveal>
+        <h3 class="pricing-three-tier__name">Crumb</h3>
+        <p class="k-small k-muted">For the weekend baker who wants a loaf now and then.</p>
+        <p class="pricing-three-tier__price"><span class="pricing-three-tier__amount">$18</span><span class="pricing-three-tier__per">/ month</span></p>
+        <ul role="list" class="pricing-three-tier__features">
+          <li>Two country loaves a week</li>
+          <li>Pickup at Hearthstone Lane</li>
+          <li>Member pricing on pastries</li>
+        </ul>
+        <a class="k-btn k-btn--ghost pricing-three-tier__cta" href="#join">Start with Crumb</a>
+      </article>
+
+      <article class="pricing-three-tier__tier pricing-three-tier__tier--featured k-invert" data-reveal>
+        <p class="pricing-three-tier__flag">Most chosen</p>
+        <h3 class="pricing-three-tier__name">Crust</h3>
+        <p class="k-small">For the household that starts every morning with bread.</p>
+        <p class="pricing-three-tier__price"><span class="pricing-three-tier__amount">$42</span><span class="pricing-three-tier__per">/ month</span></p>
+        <ul role="list" class="pricing-three-tier__features">
+          <li>Four loaves and a weekly box of pastries</li>
+          <li>Saturday first pick of seasonal bakes</li>
+          <li>Free delivery within two miles</li>
+          <li>Pause for holidays, no fee</li>
+        </ul>
+        <a class="k-btn k-btn--accent pricing-three-tier__cta" href="#join">Join as Crust</a>
+      </article>
+
+      <article class="pricing-three-tier__tier k-card" data-reveal>
+        <h3 class="pricing-three-tier__name">Hearth</h3>
+        <p class="k-small k-muted">For cafes, offices and anyone feeding a crowd.</p>
+        <p class="pricing-three-tier__price"><span class="pricing-three-tier__amount">$95</span><span class="pricing-three-tier__per">/ month</span></p>
+        <ul role="list" class="pricing-three-tier__features">
+          <li>Custom weekly bake list</li>
+          <li>Invoiced monthly, net 14</li>
+          <li>Named account manager</li>
+        </ul>
+        <a class="k-btn k-btn--ghost pricing-three-tier__cta" href="#join">Talk to us</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.pricing-three-tier__head { display: grid; gap: 1rem; max-width: 44rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); }
+.pricing-three-tier__title { font-size: clamp(2.5rem, 5vw, 4.25rem); }
+.pricing-three-tier__title em { color: var(--k-accent-text); }
+
+.pricing-three-tier__grid { display: grid; gap: clamp(1rem, 2vw, 1.5rem); align-items: stretch; }
+@media (min-width: 900px) { .pricing-three-tier__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.pricing-three-tier__tier {
+  position: relative; display: flex; flex-direction: column; gap: 1rem;
+  padding: clamp(1.75rem, 3vw, 2.5rem);
+  border-radius: var(--k-radius-lg);
+}
+.pricing-three-tier__tier--featured { box-shadow: var(--k-shadow); }
+@media (min-width: 900px) { .pricing-three-tier__tier--featured { transform: translateY(-1.25rem); } }
+.pricing-three-tier__flag {
+  position: absolute; top: -0.85rem; left: clamp(1.75rem, 3vw, 2.5rem);
+  padding: 0.4em 0.9em; border-radius: var(--k-btn-radius);
+  background: var(--k-accent); color: var(--k-on-accent);
+  font-size: var(--k-step--1); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1;
+}
+.pricing-three-tier__name { font-size: var(--k-step-3); }
+.pricing-three-tier__price { display: flex; align-items: baseline; gap: 0.4rem; margin-top: 0.5rem; padding-bottom: 1.25rem; border-bottom: var(--k-border) solid var(--k-line); }
+.pricing-three-tier__amount { font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-5); line-height: 1; letter-spacing: var(--k-display-tracking); }
+.pricing-three-tier__per { font-size: var(--k-step--1); color: var(--k-ink-muted); }
+.pricing-three-tier__features { display: grid; gap: 0.7rem; flex: 1; }
+.pricing-three-tier__features li { position: relative; padding-left: 1.6rem; font-size: var(--k-step--1); line-height: 1.45; }
+.pricing-three-tier__features li::before {
+  content: ''; position: absolute; left: 0; top: 0.3em; width: 0.8rem; height: 0.45rem;
+  border-left: 2px solid var(--k-accent); border-bottom: 2px solid var(--k-accent); transform: rotate(-45deg);
+}
+.pricing-three-tier__tier--featured .pricing-three-tier__features li::before { border-color: var(--k-on-primary); }
+.pricing-three-tier__cta { width: 100%; margin-top: 0.5rem; }
+</style>

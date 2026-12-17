@@ -1,0 +1,111 @@
+<section class="hero-dark-glow k-section" data-kit-section="hero-dark-glow" aria-labelledby="hero-dark-glow-title">
+  <div class="k-container hero-dark-glow__inner">
+    <p class="k-eyebrow hero-dark-glow__eyebrow" data-reveal>
+      <span class="hero-dark-glow__pulse" aria-hidden="true"></span>Open late · Reservations live
+    </p>
+    <h1 id="hero-dark-glow-title" class="hero-dark-glow__title" data-reveal>Reservations that run <em>after dark</em>.</h1>
+    <p class="k-lede hero-dark-glow__lede" data-reveal>Harbor &amp; Pine keeps every table turning from first seating to last call, and tells the kitchen who is walking in before they reach the door.</p>
+    <div class="hero-dark-glow__actions" data-reveal>
+      <a class="k-btn" href="#trial">Start free for 30 days</a>
+      <a class="k-btn k-btn--ghost" href="#demo">Book a live demo</a>
+    </div>
+
+    <dl class="hero-dark-glow__card" data-reveal="scale">
+      <div>
+        <dt>Covers this month</dt>
+        <dd><span data-count-to="4.2" data-suffix="k">4.2k</span></dd>
+      </div>
+      <div>
+        <dt>Fewer no-shows</dt>
+        <dd><span data-count-to="18" data-suffix="%">18%</span></dd>
+      </div>
+      <div>
+        <dt>Set-up time</dt>
+        <dd>Under 2 min</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<style>
+/* Always a dark canvas: in light presets the shade tokens flip ink and background. */
+.hero-dark-glow {
+  --k-bg: var(--k-shade);
+  --k-ink: var(--k-on-shade);
+  --k-ink-muted: color-mix(in srgb, var(--k-on-shade) 70%, transparent);
+  --k-line: color-mix(in srgb, var(--k-on-shade) 16%, transparent);
+  --k-accent-text: var(--k-accent);
+  --k-primary: var(--k-shade-primary);
+  --k-on-primary: var(--k-shade-on-primary);
+  background: var(--k-bg);
+  color: var(--k-ink);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: clamp(6rem, 13vw, 10rem) clamp(4.5rem, 9vw, 7rem);
+  text-align: center;
+}
+.hero-dark-glow::before,
+.hero-dark-glow::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: min(60rem, 120vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(40px);
+}
+.hero-dark-glow::before {
+  top: -30%;
+  left: 50%;
+  transform: translateX(-62%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--k-primary) 26%, transparent), transparent);
+}
+.hero-dark-glow::after {
+  bottom: -40%;
+  left: 50%;
+  transform: translateX(-30%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--k-accent) 34%, transparent), transparent);
+}
+.hero-dark-glow__inner { display: grid; justify-items: center; gap: clamp(1.2rem, 2.2vw, 1.75rem); }
+.hero-dark-glow__eyebrow { color: var(--k-ink-muted); }
+.hero-dark-glow__pulse {
+  width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--k-accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--k-accent) 60%, transparent);
+  animation: hero-dark-glow-pulse 2.4s var(--k-ease) infinite;
+}
+@keyframes hero-dark-glow-pulse {
+  70% { box-shadow: 0 0 0 0.6rem transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.hero-dark-glow__title { font-size: clamp(3rem, 7.6vw, 7rem); max-width: 15ch; }
+.hero-dark-glow__title em {
+  font-style: var(--k-display-style);
+  background: linear-gradient(100deg, var(--k-ink) 10%, var(--k-accent-text) 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero-dark-glow__lede { max-width: 50ch; }
+.hero-dark-glow__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.hero-dark-glow__card {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 46rem); margin: clamp(1.5rem, 3vw, 2.5rem) 0 0;
+  border: var(--k-border) solid color-mix(in srgb, var(--k-ink) 16%, transparent);
+  border-radius: var(--k-radius-lg);
+  background: color-mix(in srgb, var(--k-surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: var(--k-shadow);
+  text-align: left;
+}
+.hero-dark-glow__card > div { padding: clamp(1rem, 2vw, 1.5rem); display: grid; gap: 0.35rem; }
+.hero-dark-glow__card > div + div { border-left: var(--k-border) solid color-mix(in srgb, var(--k-ink) 14%, transparent); }
+.hero-dark-glow__card dt { font-size: var(--k-step--1); color: var(--k-ink-muted); }
+.hero-dark-glow__card dd { margin: 0; font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-3); line-height: 1; letter-spacing: var(--k-display-tracking); }
+
+@media (max-width: 860px) {
+  .hero-dark-glow__card { grid-template-columns: 1fr; }
+  .hero-dark-glow__card > div + div { border-left: 0; border-top: var(--k-border) solid color-mix(in srgb, var(--k-ink) 14%, transparent); }
+  .hero-dark-glow__actions .k-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-dark-glow__pulse { animation: none; } }
+</style>

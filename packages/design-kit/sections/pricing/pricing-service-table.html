@@ -1,0 +1,100 @@
+<section class="pricing-service-table k-section" data-kit-section="pricing-service-table" aria-labelledby="pricing-service-table-title">
+  <div class="k-container pricing-service-table__inner">
+    <header class="pricing-service-table__head" data-reveal>
+      <p class="k-eyebrow">Treatments &amp; prices</p>
+      <h2 id="pricing-service-table-title" class="pricing-service-table__title">Services, <em>priced plainly</em>.</h2>
+      <p class="k-small k-muted">Prices include consultation. Tips are never expected but always welcome.</p>
+    </header>
+
+    <div class="pricing-service-table__wrap" data-reveal>
+      <table class="pricing-service-table__table">
+        <caption class="k-sr-only">Services with duration and price, grouped by category</caption>
+        <thead>
+          <tr>
+            <th scope="col">Service</th>
+            <th scope="col" class="pricing-service-table__num">Time</th>
+            <th scope="col" class="pricing-service-table__num">Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="pricing-service-table__group">
+            <th scope="colgroup" colspan="3">Cut &amp; style</th>
+          </tr>
+          <tr>
+            <td data-label="Service"><span class="pricing-service-table__name">Signature cut</span><span class="pricing-service-table__note">Wash, cut and finish with a stylist</span></td>
+            <td class="pricing-service-table__num" data-label="Time">60 min</td>
+            <td class="pricing-service-table__num pricing-service-table__price" data-label="Price">$85</td>
+          </tr>
+          <tr>
+            <td data-label="Service"><span class="pricing-service-table__name">Colour and gloss</span><span class="pricing-service-table__note">Root tint with a clear gloss finish</span></td>
+            <td class="pricing-service-table__num" data-label="Time">90 min</td>
+            <td class="pricing-service-table__num pricing-service-table__price" data-label="Price">from $140</td>
+          </tr>
+          <tr class="pricing-service-table__group">
+            <th scope="colgroup" colspan="3">Skin &amp; care</th>
+          </tr>
+          <tr>
+            <td data-label="Service"><span class="pricing-service-table__name">Facial, deep cleanse</span><span class="pricing-service-table__note">Steam, extraction and a calming mask</span></td>
+            <td class="pricing-service-table__num" data-label="Time">50 min</td>
+            <td class="pricing-service-table__num pricing-service-table__price" data-label="Price">$70</td>
+          </tr>
+          <tr>
+            <td data-label="Service"><span class="pricing-service-table__name">Brow shaping</span><span class="pricing-service-table__note">Tidy, sculpt and tint</span></td>
+            <td class="pricing-service-table__num" data-label="Time">25 min</td>
+            <td class="pricing-service-table__num pricing-service-table__price" data-label="Price">$32</td>
+          </tr>
+          <tr class="pricing-service-table__group">
+            <th scope="colgroup" colspan="3">Hands &amp; feet</th>
+          </tr>
+          <tr>
+            <td data-label="Service"><span class="pricing-service-table__name">Manicure</span><span class="pricing-service-table__note">Shape, cuticle care and polish</span></td>
+            <td class="pricing-service-table__num" data-label="Time">40 min</td>
+            <td class="pricing-service-table__num pricing-service-table__price" data-label="Price">$45</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="pricing-service-table__cta" data-reveal><a class="k-btn" href="#book">Book a treatment <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+  </div>
+</section>
+
+<style>
+.pricing-service-table__inner { max-width: 60rem; }
+.pricing-service-table__head { display: grid; gap: 1rem; margin-bottom: clamp(2.25rem, 4.5vw, 3.5rem); }
+.pricing-service-table__title { font-size: clamp(2.5rem, 5vw, 4.25rem); }
+.pricing-service-table__title em { color: var(--k-accent-text); }
+
+.pricing-service-table__table { width: 100%; border-collapse: collapse; }
+.pricing-service-table__table thead th {
+  padding: 0 0 0.9rem; text-align: left;
+  font-size: var(--k-step--1); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted);
+  border-bottom: var(--k-border) solid var(--k-ink);
+}
+.pricing-service-table__group th {
+  padding: clamp(1.5rem, 3vw, 2.25rem) 0 0.6rem;
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight);
+  font-size: var(--k-step-2); letter-spacing: var(--k-display-tracking); text-align: left; color: var(--k-accent-text);
+}
+.pricing-service-table__table td {
+  padding: clamp(0.9rem, 1.8vw, 1.25rem) 0;
+  vertical-align: top;
+  border-bottom: var(--k-border) solid var(--k-line);
+}
+.pricing-service-table__table thead .pricing-service-table__num { text-align: right; }
+.pricing-service-table__num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pricing-service-table__name { display: block; font-weight: 600; }
+.pricing-service-table__note { display: block; margin-top: 0.2rem; font-size: var(--k-step--1); color: var(--k-ink-muted); }
+.pricing-service-table__price { font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-1); letter-spacing: var(--k-display-tracking); }
+.pricing-service-table__cta { margin-top: clamp(2rem, 4vw, 3rem); }
+
+@media (max-width: 620px) {
+  .pricing-service-table__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pricing-service-table__table, .pricing-service-table__table tbody, .pricing-service-table__table tr, .pricing-service-table__table td { display: block; width: 100%; }
+  .pricing-service-table__table td { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; text-align: left; border-bottom: 0; padding: 0.35rem 0; }
+  .pricing-service-table__table td[data-label='Service'] { display: block; }
+  .pricing-service-table__table td[data-label='Time'] { grid-column: 1; grid-row: 2; font-size: var(--k-step--1); color: var(--k-ink-muted); }
+  .pricing-service-table__table td[data-label='Price'] { grid-column: 2; grid-row: 2; text-align: right; }
+  .pricing-service-table__table tr:not(.pricing-service-table__group) { padding: 0.9rem 0; border-bottom: var(--k-border) solid var(--k-line); }
+}
+</style>

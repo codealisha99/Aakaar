@@ -1,0 +1,68 @@
+<section class="hero-fullbleed-image" data-kit-section="hero-fullbleed-image" aria-labelledby="hero-fullbleed-image-title">
+  <div class="k-media hero-fullbleed-image__media">
+    <img src="kit-art:wide" alt="Sunlit dining room with long oak tables and tall arched windows" width="2100" height="900" fetchpriority="high">
+  </div>
+  <div class="k-container hero-fullbleed-image__inner">
+    <p class="k-eyebrow hero-fullbleed-image__eyebrow" data-reveal>Dinner · Thursday to Sunday</p>
+    <h1 id="hero-fullbleed-image-title" class="hero-fullbleed-image__title" data-reveal>A table by the window, <em>every night</em>.</h1>
+    <div class="hero-fullbleed-image__row" data-reveal>
+      <p class="hero-fullbleed-image__lede">Wood-fired plates, a short wine list and a room built for long conversations. Harbor &amp; Pine has held the corner on Hearthstone Lane since 2014.</p>
+      <div class="hero-fullbleed-image__actions">
+        <a class="k-btn k-btn--light" href="#reserve">Reserve a table</a>
+        <a class="k-link hero-fullbleed-image__text-link" href="#menu">See the menu</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.hero-fullbleed-image {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: min(100svh, 58rem);
+  padding-block: clamp(7rem, 16vw, 11rem) clamp(3rem, 6vw, 5.5rem);
+  color: var(--k-on-shade);
+  overflow: hidden;
+}
+.hero-fullbleed-image__media { position: absolute; inset: 0; z-index: -2; border-radius: 0; background: var(--k-shade); }
+.hero-fullbleed-image__media > img { height: 100%; object-fit: cover; object-position: center 40%; }
+.hero-fullbleed-image::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--k-shade) 94%, transparent) 0%, color-mix(in srgb, var(--k-shade) 45%, transparent) 46%, transparent 78%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--k-shade) 55%, transparent), transparent 24%);
+}
+.hero-fullbleed-image__inner { display: grid; gap: clamp(1.25rem, 2.6vw, 2.25rem); }
+.hero-fullbleed-image__eyebrow { color: color-mix(in srgb, var(--k-on-shade) 82%, transparent); }
+.hero-fullbleed-image__title {
+  color: inherit;
+  font-size: clamp(3.25rem, 9.2vw, 9.75rem);
+  line-height: 0.94;
+  max-width: 12.5ch;
+}
+.hero-fullbleed-image__title em { color: inherit; opacity: 0.86; }
+.hero-fullbleed-image__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  padding-top: clamp(1.25rem, 2.4vw, 1.75rem);
+  border-top: var(--k-border) solid color-mix(in srgb, var(--k-on-shade) 28%, transparent);
+}
+.hero-fullbleed-image__lede { max-width: 52ch; font-size: var(--k-step-0); color: color-mix(in srgb, var(--k-on-shade) 86%, transparent); }
+.hero-fullbleed-image__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.hero-fullbleed-image__text-link { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+.hero-fullbleed-image .k-btn--light { --_bg: var(--k-on-shade); --_fg: var(--k-shade); --_bd: var(--k-on-shade); }
+.hero-fullbleed-image .k-btn--light:hover { --_bg: transparent; --_fg: var(--k-on-shade); --_bd: var(--k-on-shade); }
+
+@media (max-width: 860px) {
+  .hero-fullbleed-image { min-height: 100svh; }
+  .hero-fullbleed-image__row { grid-template-columns: 1fr; }
+  .hero-fullbleed-image__actions .k-btn { width: 100%; }
+}
+</style>

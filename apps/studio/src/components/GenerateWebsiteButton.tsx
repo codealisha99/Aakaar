@@ -59,25 +59,14 @@ export function GenerateWebsiteButton({ normalization }: { normalization: Normal
         type="button"
         onClick={generate}
         disabled={!ready || submitting}
-        className="aakaar-focus-ring"
+        className="btn btn-primary btn-lg"
         data-testid="generate-website"
-        style={{
-          minHeight: 48,
-          padding: '12px 22px',
-          borderRadius: 'var(--radius-sm)',
-          border: 'none',
-          backgroundColor: ready ? 'var(--ink-primary)' : 'var(--bg-surface)',
-          color: ready ? 'var(--bg-ivory)' : 'var(--ink-muted)',
-          fontSize: 15,
-          fontWeight: 600,
-          cursor: ready && !submitting ? 'pointer' : 'not-allowed',
-        }}
       >
-        {submitting ? 'Starting your build…' : 'Generate my website'}
+        {submitting ? 'Starting your build…' : 'Build my website'} <span className="arrow" aria-hidden="true">→</span>
       </button>
       {!ready && missing && (
         <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--ink-secondary)' }}>
-          Confirm {missing} above to continue.
+          Still needed: {missing}. Use Edit above to add it.
         </p>
       )}
       {error && (

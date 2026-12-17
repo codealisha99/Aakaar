@@ -1,0 +1,53 @@
+<section class="features-numbered-editorial k-section" data-kit-section="features-numbered-editorial" aria-labelledby="features-numbered-editorial-title">
+  <div class="k-container">
+    <header class="features-numbered-editorial__head" data-reveal>
+      <p class="k-eyebrow">What we do</p>
+      <h2 id="features-numbered-editorial-title" class="features-numbered-editorial__title">Three disciplines, one <em>unhurried</em> process.</h2>
+      <p class="k-lede">We do less, and we do each part properly. Here is how the work is divided.</p>
+    </header>
+    <ol role="list" class="features-numbered-editorial__list" data-reveal-group>
+      <li class="features-numbered-editorial__item" data-reveal>
+        <span class="features-numbered-editorial__num" aria-hidden="true">01</span>
+        <h3 class="features-numbered-editorial__name">Mill to mixing bowl</h3>
+        <p class="features-numbered-editorial__text">We source stone-milled flour from two farms in the valley and keep every batch traceable back to its field.</p>
+      </li>
+      <li class="features-numbered-editorial__item" data-reveal>
+        <span class="features-numbered-editorial__num" aria-hidden="true">02</span>
+        <h3 class="features-numbered-editorial__name">The long, cool rest</h3>
+        <p class="features-numbered-editorial__text">Dough ferments in the cold room for up to thirty-six hours. Time does most of the work, so we rarely need to.</p>
+      </li>
+      <li class="features-numbered-editorial__item" data-reveal>
+        <span class="features-numbered-editorial__num" aria-hidden="true">03</span>
+        <h3 class="features-numbered-editorial__name">Baked to order</h3>
+        <p class="features-numbered-editorial__text">Small batches, drawn from the oven as they are ready. If the morning runs out, it runs out; we never bake extra to fill a gap.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.features-numbered-editorial__head { display: grid; gap: 1.25rem; max-width: 46rem; margin-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+.features-numbered-editorial__title { font-size: var(--k-step-5); }
+.features-numbered-editorial__title em { color: var(--k-accent-text); }
+.features-numbered-editorial__list { border-bottom: var(--k-border) solid var(--k-line); }
+.features-numbered-editorial__item {
+  display: grid; gap: clamp(1rem, 2.5vw, 2.5rem); align-items: baseline;
+  padding-block: clamp(2rem, 4vw, 3.5rem); border-top: var(--k-border) solid var(--k-line);
+}
+@media (min-width: 760px) {
+  .features-numbered-editorial__item { grid-template-columns: minmax(5rem, 0.32fr) minmax(0, 1fr) minmax(0, 1fr); }
+}
+.features-numbered-editorial__num {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-style: var(--k-display-style);
+  font-size: clamp(3.5rem, 8vw, 7.5rem); line-height: 0.8; letter-spacing: var(--k-display-tracking);
+  text-transform: var(--k-display-transform); color: var(--k-accent-text); font-variant-numeric: lining-nums;
+  transition: transform var(--k-dur) var(--k-ease);
+}
+.features-numbered-editorial__item:hover .features-numbered-editorial__num { transform: translateX(0.12em); }
+.features-numbered-editorial__name { font-size: var(--k-step-3); max-width: 16ch; }
+.features-numbered-editorial__text { color: var(--k-ink-muted); max-width: 44ch; }
+@media (max-width: 759px) {
+  .features-numbered-editorial__item { display: grid; }
+  .features-numbered-editorial__num { font-size: clamp(3rem, 14vw, 4.5rem); }
+}
+</style>

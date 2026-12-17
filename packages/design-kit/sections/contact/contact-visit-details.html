@@ -1,0 +1,99 @@
+<section class="contact-visit-details k-section" data-kit-section="contact-visit-details" aria-labelledby="contact-visit-details-title">
+  <div class="k-container contact-visit-details__grid">
+    <figure class="contact-visit-details__figure k-media" data-reveal="scale">
+      <img src="kit-art:landscape:2" alt="The Harbor &amp; Pine storefront on Hearthstone Lane, with bread racks in the window and a green door" width="1200" height="1000" loading="lazy">
+      <figcaption class="contact-visit-details__pin">
+        <span class="contact-visit-details__pin-dot" aria-hidden="true"></span>
+        <span>418 Hearthstone Lane</span>
+      </figcaption>
+    </figure>
+
+    <div class="contact-visit-details__copy" data-reveal-group>
+      <p class="k-eyebrow" data-reveal>Visit us</p>
+      <h2 id="contact-visit-details-title" class="contact-visit-details__title" data-reveal>Come find us on <em>Hearthstone Lane.</em></h2>
+
+      <div class="contact-visit-details__address" data-reveal>
+        <address>
+          418 Hearthstone Lane<br>
+          Portland, OR 97214
+        </address>
+        <a class="k-link contact-visit-details__directions" href="https://www.google.com/maps/search/?api=1&amp;query=418+Hearthstone+Lane+Portland+OR+97214" target="_blank" rel="noopener">
+          Get directions <span class="k-sr-only">(opens Google Maps)</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+
+      <table class="contact-visit-details__hours" data-reveal>
+        <caption>Hours</caption>
+        <tbody>
+          <tr><th scope="row">Monday</th><td>Closed</td></tr>
+          <tr><th scope="row">Tuesday to Friday</th><td>7am to 5pm</td></tr>
+          <tr><th scope="row">Saturday and Sunday</th><td>8am to 4pm</td></tr>
+        </tbody>
+      </table>
+
+      <ul role="list" class="contact-visit-details__contact" data-reveal>
+        <li>
+          <span class="k-eyebrow">Phone</span>
+          <a class="k-link" href="tel:+15035550142">(503) 555-0142</a>
+        </li>
+        <li>
+          <span class="k-eyebrow">Email</span>
+          <a class="k-link" href="mailto:hello@harborandpine.co">hello@harborandpine.co</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.contact-visit-details__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(2.5rem, 6vw, 6.5rem);
+  align-items: center;
+}
+.contact-visit-details__figure { margin: 0; aspect-ratio: 5 / 6; border-radius: var(--k-radius-lg); }
+.contact-visit-details__figure > img { height: 100%; object-fit: cover; }
+.contact-visit-details__pin {
+  position: absolute; left: clamp(0.75rem, 2vw, 1.25rem); bottom: clamp(0.75rem, 2vw, 1.25rem);
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  padding: 0.7rem 1rem; border-radius: var(--k-radius);
+  background: var(--k-bg); color: var(--k-ink);
+  border: var(--k-border) solid var(--k-line); box-shadow: var(--k-shadow);
+  font-size: var(--k-step--1); font-weight: 600; letter-spacing: 0.01em;
+}
+.contact-visit-details__pin-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--k-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--k-accent) 25%, transparent); }
+
+.contact-visit-details__copy { display: grid; gap: clamp(1.5rem, 2.8vw, 2.25rem); }
+.contact-visit-details__title { font-size: clamp(2.6rem, 5vw, 4.75rem); max-width: 13ch; }
+.contact-visit-details__title em { color: var(--k-accent-text); }
+
+.contact-visit-details__address { display: grid; gap: 0.9rem; }
+.contact-visit-details__address address { font-style: normal; font-size: var(--k-step-2); line-height: 1.3; font-family: var(--k-font-display); letter-spacing: var(--k-display-tracking); }
+.contact-visit-details__directions { display: inline-flex; align-items: center; gap: 0.5em; justify-self: start; font-weight: 600; font-size: var(--k-step-0); min-height: 2.75rem; }
+.contact-visit-details__directions svg { width: 1.1em; height: 1.1em; transition: transform var(--k-dur) var(--k-ease); }
+.contact-visit-details__directions:hover svg { transform: translateX(4px); }
+
+.contact-visit-details__hours { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.contact-visit-details__hours caption {
+  caption-side: top; text-align: left; padding-bottom: 0.85rem;
+  font-size: var(--k-step--1); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k-ink-muted);
+}
+.contact-visit-details__hours th,
+.contact-visit-details__hours td {
+  padding: 0.85rem 0; border-top: var(--k-border) solid var(--k-line); text-align: left; font-weight: 500;
+}
+.contact-visit-details__hours tr:last-child th, .contact-visit-details__hours tr:last-child td { border-bottom: var(--k-border) solid var(--k-line); }
+.contact-visit-details__hours td { text-align: right; }
+.contact-visit-details__hours th { color: var(--k-ink-muted); }
+
+.contact-visit-details__contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1.25rem 2rem; }
+.contact-visit-details__contact li { display: grid; gap: 0.35rem; }
+.contact-visit-details__contact a { font-size: var(--k-step-1); justify-self: start; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .contact-visit-details__grid { grid-template-columns: 1fr; }
+  .contact-visit-details__figure { aspect-ratio: 4 / 3.4; }
+}
+</style>

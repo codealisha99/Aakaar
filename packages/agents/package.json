@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@aakaar/ai": "workspace:*",
+    "@aakaar/design-kit": "workspace:*",
     "@aakaar/shared": "workspace:*",
     "@aakaar/tools": "workspace:*",
     "ai": "^4.1.45",

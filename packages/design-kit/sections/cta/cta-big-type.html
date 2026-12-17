@@ -1,0 +1,38 @@
+<section class="cta-big-type k-invert" data-kit-section="cta-big-type" aria-labelledby="cta-big-type-title">
+  <div class="k-container cta-big-type__inner">
+    <p class="k-eyebrow cta-big-type__eyebrow" data-reveal>Tomorrow’s bake is already rising</p>
+    <h2 id="cta-big-type-title" class="cta-big-type__title" data-reveal>Save yourself a <em>warm</em> loaf for tomorrow.</h2>
+    <div class="cta-big-type__row" data-reveal>
+      <a class="k-btn k-btn--light cta-big-type__btn" href="#visit">Reserve a loaf
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <p class="k-small cta-big-type__note">Open Tuesday to Sunday from 7am. Pickup slots fill by noon.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.cta-big-type { padding-block: clamp(4.5rem, 12vw, 9rem); overflow: hidden; }
+.cta-big-type__inner { display: grid; gap: clamp(1.5rem, 3vw, 2.5rem); }
+.cta-big-type__eyebrow { color: inherit; opacity: 0.8; }
+.cta-big-type__title {
+  font-size: clamp(3.1rem, 10.6vw, 10.5rem);
+  line-height: 0.94;
+  letter-spacing: calc(var(--k-display-tracking) * 1.4);
+  max-width: 13ch;
+  margin-left: -0.04em;
+}
+.cta-big-type__title em {
+  font-style: italic;
+  background: linear-gradient(var(--k-accent), var(--k-accent)) 0 88% / 100% 0.1em no-repeat;
+}
+.cta-big-type__row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: clamp(0.5rem, 2vw, 1.5rem); }
+.cta-big-type__btn { min-height: 3.5rem; padding-inline: 1.75em; font-size: var(--k-step-1); }
+.cta-big-type__btn svg { transition: transform 240ms var(--k-ease); }
+.cta-big-type__btn:hover svg { transform: translateX(4px); }
+.cta-big-type__note { max-width: 30ch; }
+
+@media (max-width: 560px) {
+  .cta-big-type__btn { width: 100%; }
+}
+</style>

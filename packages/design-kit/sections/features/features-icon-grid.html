@@ -1,0 +1,58 @@
+<section class="features-icon-grid k-section" data-kit-section="features-icon-grid" aria-labelledby="features-icon-grid-title">
+  <div class="k-container">
+    <header class="features-icon-grid__head" data-reveal>
+      <p class="k-eyebrow">Why people come back</p>
+      <h2 id="features-icon-grid-title" class="features-icon-grid__title">Four small promises we keep every day.</h2>
+    </header>
+    <ul role="list" class="features-icon-grid__grid" data-reveal-group>
+      <li class="features-icon-grid__item" data-reveal>
+        <span class="features-icon-grid__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/><path d="M3.5 12h1.5M19 12h1.5"/></svg>
+        </span>
+        <h3 class="features-icon-grid__name">Ready when you are</h3>
+        <p class="features-icon-grid__text">Order before 10am and the loaf is on the counter by lunch.</p>
+      </li>
+      <li class="features-icon-grid__item" data-reveal>
+        <span class="features-icon-grid__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 11 10 6 19 5c0 9-5 14-14 14z"/><path d="M5 19l7.5-7.5"/></svg>
+        </span>
+        <h3 class="features-icon-grid__name">Grown, not made</h3>
+        <p class="features-icon-grid__text">Flour from valley farms, butter from one dairy, nothing from a tin.</p>
+      </li>
+      <li class="features-icon-grid__item" data-reveal>
+        <span class="features-icon-grid__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.8V11c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V5.8z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>
+        </span>
+        <h3 class="features-icon-grid__name">Honest allergens</h3>
+        <p class="features-icon-grid__text">Every board is labelled, and the staff can tell you what is in it.</p>
+      </li>
+      <li class="features-icon-grid__item" data-reveal>
+        <span class="features-icon-grid__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7h11.5v9.5H2.5z"/><path d="M14 10.5h4.2l3.3 3.3v2.7H14"/><circle cx="6.5" cy="18" r="1.7"/><circle cx="17.5" cy="18" r="1.7"/></svg>
+        </span>
+        <h3 class="features-icon-grid__name">Delivered cold</h3>
+        <p class="features-icon-grid__text">Wholesale runs leave the bakery in insulated crates within the hour.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.features-icon-grid__head { display: grid; gap: 1rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); max-width: 40rem; }
+.features-icon-grid__title { font-size: var(--k-step-4); }
+.features-icon-grid__grid { display: grid; gap: clamp(2rem, 3.5vw, 3rem) clamp(1.5rem, 3vw, 2.5rem); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 960px) { .features-icon-grid__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.features-icon-grid__item { display: grid; gap: 0.75rem; align-content: start; }
+.features-icon-grid__icon {
+  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: 0.9rem;
+  border: var(--k-border) solid var(--k-line); border-radius: var(--k-radius);
+  background: var(--k-surface); color: var(--k-accent-text);
+  transition: background-color var(--k-dur) var(--k-ease), color var(--k-dur) var(--k-ease), border-color var(--k-dur);
+}
+.features-icon-grid__icon svg { width: 1.6rem; height: 1.6rem; }
+.features-icon-grid__item:hover .features-icon-grid__icon {
+  background: var(--k-ink); border-color: var(--k-ink); color: var(--k-bg);
+}
+.features-icon-grid__name { font-size: var(--k-step-2); }
+.features-icon-grid__text { color: var(--k-ink-muted); max-width: 30ch; }
+</style>

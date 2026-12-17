@@ -1,0 +1,109 @@
+<section class="hero-centered-product k-section" data-kit-section="hero-centered-product" aria-labelledby="hero-centered-product-title">
+  <div class="k-container hero-centered-product__inner">
+    <div class="hero-centered-product__copy" data-reveal-group>
+      <p class="k-eyebrow hero-centered-product__eyebrow" data-reveal>
+        <span class="hero-centered-product__dot" aria-hidden="true"></span>Bookings for independent restaurants
+      </p>
+      <h1 id="hero-centered-product-title" class="hero-centered-product__title" data-reveal>Every table, every shift, <em>in one place</em>.</h1>
+      <p class="k-lede hero-centered-product__lede" data-reveal>Harbor &amp; Pine Desk keeps your floor plan, waitlist and guest notes in sync, so the front of house always knows who is walking in next.</p>
+      <div class="hero-centered-product__actions" data-reveal>
+        <a class="k-btn" href="#trial">Start a 30-day trial</a>
+        <a class="k-btn k-btn--ghost" href="#tour">Watch the two-minute tour</a>
+      </div>
+    </div>
+
+    <div class="hero-centered-product__frame" data-reveal="scale" role="img" aria-label="Preview of the Harbor and Pine booking dashboard showing today's covers, a waitlist and the evening schedule">
+      <div class="hero-centered-product__chrome" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <div class="hero-centered-product__url">desk.harborandpine.app / tonight</div>
+      </div>
+      <div class="hero-centered-product__app" aria-hidden="true">
+        <aside class="hero-centered-product__side">
+          <p class="hero-centered-product__brand">Harbor &amp; Pine</p>
+          <ul>
+            <li class="is-active">Tonight</li>
+            <li>Floor plan</li>
+            <li>Waitlist</li>
+            <li>Guests</li>
+            <li>Reports</li>
+          </ul>
+        </aside>
+        <div class="hero-centered-product__main">
+          <div class="hero-centered-product__stats">
+            <div><span>Covers</span><strong data-count-to="142">142</strong></div>
+            <div><span>Waitlist</span><strong data-count-to="6">6</strong></div>
+            <div><span>Avg. turn</span><strong>1h 42m</strong></div>
+          </div>
+          <div class="hero-centered-product__chart">
+            <span style="--h: 30%"></span><span style="--h: 45%"></span><span style="--h: 62%"></span><span style="--h: 40%"></span><span style="--h: 80%"></span><span style="--h: 100%"></span><span style="--h: 92%"></span><span style="--h: 70%"></span>
+          </div>
+          <ol class="hero-centered-product__rows">
+            <li><time>19:00</time><span>Okafor, party of 4</span><em>Seated</em></li>
+            <li><time>19:15</time><span>Lindqvist, party of 2</span><em class="is-ready">Table 12</em></li>
+            <li><time>19:30</time><span>Brandt, party of 6</span><em>Waiting</em></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.hero-centered-product__inner { display: grid; justify-items: center; gap: clamp(3rem, 6vw, 5rem); text-align: center; }
+.hero-centered-product__copy { display: grid; justify-items: center; gap: clamp(1.1rem, 2vw, 1.5rem); }
+.hero-centered-product__eyebrow { color: var(--k-ink-muted); }
+.hero-centered-product__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--k-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--k-accent) 22%, transparent); }
+.hero-centered-product__title { font-size: clamp(2.9rem, 6.6vw, 6rem); max-width: 16ch; }
+.hero-centered-product__title em { color: var(--k-primary); }
+.hero-centered-product__lede { max-width: 46ch; }
+.hero-centered-product__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+
+.hero-centered-product__frame {
+  width: 100%;
+  max-width: 62rem;
+  border: var(--k-border) solid var(--k-line);
+  border-radius: var(--k-radius-lg);
+  background: var(--k-surface);
+  box-shadow: var(--k-shadow), 0 60px 120px -60px color-mix(in srgb, var(--k-primary) 45%, transparent);
+  overflow: hidden;
+  text-align: left;
+}
+.hero-centered-product__chrome {
+  display: flex; align-items: center; gap: 0.45rem;
+  padding: 0.75rem 1rem; background: var(--k-surface-2); border-bottom: var(--k-border) solid var(--k-line);
+}
+.hero-centered-product__chrome > span { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--k-line); }
+.hero-centered-product__chrome > span:first-child { background: var(--k-accent); }
+.hero-centered-product__url {
+  margin-inline: auto; padding: 0.3rem 0.9rem; border-radius: var(--k-btn-radius);
+  background: var(--k-surface); font-family: var(--k-font-mono); font-size: var(--k-step--1); color: var(--k-ink-muted);
+}
+.hero-centered-product__app { display: grid; grid-template-columns: 13rem minmax(0, 1fr); min-height: 25rem; }
+.hero-centered-product__side { padding: 1.25rem; border-right: var(--k-border) solid var(--k-line); }
+.hero-centered-product__brand { font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-0); margin-bottom: 1.25rem; }
+.hero-centered-product__side ul { display: grid; gap: 0.25rem; font-size: var(--k-step--1); color: var(--k-ink-muted); }
+.hero-centered-product__side li { padding: 0.5rem 0.65rem; border-radius: var(--k-radius); }
+.hero-centered-product__side li.is-active { background: var(--k-surface-2); color: var(--k-ink); font-weight: 600; }
+.hero-centered-product__main { padding: 1.25rem clamp(1rem, 2.5vw, 1.75rem); display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+.hero-centered-product__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.hero-centered-product__stats > div { padding: 0.9rem 1rem; border: var(--k-border) solid var(--k-line); border-radius: var(--k-radius); display: grid; gap: 0.2rem; }
+.hero-centered-product__stats span { font-size: var(--k-step--1); color: var(--k-ink-muted); }
+.hero-centered-product__stats strong { font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-3); line-height: 1; }
+.hero-centered-product__chart { display: flex; align-items: flex-end; gap: 0.45rem; height: 7rem; padding: 0.5rem 0; border-bottom: var(--k-border) solid var(--k-line); }
+.hero-centered-product__chart span { flex: 1; height: var(--h); border-radius: var(--k-radius) var(--k-radius) 0 0; background: var(--k-surface-2); }
+.hero-centered-product__chart span:nth-child(6) { background: var(--k-primary); }
+.hero-centered-product__rows { list-style: none; padding: 0; margin: 0; display: grid; font-size: var(--k-step--1); }
+.hero-centered-product__rows li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.7rem 0; border-bottom: var(--k-border) solid var(--k-line); }
+.hero-centered-product__rows time { font-variant-numeric: tabular-nums; color: var(--k-ink-muted); }
+.hero-centered-product__rows em { font-style: normal; padding: 0.2rem 0.6rem; border-radius: var(--k-btn-radius); background: var(--k-surface-2); }
+.hero-centered-product__rows em.is-ready { background: var(--k-accent); color: var(--k-on-accent); }
+
+@media (max-width: 860px) {
+  .hero-centered-product__app { grid-template-columns: 1fr; }
+  .hero-centered-product__side { display: none; }
+  .hero-centered-product__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hero-centered-product__stats strong { font-size: var(--k-step-1); }
+  .hero-centered-product__url { display: none; }
+  .hero-centered-product__actions .k-btn { width: 100%; }
+}
+</style>

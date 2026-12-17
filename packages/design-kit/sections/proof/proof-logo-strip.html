@@ -1,0 +1,63 @@
+<section class="proof-logo-strip k-section--tight" data-kit-section="proof-logo-strip" aria-labelledby="proof-logo-strip-title">
+  <div class="k-container">
+    <p class="k-eyebrow proof-logo-strip__label" id="proof-logo-strip-title" data-reveal><span>Trusted by studios, bakeries and kitchens across the Northwest</span></p>
+    <ul role="list" class="proof-logo-strip__list" data-reveal-group>
+      <li class="proof-logo-strip__cell" data-reveal><span class="proof-logo-strip__word proof-logo-strip__word--caps">Fieldhouse</span></li>
+      <li class="proof-logo-strip__cell" data-reveal><span class="proof-logo-strip__word proof-logo-strip__word--italic">Marlow &amp; Vance</span></li>
+      <li class="proof-logo-strip__cell" data-reveal><span class="proof-logo-strip__word proof-logo-strip__word--mono">kettle/quarterly</span></li>
+      <li class="proof-logo-strip__cell" data-reveal><span class="proof-logo-strip__word proof-logo-strip__word--bold">Grayline</span></li>
+      <li class="proof-logo-strip__cell" data-reveal><span class="proof-logo-strip__word proof-logo-strip__word--stack"><span>Lumen</span><small>Row Studio</small></span></li>
+      <li class="proof-logo-strip__cell" data-reveal><span class="proof-logo-strip__word proof-logo-strip__word--dot">Ostrava</span></li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.proof-logo-strip__label { display: flex; align-items: center; gap: 1.25rem; margin-bottom: clamp(1.5rem, 3vw, 2.25rem); text-align: center; }
+.proof-logo-strip__label::before,
+.proof-logo-strip__label::after { content: ''; flex: 1 1 0; min-width: 1rem; border-top: var(--k-border) solid var(--k-line); }
+.proof-logo-strip__list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-border);
+  background: var(--k-line); border: var(--k-border) solid var(--k-line);
+}
+@media (min-width: 560px) { .proof-logo-strip__list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .proof-logo-strip__list { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.proof-logo-strip__cell {
+  display: grid; place-items: center; min-height: 6.5rem; padding: 1.5rem 1rem;
+  background: var(--k-bg);
+}
+.proof-logo-strip__word {
+  color: var(--k-ink-muted); text-align: center; text-wrap: balance; line-height: 1;
+  transition: color var(--k-dur) var(--k-ease);
+}
+.proof-logo-strip__cell:hover .proof-logo-strip__word,
+.proof-logo-strip__cell:focus-within .proof-logo-strip__word { color: var(--k-ink); }
+.proof-logo-strip__word--caps {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-0);
+  letter-spacing: 0.22em; text-transform: uppercase;
+}
+.proof-logo-strip__word--italic {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-style: italic;
+  font-size: var(--k-step-2); letter-spacing: var(--k-display-tracking);
+}
+.proof-logo-strip__word--mono { font-family: var(--k-font-mono); font-size: var(--k-step--1); letter-spacing: 0.02em; }
+.proof-logo-strip__word--bold {
+  font-family: var(--k-font-body); font-weight: 700; font-size: var(--k-step-1); letter-spacing: -0.03em;
+}
+.proof-logo-strip__word--stack { display: grid; justify-items: center; gap: 0.4rem; }
+.proof-logo-strip__word--stack > span {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-2);
+  letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform);
+}
+.proof-logo-strip__word--stack small {
+  font-size: var(--k-step--2, 0.7rem); letter-spacing: 0.24em; text-transform: uppercase;
+}
+.proof-logo-strip__word--dot {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-1);
+  letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform);
+}
+.proof-logo-strip__word--dot::after {
+  content: ''; display: inline-block; width: 0.32em; height: 0.32em; margin-left: 0.18em;
+  border-radius: var(--k-btn-radius); background: var(--k-accent); vertical-align: 0.5em;
+}
+</style>

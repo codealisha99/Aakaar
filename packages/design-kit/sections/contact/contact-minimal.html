@@ -1,0 +1,49 @@
+<section class="contact-minimal k-section" data-kit-section="contact-minimal" aria-labelledby="contact-minimal-title">
+  <div class="k-container contact-minimal__inner" data-reveal-group>
+    <p class="k-eyebrow" data-reveal><span class="contact-minimal__index" aria-hidden="true">05</span> Start a project</p>
+    <h2 id="contact-minimal-title" class="contact-minimal__mail" data-reveal>
+      <a href="mailto:hello@harborandpine.co">hello@harborandpine.co<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+    </h2>
+    <p class="k-lede contact-minimal__lede" data-reveal>Send a rough brief and a few dates. We read every message ourselves and reply within a working day.</p>
+
+    <dl class="contact-minimal__details" data-reveal>
+      <div>
+        <dt class="k-eyebrow">Studio</dt>
+        <dd>418 Hearthstone Lane<br>Portland, OR</dd>
+      </div>
+      <div>
+        <dt class="k-eyebrow">Phone</dt>
+        <dd><a class="k-link" href="tel:+15035550142">(503) 555-0142</a></dd>
+      </div>
+      <div>
+        <dt class="k-eyebrow">Elsewhere</dt>
+        <dd><a class="k-link" href="https://instagram.com" rel="noopener">Instagram</a></dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<style>
+.contact-minimal__inner { display: grid; gap: clamp(1.5rem, 3vw, 2.5rem); }
+.contact-minimal__index { color: var(--k-accent-text); font-variant-numeric: tabular-nums; margin-right: 0.4em; }
+.contact-minimal__mail {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-style: var(--k-display-style);
+  font-size: clamp(1.6rem, 6.4vw, 7.25rem); line-height: 1; letter-spacing: var(--k-display-tracking);
+  text-transform: none; text-wrap: balance; overflow-wrap: anywhere;
+}
+.contact-minimal__mail a { text-decoration: none; display: inline-flex; align-items: flex-start; gap: 0.08em; }
+.contact-minimal__mail a:hover, .contact-minimal__mail a:focus-visible { text-decoration: underline; text-decoration-thickness: 0.04em; text-underline-offset: 0.12em; }
+.contact-minimal__mail svg { width: 0.42em; height: 0.42em; margin-top: 0.1em; flex: none; color: var(--k-accent-text); transition: transform var(--k-dur) var(--k-ease); }
+.contact-minimal__mail a:hover svg { transform: translate(3px, -3px); }
+.contact-minimal__lede { max-width: 44ch; }
+@media (max-width: 640px) {
+  .contact-minimal__mail { font-size: 6.4vw; }
+}
+.contact-minimal__details {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1.5rem 2.5rem; padding-top: clamp(1.25rem, 2.5vw, 2rem); border-top: var(--k-border) solid var(--k-line);
+}
+.contact-minimal__details > div { display: grid; gap: 0.5rem; align-content: start; }
+.contact-minimal__details dt { color: var(--k-ink-muted); }
+.contact-minimal__details dd { margin: 0; font-size: var(--k-step-1); line-height: 1.4; }
+</style>

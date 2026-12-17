@@ -1,0 +1,119 @@
+<section class="showcase-horizontal-scroll k-section" data-kit-section="showcase-horizontal-scroll" aria-labelledby="showcase-horizontal-scroll-title">
+  <div class="k-container showcase-horizontal-scroll__head" data-reveal>
+    <div class="showcase-horizontal-scroll__intro">
+      <p class="k-eyebrow">The collection</p>
+      <h2 id="showcase-horizontal-scroll-title" class="showcase-horizontal-scroll__title">Five rooms, <em>one</em> long afternoon.</h2>
+    </div>
+    <p class="k-small k-muted showcase-horizontal-scroll__hint" aria-hidden="true">Scroll sideways <span class="showcase-horizontal-scroll__arrow">&rarr;</span></p>
+  </div>
+
+  <div class="showcase-horizontal-scroll__track" role="region" tabindex="0" aria-label="Rooms in the collection, scrollable sideways" data-reveal>
+    <ul role="list" class="showcase-horizontal-scroll__list">
+      <li class="showcase-horizontal-scroll__card">
+        <article>
+          <div class="k-media showcase-horizontal-scroll__media">
+            <img src="kit-art:portrait:1" alt="Dining room with a cedar table and linen-covered chairs" width="1200" height="1500" loading="lazy">
+          </div>
+          <div class="showcase-horizontal-scroll__meta">
+            <span class="showcase-horizontal-scroll__no">01</span>
+            <h3 class="showcase-horizontal-scroll__name">Cedar Room</h3>
+            <p class="k-small k-muted">Dining &middot; Seats fourteen</p>
+          </div>
+        </article>
+      </li>
+      <li class="showcase-horizontal-scroll__card">
+        <article>
+          <div class="k-media showcase-horizontal-scroll__media">
+            <img src="kit-art:portrait:2" alt="Sunlit lounge with a low sofa and a ceramic lamp" width="1200" height="1500" loading="lazy">
+          </div>
+          <div class="showcase-horizontal-scroll__meta">
+            <span class="showcase-horizontal-scroll__no">02</span>
+            <h3 class="showcase-horizontal-scroll__name">Lark Lounge</h3>
+            <p class="k-small k-muted">Living &middot; South light</p>
+          </div>
+        </article>
+      </li>
+      <li class="showcase-horizontal-scroll__card">
+        <article>
+          <div class="k-media showcase-horizontal-scroll__media">
+            <img src="kit-art:portrait:3" alt="Bedroom with pale linen bedding and a tall arched window" width="1200" height="1500" loading="lazy">
+          </div>
+          <div class="showcase-horizontal-scroll__meta">
+            <span class="showcase-horizontal-scroll__no">03</span>
+            <h3 class="showcase-horizontal-scroll__name">Alder Bedroom</h3>
+            <p class="k-small k-muted">Sleep &middot; Arched window</p>
+          </div>
+        </article>
+      </li>
+      <li class="showcase-horizontal-scroll__card">
+        <article>
+          <div class="k-media showcase-horizontal-scroll__media">
+            <img src="kit-art:portrait:1" alt="Reading corner with an oak desk and a brass lamp" width="1200" height="1500" loading="lazy">
+          </div>
+          <div class="showcase-horizontal-scroll__meta">
+            <span class="showcase-horizontal-scroll__no">04</span>
+            <h3 class="showcase-horizontal-scroll__name">Fig Study</h3>
+            <p class="k-small k-muted">Work &middot; Quiet by design</p>
+          </div>
+        </article>
+      </li>
+      <li class="showcase-horizontal-scroll__card">
+        <article>
+          <div class="k-media showcase-horizontal-scroll__media">
+            <img src="kit-art:portrait:2" alt="Courtyard terrace with terracotta pots and a wooden bench" width="1200" height="1500" loading="lazy">
+          </div>
+          <div class="showcase-horizontal-scroll__meta">
+            <span class="showcase-horizontal-scroll__no">05</span>
+            <h3 class="showcase-horizontal-scroll__name">Jasmine Terrace</h3>
+            <p class="k-small k-muted">Outdoors &middot; Evening use</p>
+          </div>
+        </article>
+      </li>
+      <li class="showcase-horizontal-scroll__card showcase-horizontal-scroll__card--end">
+        <p class="showcase-horizontal-scroll__end-text">Every room is open to visit on Saturdays.</p>
+        <a class="k-btn k-btn--ghost" href="#visit">Book a visit</a>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.showcase-horizontal-scroll { --_gap: clamp(1.25rem, 3vw, 2.5rem); --_edge: max(var(--k-gutter), calc((100% - var(--k-container)) / 2)); }
+.showcase-horizontal-scroll__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: clamp(2.25rem, 4.5vw, 3.75rem); }
+.showcase-horizontal-scroll__intro { display: grid; gap: 1rem; }
+.showcase-horizontal-scroll__title { font-size: clamp(2.5rem, 5.2vw, 4.5rem); }
+.showcase-horizontal-scroll__title em { color: var(--k-accent-text); }
+.showcase-horizontal-scroll__hint { display: flex; align-items: center; gap: 0.5rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.showcase-horizontal-scroll__arrow { display: inline-block; transition: transform 300ms var(--k-ease); }
+
+.showcase-horizontal-scroll__track {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--_edge);
+  padding: 0.5rem var(--_edge) 1.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--k-ink) transparent;
+}
+.showcase-horizontal-scroll__track:is(:hover, :focus-visible) .showcase-horizontal-scroll__arrow { transform: translateX(0.35rem); }
+.showcase-horizontal-scroll__list { display: flex; align-items: flex-start; gap: var(--_gap); width: max-content; }
+.showcase-horizontal-scroll__card { flex: 0 0 min(74vw, 25rem); scroll-snap-align: start; }
+.showcase-horizontal-scroll__card:nth-child(even):not(.showcase-horizontal-scroll__card--end) { margin-top: clamp(2rem, 5vw, 3.5rem); }
+.showcase-horizontal-scroll__card article { display: grid; gap: 1rem; }
+.showcase-horizontal-scroll__media { aspect-ratio: 3 / 4; border-radius: var(--k-radius-lg); }
+.showcase-horizontal-scroll__media img { transition: transform 900ms var(--k-ease); }
+.showcase-horizontal-scroll__card:hover .showcase-horizontal-scroll__media img { transform: scale(1.03); }
+.showcase-horizontal-scroll__meta { display: grid; grid-template-columns: auto 1fr; column-gap: 0.9rem; align-items: baseline; }
+.showcase-horizontal-scroll__meta .k-small { grid-column: 2; }
+.showcase-horizontal-scroll__no { grid-row: span 2; font-size: var(--k-step--1); letter-spacing: 0.12em; color: var(--k-accent-text); padding-top: 0.2rem; }
+.showcase-horizontal-scroll__name { font-size: var(--k-step-2); }
+
+.showcase-horizontal-scroll__card--end {
+  align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+  width: min(74vw, 25rem); padding: clamp(1.5rem, 3vw, 2.25rem);
+  border: var(--k-border) solid var(--k-line); border-radius: var(--k-radius-lg);
+  background: var(--k-surface);
+}
+.showcase-horizontal-scroll__end-text { font-family: var(--k-font-display); font-size: var(--k-step-3); line-height: 1.15; letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform); }
+.showcase-horizontal-scroll__card--end .k-btn { align-self: flex-start; }
+</style>

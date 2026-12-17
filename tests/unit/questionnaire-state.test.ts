@@ -14,31 +14,53 @@ import {
 } from '../../apps/studio/src/lib/questionnaire/business-spec-mapper.js';
 import { BrowserSpeechTranscriptionService } from '../../apps/studio/src/lib/questionnaire/transcription-service.js';
 
+function fillAllRequired(initial: ReturnType<typeof createInitialQuestionnaireState>, now: string) {
+  const answers: Parameters<typeof questionnaireReducer>[1][] = [
+    { type: 'SET_ANSWER', questionId: 'q_business_identity', answer: { identity: { businessName: 'Morrow & Crumb', industry: 'Bakery' }, updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_business_overview', answer: { text: 'Neighbourhood sourdough bakery in Mysuru baking daily', updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_unique_value', answer: { text: '36-hour natural fermentation', updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_target_audience', answer: { selectedOptions: ['local_families'], updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_website_goals', answer: { selectedOptions: ['visit_store'], updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_products_services', answer: { offerings: [{ id: 'o', name: 'Country Sourdough', price: 'INR 320' }], updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_contact_details', answer: { contact: { phone: '+91 98450 12345' }, updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_business_materials', answer: { files: [{ id: 'img', name: 'shop.jpg', sizeBytes: 1, mimeType: 'image/jpeg', category: 'image' }], updatedAt: now } },
+    { type: 'SET_ANSWER', questionId: 'q_visual_style', answer: { selectedOptions: ['warm_welcoming'], updatedAt: now } },
+  ];
+  return answers.reduce(questionnaireReducer, initial);
+}
+
 describe('Aakaar Questionnaire State, Validation, Voice & Contract Mapping', () => {
-  it('1. defines all 10 discovery questions with stable IDs and appropriate input types', () => {
-    expect(DISCOVERY_QUESTIONS).toHaveLength(10);
+  it('1. defines all 11 discovery questions with stable IDs and appropriate input types', () => {
+    expect(DISCOVERY_QUESTIONS).toHaveLength(11);
     const ids = DISCOVERY_QUESTIONS.map((q) => q.id);
-    expect(new Set(ids).size).toBe(10);
-    expect(DISCOVERY_QUESTIONS[0].inputType).toBe('textarea_voice');
-    expect(DISCOVERY_QUESTIONS[2].inputType).toBe('multi_select_text');
-    expect(DISCOVERY_QUESTIONS[3].inputType).toBe('multi_select');
-    expect(DISCOVERY_QUESTIONS[4].inputType).toBe('structured_offerings');
-    expect(DISCOVERY_QUESTIONS[6].inputType).toBe('contact_group');
-    expect(DISCOVERY_QUESTIONS[7].inputType).toBe('file_upload_links');
-    expect(DISCOVERY_QUESTIONS[8].inputType).toBe('style_preferences');
+    expect(new Set(ids).size).toBe(11);
+    const typeOf = (id: string) => DISCOVERY_QUESTIONS.find((q) => q.id === id)?.inputType;
+    expect(typeOf('q_business_identity')).toBe('business_identity');
+    expect(typeOf('q_business_overview')).toBe('textarea_voice');
+    expect(typeOf('q_target_audience')).toBe('multi_select_text');
+    expect(typeOf('q_website_goals')).toBe('multi_select');
+    expect(typeOf('q_products_services')).toBe('structured_offerings');
+    expect(typeOf('q_contact_details')).toBe('contact_group');
+    expect(typeOf('q_business_materials')).toBe('file_upload_links');
+    expect(typeOf('q_visual_style')).toBe('style_preferences');
+    // Required questions are never skippable
+    for (const q of DISCOVERY_QUESTIONS) {
+      if (q.required) expect(q.skippable).toBe(false);
+    }
   });
 
   it('2. validates required questions and blocks advancing with empty input', () => {
     let state = createInitialQuestionnaireState('sess_1');
     state = questionnaireReducer(state, { type: 'NEXT' });
     expect(state.currentIndex).toBe(0);
-    expect(state.validationError).toContain('Please share a brief response');
+    expect(state.validationError).toContain('business name');
 
-    const err = validateQuestionAnswer(DISCOVERY_QUESTIONS[0], {
+    const overview = DISCOVERY_QUESTIONS.find((q) => q.id === 'q_business_overview')!;
+    const err = validateQuestionAnswer(overview, {
       text: 'Too short',
       updatedAt: new Date().toISOString(),
     });
-    expect(err).toContain('at least 10 characters');
+    expect(err).toContain('at least 30 characters');
   });
 
   it('3. normalizes complete questionnaire data into a valid @aakaar/shared BusinessSpecification without inventing values', () => {
@@ -129,50 +151,89 @@ describe('Aakaar Questionnaire State, Validation, Voice & Contract Mapping', () 
     expect(normalized.draft.externalLinks).toEqual(['https://instagram.com/morrowcrumb']);
   });
 
-  it('4. handles missing mandatory fields explicitly without fabricating businessName, industry, or brandTone', () => {
+  it('4. reports missing name/industry/tone explicitly without fabricating them', () => {
     let state = createInitialQuestionnaireState('sess_missing');
     const now = new Date().toISOString();
-
     state = questionnaireReducer(state, {
       type: 'SET_ANSWER',
       questionId: 'q_business_overview',
       answer: { text: 'Family dental clinic in Pune', updatedAt: now },
     });
-    state = questionnaireReducer(state, { type: 'NEXT' }); // Q2
-    state = questionnaireReducer(state, {
-      type: 'SET_ANSWER',
-      questionId: 'q_unique_value',
-      answer: { text: 'Gentle pediatric care', updatedAt: now },
-    });
-    state = questionnaireReducer(state, { type: 'NEXT' }); // Q3
-    state = questionnaireReducer(state, {
-      type: 'SET_ANSWER',
-      questionId: 'q_target_audience',
-      answer: { selectedOptions: ['local_families'], updatedAt: now },
-    });
-    state = questionnaireReducer(state, { type: 'NEXT' }); // Q4
-    state = questionnaireReducer(state, {
-      type: 'SET_ANSWER',
-      questionId: 'q_website_goals',
-      answer: { selectedOptions: ['book_appointment'], updatedAt: now },
-    });
-    state = questionnaireReducer(state, { type: 'NEXT' }); // Q5
     state = questionnaireReducer(state, {
       type: 'SET_ANSWER',
       questionId: 'q_products_services',
       answer: { offerings: [{ id: 'p1', name: 'Dental Checkup' }], updatedAt: now },
     });
-    state = questionnaireReducer(state, { type: 'NEXT' }); // Q6
-    for (let i = 0; i < 5; i++) {
-      state = questionnaireReducer(state, { type: 'SKIP' });
-    }
+    state = questionnaireReducer(state, {
+      type: 'SET_ANSWER',
+      questionId: 'q_target_audience',
+      answer: { selectedOptions: ['local_families'], updatedAt: now },
+    });
 
     const res = normalizeToBusinessSpecification(state);
     expect(res.ready).toBe(false);
     expect(res.businessSpec).toBeNull();
     expect(res.missingFields).toEqual(['businessName', 'industry', 'brandTone']);
-    expect(res.draft.unknownAndSkippedQuestions).toContain('q_visual_style');
-    expect(res.draft.contactInformation.provenance).toBe('skipped');
+  });
+
+  it('4b. never lets the owner skip, jump past, or finish with an unanswered required question', () => {
+    const now = new Date().toISOString();
+    let state = createInitialQuestionnaireState('sess_gate');
+
+    // SKIP is a no-op on a required question
+    state = questionnaireReducer(state, { type: 'SKIP' });
+    expect(state.currentIndex).toBe(0);
+
+    // GO_TO cannot jump ahead of the first unanswered required question
+    state = questionnaireReducer(state, { type: 'GO_TO', index: 8 });
+    expect(state.currentIndex).toBe(0);
+
+    state = fillAllRequired(state, now);
+    // Remove the photo after everything else is filled: finishing must jump back to materials
+    state = questionnaireReducer(state, {
+      type: 'SET_ANSWER',
+      questionId: 'q_business_materials',
+      answer: {
+        files: [{ id: 'f', name: 'menu.pdf', sizeBytes: 1, mimeType: 'application/pdf', category: 'pdf' }],
+        updatedAt: now,
+      },
+    });
+    state = questionnaireReducer(state, { type: 'GO_TO', index: DISCOVERY_QUESTIONS.length - 1 });
+    const materialsIndex = DISCOVERY_QUESTIONS.findIndex((q) => q.id === 'q_business_materials');
+    expect(state.currentIndex).toBe(materialsIndex);
+    state = questionnaireReducer(state, { type: 'NEXT' });
+    expect(state.currentIndex).toBe(materialsIndex);
+    expect(state.validationError).toContain('photo or your logo');
+  });
+
+  it('4c. validates contact formats and requires a way to reach the business', () => {
+    const contactQ = DISCOVERY_QUESTIONS.find((q) => q.id === 'q_contact_details')!;
+    const at = new Date().toISOString();
+    expect(validateQuestionAnswer(contactQ, { contact: { location: 'Pune' }, updatedAt: at })).toContain(
+      'phone/WhatsApp'
+    );
+    expect(validateQuestionAnswer(contactQ, { contact: { phone: '12' }, updatedAt: at })).toContain('phone number');
+    expect(validateQuestionAnswer(contactQ, { contact: { email: 'a@b' }, updatedAt: at })).toContain('email');
+    expect(validateQuestionAnswer(contactQ, { contact: { phone: '+91 98450 12345' }, updatedAt: at })).toBeNull();
+  });
+
+  it('4d. completes only when everything required is valid, and edits from review return to review', () => {
+    const now = new Date().toISOString();
+    let state = fillAllRequired(createInitialQuestionnaireState('sess_done'), now);
+    state = questionnaireReducer(state, { type: 'GO_TO', index: DISCOVERY_QUESTIONS.length - 1 });
+    state = questionnaireReducer(state, { type: 'SKIP' });
+    expect(state.completed).toBe(true);
+
+    const res = normalizeToBusinessSpecification(state);
+    expect(res.ready).toBe(true);
+    expect(res.businessSpec?.businessName).toBe('Morrow & Crumb');
+    expect(BusinessSpecificationSchema.safeParse(res.businessSpec).success).toBe(true);
+
+    state = questionnaireReducer(state, { type: 'GO_TO', index: 2 });
+    expect(state.completed).toBe(false);
+    expect(state.returnToSummary).toBe(true);
+    state = questionnaireReducer(state, { type: 'NEXT' });
+    expect(state.completed).toBe(true);
   });
 
   it('5. marks InMemoryQuestionnairePersistenceAdapter as non-durable and supports save/load', async () => {

@@ -282,6 +282,8 @@ export const DesignSpecificationSchema = z.object({
   version: z.number().int().min(1).default(1),
   designDirection: z.string().min(1),
   brandInterpretation: z.string().min(1),
+  /** Design-kit style preset the site is built on (see @aakaar/design-kit). */
+  stylePresetId: z.string().min(1).optional(),
   businessIdentity: BusinessIdentitySchema.optional(),
   audienceProfile: AudienceProfileSchema.optional(),
   customerJourney: CustomerJourneySchema.optional(),
@@ -318,6 +320,8 @@ export const DesignSpecificationSchema = z.object({
           name: z.string().min(1),
           purpose: z.string().min(1),
           contentSummary: z.string().min(1),
+          /** Design-kit section variant id this section starts from. */
+          kitVariant: z.string().min(1).optional(),
         })
       ),
     })

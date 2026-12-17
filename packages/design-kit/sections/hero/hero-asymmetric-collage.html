@@ -1,0 +1,64 @@
+<section class="hero-asymmetric-collage k-section" data-kit-section="hero-asymmetric-collage" aria-labelledby="hero-asymmetric-collage-title">
+  <div class="k-container hero-asymmetric-collage__grid">
+    <div class="hero-asymmetric-collage__copy" data-reveal-group>
+      <p class="k-eyebrow hero-asymmetric-collage__eyebrow" data-reveal>Flowers &amp; dried studio · Since 2019</p>
+      <h1 id="hero-asymmetric-collage-title" class="hero-asymmetric-collage__title" data-reveal>Flowers for rooms that <em>feel lived&nbsp;in</em>.</h1>
+      <p class="k-lede hero-asymmetric-collage__lede" data-reveal>Seasonal bunches, dried arrangements and table pieces, cut by hand each morning in our Harbor &amp; Pine studio.</p>
+      <div class="hero-asymmetric-collage__actions" data-reveal>
+        <a class="k-btn" href="#shop">Shop this week</a>
+        <a class="k-link" href="#commissions">Commission a piece</a>
+      </div>
+    </div>
+
+    <div class="hero-asymmetric-collage__stack" aria-hidden="false">
+      <figure class="hero-asymmetric-collage__tile hero-asymmetric-collage__tile--a" data-reveal="scale">
+        <div class="k-media"><img src="kit-art:portrait:1" alt="Armful of peonies and eucalyptus in a stoneware jug" width="1200" height="1500" loading="eager"></div>
+      </figure>
+      <figure class="hero-asymmetric-collage__tile hero-asymmetric-collage__tile--b" data-reveal="scale">
+        <div class="k-media"><img src="kit-art:square:2" alt="Close view of dried grasses tied with linen twine" width="1200" height="1200" loading="lazy"></div>
+        <figcaption class="hero-asymmetric-collage__tag">Dried studio, Sept</figcaption>
+      </figure>
+      <figure class="hero-asymmetric-collage__tile hero-asymmetric-collage__tile--c" data-reveal="scale">
+        <div class="k-media"><img src="kit-art:tall:3" alt="Single white ranunculus in a glass bud vase" width="1000" height="1500" loading="lazy"></div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+.hero-asymmetric-collage__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(2.5rem, 5vw, 5rem);
+}
+.hero-asymmetric-collage__copy { display: grid; gap: clamp(1.1rem, 2vw, 1.6rem); justify-items: start; }
+.hero-asymmetric-collage__eyebrow { color: var(--k-ink-muted); }
+.hero-asymmetric-collage__title { font-size: clamp(3rem, 6.8vw, 6.75rem); line-height: 0.98; max-width: 9.5ch; }
+.hero-asymmetric-collage__title em { color: var(--k-accent-text); }
+.hero-asymmetric-collage__lede { max-width: 40ch; }
+.hero-asymmetric-collage__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.6rem; }
+.hero-asymmetric-collage__actions .k-link { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+
+.hero-asymmetric-collage__stack { position: relative; aspect-ratio: 1 / 1.08; }
+.hero-asymmetric-collage__tile { position: absolute; margin: 0; }
+.hero-asymmetric-collage__tile .k-media { height: 100%; border-radius: var(--k-radius-lg); box-shadow: var(--k-shadow); }
+.hero-asymmetric-collage__tile > .k-media > img { height: 100%; object-fit: cover; }
+.hero-asymmetric-collage__tile--a { top: 0; right: 0; width: 70%; aspect-ratio: 4 / 5; z-index: 1; }
+.hero-asymmetric-collage__tile--b { left: 0; bottom: 4%; width: 46%; aspect-ratio: 1; z-index: 2; }
+.hero-asymmetric-collage__tile--b .k-media { border: var(--k-border) solid var(--k-bg); }
+.hero-asymmetric-collage__tile--c { top: 22%; left: 6%; width: 27%; aspect-ratio: 2 / 3; z-index: 3; transform: rotate(-4deg); }
+.hero-asymmetric-collage__tile--c .k-media { border: var(--k-border) solid var(--k-bg); }
+.hero-asymmetric-collage__tag {
+  position: absolute; left: 0.75rem; bottom: 0.75rem; z-index: 1;
+  padding: 0.35rem 0.7rem; border-radius: var(--k-btn-radius);
+  background: var(--k-bg); color: var(--k-ink); font-size: var(--k-step--1);
+}
+
+@media (max-width: 860px) {
+  .hero-asymmetric-collage__grid { grid-template-columns: 1fr; }
+  .hero-asymmetric-collage__stack { aspect-ratio: 1 / 1.05; }
+  .hero-asymmetric-collage__tile--c { width: 30%; }
+  .hero-asymmetric-collage__actions .k-btn { width: 100%; }
+}
+</style>

@@ -1,0 +1,71 @@
+<section class="hero-local-info k-section" data-kit-section="hero-local-info" aria-labelledby="hero-local-info-title">
+  <div class="k-container hero-local-info__frame">
+    <div class="k-media hero-local-info__media">
+      <img src="kit-art:landscape" alt="Counter of fresh loaves and pastries beside a sunny front window" width="1600" height="1000" fetchpriority="high">
+    </div>
+
+    <div class="hero-local-info__copy" data-reveal-group>
+      <p class="k-eyebrow hero-local-info__eyebrow" data-reveal>Hearthstone Lane · Portland</p>
+      <h1 id="hero-local-info-title" class="hero-local-info__title" data-reveal>Fresh bread on <em>your</em> corner, every morning.</h1>
+      <p class="k-lede hero-local-info__lede" data-reveal>Sourdough, laminated pastries and espresso from 7am. Pick up an order, or grab a stool by the window.</p>
+      <div class="hero-local-info__actions" data-reveal>
+        <a class="k-btn" href="#order">Order for pickup</a>
+        <a class="k-link hero-local-info__phone" href="tel:+15035550142">Call (503) 555-0142</a>
+      </div>
+    </div>
+
+    <aside class="k-card hero-local-info__card" aria-label="Today at Harbor and Pine">
+      <p class="hero-local-info__status"><span class="hero-local-info__dot" aria-hidden="true"></span>Open now · closes 3pm</p>
+      <dl class="hero-local-info__hours">
+        <div><dt>Tue</dt><dd>7am – 3pm</dd></div>
+        <div class="is-today"><dt>Today</dt><dd>7am – 3pm</dd></div>
+        <div><dt>Sat – Sun</dt><dd>7am – 2pm</dd></div>
+        <div><dt>Mon</dt><dd>Closed</dd></div>
+      </dl>
+      <address class="hero-local-info__address">118 Hearthstone Lane<br>Portland, OR 97209</address>
+      <a class="k-btn k-btn--accent hero-local-info__book" href="#book">Book a table</a>
+    </aside>
+  </div>
+</section>
+
+<style>
+.hero-local-info__frame {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+}
+.hero-local-info__media { grid-column: 1 / -1; aspect-ratio: 16 / 8.5; border-radius: var(--k-radius-lg); }
+.hero-local-info__media > img { height: 100%; object-fit: cover; }
+.hero-local-info__copy { grid-column: 1 / 8; display: grid; gap: clamp(1rem, 1.8vw, 1.4rem); padding-top: clamp(0.5rem, 2vw, 1.5rem); }
+.hero-local-info__eyebrow { color: var(--k-ink-muted); }
+.hero-local-info__title { font-size: clamp(2.8rem, 5.6vw, 5.4rem); max-width: 14ch; }
+.hero-local-info__title em { color: var(--k-accent-text); font-style: var(--k-display-style); }
+.hero-local-info__lede { max-width: 42ch; }
+.hero-local-info__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.5rem; }
+.hero-local-info__phone { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+
+.hero-local-info__card {
+  grid-column: 9 / -1;
+  grid-row: 2;
+  display: grid; gap: 1.1rem;
+  padding: clamp(1.25rem, 2.4vw, 1.75rem);
+  margin-top: calc(clamp(1.5rem, 3vw, 2.5rem) * -1 - 0.5rem);
+  position: relative; z-index: 2;
+}
+.hero-local-info__status { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; margin: 0; }
+.hero-local-info__dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--k-accent); }
+.hero-local-info__hours { margin: 0; display: grid; font-size: var(--k-step--1); }
+.hero-local-info__hours > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: var(--k-border) solid var(--k-line); }
+.hero-local-info__hours dt { color: var(--k-ink-muted); }
+.hero-local-info__hours dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.hero-local-info__hours .is-today dt, .hero-local-info__hours .is-today dd { color: var(--k-ink); font-weight: 700; }
+.hero-local-info__address { font-style: normal; color: var(--k-ink-muted); font-size: var(--k-step--1); line-height: 1.5; }
+.hero-local-info__book { width: 100%; }
+
+@media (max-width: 860px) {
+  .hero-local-info__copy, .hero-local-info__card { grid-column: 1 / -1; grid-row: auto; }
+  .hero-local-info__media { aspect-ratio: 4 / 3; }
+  .hero-local-info__card { margin-top: 0; }
+}
+</style>

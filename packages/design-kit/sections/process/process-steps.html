@@ -1,0 +1,71 @@
+<section class="process-steps k-section" data-kit-section="process-steps" aria-labelledby="process-steps-title">
+  <div class="k-container">
+    <div class="process-steps__head" data-reveal>
+      <h2 id="process-steps-title" class="process-steps__title">Four steps from <em>hungry</em> to fed.</h2>
+      <p class="k-lede process-steps__lede">Booking takes about two minutes. Everything after that is our job.</p>
+    </div>
+    <ol class="process-steps__list" data-reveal-group>
+      <li class="process-steps__step" data-reveal>
+        <span class="process-steps__node" aria-hidden="true"></span>
+        <span class="process-steps__num k-mono" aria-hidden="true">01</span>
+        <h3 class="process-steps__name">Choose what you need</h3>
+        <p class="process-steps__text">Pick a service or a bake from the menu. Tell us about allergies or anything we should know.</p>
+      </li>
+      <li class="process-steps__step" data-reveal>
+        <span class="process-steps__node" aria-hidden="true"></span>
+        <span class="process-steps__num k-mono" aria-hidden="true">02</span>
+        <h3 class="process-steps__name">Pick a time</h3>
+        <p class="process-steps__text">See live availability for the week. Reschedule up to 24 hours ahead, free of charge.</p>
+      </li>
+      <li class="process-steps__step" data-reveal>
+        <span class="process-steps__node" aria-hidden="true"></span>
+        <span class="process-steps__num k-mono" aria-hidden="true">03</span>
+        <h3 class="process-steps__name">We prepare</h3>
+        <p class="process-steps__text">Your order goes into the oven at the right hour, so it is ready when you walk in.</p>
+      </li>
+      <li class="process-steps__step" data-reveal>
+        <span class="process-steps__node" aria-hidden="true"></span>
+        <span class="process-steps__num k-mono" aria-hidden="true">04</span>
+        <h3 class="process-steps__name">Enjoy it, then tell us</h3>
+        <p class="process-steps__text">Collect in store or have it delivered. A short note after helps us keep getting better.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.process-steps__head { display: grid; gap: 1.25rem; max-width: 48rem; margin-bottom: clamp(3rem, 7vw, 5.5rem); }
+.process-steps__title { font-size: clamp(2.5rem, 5.2vw, 4.75rem); max-width: 16ch; }
+.process-steps__title em { color: var(--k-accent-text); }
+.process-steps__list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  position: relative;
+  counter-reset: step;
+}
+/* Connecting rule runs through the node centres on desktop. */
+.process-steps__list::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0.5rem; height: 0;
+  border-top: var(--k-border) solid var(--k-line);
+}
+.process-steps__step { position: relative; display: grid; gap: 0.6rem; align-content: start; padding-top: 2.6rem; }
+.process-steps__node {
+  position: absolute; top: 0; left: 0;
+  width: 1.05rem; height: 1.05rem; border-radius: 50%;
+  background: var(--k-bg); border: var(--k-border) solid var(--k-ink);
+  box-shadow: 0 0 0 0.35rem var(--k-bg);
+}
+.process-steps__step:first-child .process-steps__node { background: var(--k-accent); border-color: var(--k-accent-text); }
+.process-steps__num { font-size: var(--k-step--1); color: var(--k-ink-muted); letter-spacing: 0.08em; }
+.process-steps__name { font-size: var(--k-step-2); line-height: 1.15; }
+.process-steps__text { color: var(--k-ink-muted); max-width: 30ch; }
+
+@media (max-width: 860px) {
+  .process-steps__list { grid-template-columns: 1fr; gap: 2.25rem; padding-left: 2.5rem; }
+  .process-steps__list::before { top: 0.5rem; bottom: 0.5rem; left: 0.5rem; right: auto; width: 0; height: auto; border-top: 0; border-left: var(--k-border) solid var(--k-line); }
+  .process-steps__step { padding-top: 0; }
+  .process-steps__node { left: -2.5rem; top: 0.2rem; box-shadow: 0 0 0 0.35rem var(--k-bg); }
+  .process-steps__text { max-width: 44ch; }
+}
+</style>

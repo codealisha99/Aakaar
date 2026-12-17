@@ -1,0 +1,47 @@
+<section class="story-founder-split k-section" data-kit-section="story-founder-split" aria-labelledby="story-founder-split-title">
+  <div class="k-container story-founder-split__grid">
+    <figure class="story-founder-split__figure" data-reveal="scale">
+      <div class="k-media story-founder-split__media">
+        <img src="kit-art:portrait:2" alt="Founder Mara Lindqvist shaping dough at a wooden bench in early light" width="1200" height="1500">
+      </div>
+      <figcaption class="k-small k-muted story-founder-split__caption">Mara at the bench, 5:40am.</figcaption>
+    </figure>
+    <div class="story-founder-split__copy" data-reveal-group>
+      <p class="k-eyebrow" data-reveal>Meet the founder</p>
+      <blockquote class="story-founder-split__quote" data-reveal>
+        <p><span class="story-founder-split__open" aria-hidden="true">&ldquo;</span>I opened the first oven in a rented garage. I still open every morning, because the dough will not wait for a meeting.</p>
+      </blockquote>
+      <p class="story-founder-split__name" data-reveal>
+        <span id="story-founder-split-title" class="story-founder-split__signature">Mara Lindqvist</span>
+        <span class="k-small k-muted">Founder and head baker</span>
+      </p>
+      <p class="story-founder-split__story" data-reveal>Harbor &amp; Pine started with one secondhand oven and a rule: no loaf leaves the building before its time. Fourteen years on, the rule has not changed, and neither has the first batch of the day.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.story-founder-split__grid { display: grid; gap: clamp(2.5rem, 6vw, 6rem); align-items: center; }
+@media (min-width: 900px) {
+  .story-founder-split__grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  .story-founder-split__figure { transform: translateY(clamp(0rem, 3vw, 2.5rem)); }
+}
+.story-founder-split__figure { display: grid; gap: 0.75rem; margin: 0; }
+.story-founder-split__media { aspect-ratio: 4 / 5; border-radius: var(--k-radius-lg); }
+.story-founder-split__media img { object-position: 50% 30%; }
+.story-founder-split__caption { padding-left: 0.75rem; border-left: var(--k-border) solid var(--k-accent); }
+.story-founder-split__copy { display: grid; gap: clamp(1.5rem, 2.8vw, 2.25rem); justify-items: start; }
+.story-founder-split__quote { margin: 0; }
+.story-founder-split__quote p {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-style: var(--k-display-style);
+  font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1.1; letter-spacing: var(--k-display-tracking);
+  text-transform: var(--k-display-transform); text-wrap: balance; max-width: 20ch;
+}
+.story-founder-split__open { color: var(--k-accent-text); margin-right: 0.04em; }
+.story-founder-split__name { display: grid; gap: 0.25rem; margin: 0; padding-top: 1.25rem; border-top: var(--k-border) solid var(--k-line); width: 100%; max-width: 26rem; }
+.story-founder-split__signature {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-style: italic;
+  font-size: var(--k-step-3); letter-spacing: var(--k-display-tracking); line-height: 1.1;
+}
+.story-founder-split__story { color: var(--k-ink-muted); max-width: 46ch; }
+</style>

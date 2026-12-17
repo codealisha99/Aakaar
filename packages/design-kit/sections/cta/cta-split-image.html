@@ -1,0 +1,58 @@
+<section class="cta-split-image k-section" data-kit-section="cta-split-image" aria-labelledby="cta-split-image-title">
+  <div class="cta-split-image__grid">
+    <figure class="cta-split-image__media k-media" data-reveal="scale">
+      <img src="kit-art:portrait:3" alt="Sunlit corner window seat with a flat white and open sketchbook" width="1000" height="1250" loading="lazy">
+    </figure>
+    <div class="cta-split-image__copy">
+      <div class="cta-split-image__inner" data-reveal-group>
+        <p class="k-eyebrow" data-reveal>Visit us</p>
+        <h2 id="cta-split-image-title" class="cta-split-image__title" data-reveal>Come for the coffee, <em>stay</em> for the window seat.</h2>
+        <p class="k-lede" data-reveal>Pull up a stool by the bay window, or take a table in the courtyard. Wifi is on and the kettle is always warm.</p>
+        <div class="cta-split-image__actions" data-reveal>
+          <a class="k-btn" href="#book">Book a table</a>
+          <a class="k-link cta-split-image__link" href="#directions">Get directions</a>
+        </div>
+        <dl class="cta-split-image__facts" data-reveal>
+          <div><dt>Address</dt><dd>214 Hearthstone Lane</dd></div>
+          <div><dt>Parking</dt><dd>Free lot behind the building</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.cta-split-image { overflow-x: clip; }
+.cta-split-image__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: clamp(30rem, 58vw, 42rem);
+}
+.cta-split-image__media { margin: 0; border-radius: 0; height: 100%; min-width: 0; }
+.cta-split-image__media img { width: 100%; height: 100%; object-fit: cover; }
+.cta-split-image__copy {
+  display: flex; align-items: center;
+  padding: clamp(3rem, 7vw, 7rem) var(--k-gutter);
+  background: var(--k-surface);
+}
+.cta-split-image__inner { display: grid; gap: clamp(1.1rem, 2.2vw, 1.6rem); max-width: 34rem; margin-left: auto; width: 100%; }
+.cta-split-image__title { font-size: clamp(2.5rem, 4.8vw, 4.5rem); }
+.cta-split-image__title em { color: var(--k-accent-text); font-style: italic; }
+.cta-split-image__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.5rem; }
+.cta-split-image__link { font-weight: 600; }
+.cta-split-image__facts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+  padding-top: 1.25rem; margin-top: 0.75rem; border-top: var(--k-border) solid var(--k-line);
+}
+.cta-split-image__facts dt { font-size: var(--k-step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted); }
+.cta-split-image__facts dd { margin: 0.2rem 0 0; font-weight: 500; }
+
+@media (max-width: 860px) {
+  .cta-split-image__grid { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .cta-split-image__media { aspect-ratio: 4 / 3.4; }
+  .cta-split-image__inner { margin-left: 0; }
+}
+@media (max-width: 420px) {
+  .cta-split-image__facts { grid-template-columns: 1fr; }
+}
+</style>

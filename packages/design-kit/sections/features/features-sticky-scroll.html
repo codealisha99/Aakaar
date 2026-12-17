@@ -1,0 +1,54 @@
+<section class="features-sticky-scroll k-section" data-kit-section="features-sticky-scroll" aria-labelledby="features-sticky-scroll-title">
+  <div class="k-container features-sticky-scroll__grid">
+    <div class="features-sticky-scroll__aside" data-reveal>
+      <p class="k-eyebrow">Capabilities</p>
+      <h2 id="features-sticky-scroll-title" class="features-sticky-scroll__title">What the bakery can do for your table.</h2>
+      <p class="k-lede">Five ways we work with cafés, caterers and families. Scroll to see each one.</p>
+    </div>
+    <ol role="list" class="features-sticky-scroll__list">
+      <li class="features-sticky-scroll__item" data-reveal>
+        <span class="features-sticky-scroll__index" aria-hidden="true">01</span>
+        <h3>Custom celebration loaves</h3>
+        <p>Decorated, scored and named for birthdays, weddings and anniversaries. Order two weeks ahead for the detailed designs.</p>
+        <img src="kit-art:square:1" alt="A round celebration loaf scored with a wheat pattern" width="1200" height="1200">
+      </li>
+      <li class="features-sticky-scroll__item" data-reveal>
+        <span class="features-sticky-scroll__index" aria-hidden="true">02</span>
+        <h3>Dietary-aware baking</h3>
+        <p>Dairy-free and low-sugar options on the same bench as everything else, with a clear note on the label where cross-contact is possible.</p>
+        <img src="kit-art:square:2" alt="Seeded rye rolls cooling on a linen cloth" width="1200" height="1200">
+      </li>
+      <li class="features-sticky-scroll__item" data-reveal>
+        <span class="features-sticky-scroll__index" aria-hidden="true">03</span>
+        <h3>Staff training for cafés</h3>
+        <p>Half-day sessions on shaping, scoring and storing bread so your counter team can serve it at its best.</p>
+        <img src="kit-art:square:3" alt="A baker's hands scoring a loaf with a razor" width="1200" height="1200">
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.features-sticky-scroll__grid { display: grid; gap: clamp(2.5rem, 6vw, 6rem); }
+@media (min-width: 900px) {
+  .features-sticky-scroll__grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+  .features-sticky-scroll__aside { position: sticky; top: 7rem; }
+}
+.features-sticky-scroll__aside { display: grid; gap: 1.25rem; align-content: start; }
+.features-sticky-scroll__title { font-size: var(--k-step-4); }
+.features-sticky-scroll__list { display: grid; }
+.features-sticky-scroll__item {
+  display: grid; gap: 1rem; align-content: start; padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  border-top: var(--k-border) solid var(--k-line);
+}
+.features-sticky-scroll__item:last-child { border-bottom: var(--k-border) solid var(--k-line); }
+.features-sticky-scroll__index {
+  font-family: var(--k-font-mono, var(--k-font-body)); font-size: var(--k-step--1); letter-spacing: 0.1em; color: var(--k-accent-text);
+}
+.features-sticky-scroll__item h3 { font-size: var(--k-step-3); }
+.features-sticky-scroll__item p { color: var(--k-ink-muted); max-width: 46ch; }
+.features-sticky-scroll__item img {
+  width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; margin-top: 0.75rem;
+  border-radius: var(--k-radius-lg); background: var(--k-surface-2);
+}
+</style>

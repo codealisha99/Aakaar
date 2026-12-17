@@ -1,0 +1,63 @@
+<section class="faq-two-column k-section" data-kit-section="faq-two-column" aria-labelledby="faq-two-column-title">
+  <div class="k-container faq-two-column__grid">
+    <aside class="faq-two-column__intro" data-reveal>
+      <p class="k-eyebrow">Questions</p>
+      <h2 id="faq-two-column-title" class="faq-two-column__title">Before you <em>visit</em>, the short version.</h2>
+      <p class="k-lede">The things people ask most, answered straight. Anything else, a real person is one call away.</p>
+      <div class="faq-two-column__contact k-card">
+        <p class="faq-two-column__contact-line">Still curious?</p>
+        <a class="k-link faq-two-column__contact-link" href="tel:+15035550142">(503) 555-0142</a>
+        <a class="k-small k-link" href="mailto:hello@harborandpine.example">hello@harborandpine.example</a>
+      </div>
+    </aside>
+    <div class="faq-two-column__qa" data-reveal-group>
+      <article class="faq-two-column__pair" data-reveal>
+        <h3 class="faq-two-column__q">Do I need a reservation?</h3>
+        <p class="faq-two-column__a">Not for the counter. Reservations guarantee a time slot for classes, private tastings and large orders.</p>
+      </article>
+      <article class="faq-two-column__pair" data-reveal>
+        <h3 class="faq-two-column__q">Is there parking nearby?</h3>
+        <p class="faq-two-column__a">Two-hour street parking runs along Hearthstone Lane, and the lot behind the building is free after 2pm.</p>
+      </article>
+      <article class="faq-two-column__pair" data-reveal>
+        <h3 class="faq-two-column__q">Can I bring my dog?</h3>
+        <p class="faq-two-column__a">Dogs are welcome on the patio all year. Water bowls are by the door, and treats are at the counter.</p>
+      </article>
+      <article class="faq-two-column__pair" data-reveal>
+        <h3 class="faq-two-column__q">What if I need to cancel?</h3>
+        <p class="faq-two-column__a">Free cancellation up to 24 hours before your booking. Later than that, we will try to find a new slot first.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.faq-two-column__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(2.5rem, 7vw, 7rem);
+  align-items: start;
+}
+.faq-two-column__intro { display: grid; gap: 1.25rem; position: sticky; top: 6rem; }
+.faq-two-column__title { font-size: clamp(2.4rem, 4.6vw, 4.25rem); max-width: 13ch; }
+.faq-two-column__title em { color: var(--k-accent-text); }
+.faq-two-column__contact { display: grid; gap: 0.35rem; justify-items: start; margin-top: 0.75rem; padding: clamp(1.25rem, 2.5vw, 1.75rem); max-width: 22rem; }
+.faq-two-column__contact-line { font-size: var(--k-step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted); }
+.faq-two-column__contact-link { font-family: var(--k-font-display); font-size: var(--k-step-2); letter-spacing: var(--k-display-tracking); line-height: 1.2; }
+.faq-two-column__qa { display: grid; }
+.faq-two-column__pair {
+  display: grid; gap: 0.6rem;
+  padding-block: clamp(1.5rem, 3vw, 2.25rem);
+  border-top: var(--k-border) solid var(--k-line);
+}
+.faq-two-column__pair:first-child { border-top: var(--k-border) solid var(--k-ink); padding-top: 0; }
+.faq-two-column__q { font-size: var(--k-step-2); line-height: 1.2; }
+.faq-two-column__a { color: var(--k-ink-muted); max-width: 52ch; }
+
+@media (max-width: 860px) {
+  .faq-two-column__grid { grid-template-columns: 1fr; }
+  .faq-two-column__intro { position: static; }
+  .faq-two-column__pair:first-child { padding-top: clamp(1.5rem, 3vw, 2.25rem); border-top: var(--k-border) solid var(--k-line); }
+  .faq-two-column__contact { max-width: none; }
+}
+</style>

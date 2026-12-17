@@ -1,0 +1,38 @@
+<section class="testimonial-giant-quote k-section" data-kit-section="testimonial-giant-quote" aria-labelledby="testimonial-giant-quote-title">
+  <div class="k-container testimonial-giant-quote__inner" data-reveal>
+    <p id="testimonial-giant-quote-title" class="k-eyebrow testimonial-giant-quote__eyebrow">What a regular told us</p>
+    <figure class="testimonial-giant-quote__figure">
+      <blockquote class="testimonial-giant-quote__quote">
+        <p><span class="testimonial-giant-quote__mark" aria-hidden="true">&ldquo;</span>We stopped buying bread anywhere else the week we tried the <em>36-hour sourdough</em>. Now it is the first thing we plan the weekend around.&rdquo;</p>
+      </blockquote>
+      <figcaption class="testimonial-giant-quote__attr">
+        <div class="k-media testimonial-giant-quote__avatar">
+          <img src="kit-art:square:2" alt="Portrait of Maya Okafor" width="120" height="120" loading="lazy">
+        </div>
+        <div>
+          <p class="testimonial-giant-quote__name">Maya Okafor</p>
+          <p class="k-small k-muted">Regular since 2021, Eastside Crescent</p>
+        </div>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+.testimonial-giant-quote__inner { display: grid; gap: clamp(2rem, 4vw, 3rem); }
+.testimonial-giant-quote__eyebrow { color: var(--k-accent-text); }
+.testimonial-giant-quote__figure { margin: 0; display: grid; gap: clamp(2rem, 4vw, 3rem); max-width: 68rem; }
+.testimonial-giant-quote__quote p {
+  position: relative;
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight);
+  font-size: clamp(2.25rem, 5.6vw, 5.5rem);
+  line-height: 1.04; letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform);
+  text-wrap: balance;
+}
+.testimonial-giant-quote__quote em { color: var(--k-accent-text); }
+.testimonial-giant-quote__mark { color: var(--k-accent-text); }
+@media (min-width: 860px) { .testimonial-giant-quote__mark { margin-left: -0.42em; } }
+.testimonial-giant-quote__attr { display: flex; align-items: center; gap: 1rem; padding-top: 1.5rem; border-top: var(--k-border) solid var(--k-line); }
+.testimonial-giant-quote__avatar { width: 3.25rem; height: 3.25rem; flex: none; border-radius: 50%; }
+.testimonial-giant-quote__name { font-weight: 600; }
+</style>

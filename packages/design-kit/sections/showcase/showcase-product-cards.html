@@ -1,0 +1,113 @@
+<section class="showcase-product-cards k-section" data-kit-section="showcase-product-cards" aria-labelledby="showcase-product-cards-title">
+  <div class="k-container">
+    <header class="showcase-product-cards__head" data-reveal>
+      <div class="showcase-product-cards__intro">
+        <p class="k-eyebrow">From the bakehouse</p>
+        <h2 id="showcase-product-cards-title" class="showcase-product-cards__title">Take a little <em>home</em> today.</h2>
+      </div>
+      <a class="k-link showcase-product-cards__all" href="#shop">Shop everything &rarr;</a>
+    </header>
+
+    <ul role="list" class="showcase-product-cards__grid" data-reveal-group>
+      <li class="showcase-product-cards__item" data-reveal>
+        <article class="showcase-product-cards__card">
+          <div class="k-media showcase-product-cards__media">
+            <img src="kit-art:square:1" alt="Round country sourdough with a scored top, dusted with flour" width="1200" height="1200" loading="lazy">
+            <span class="showcase-product-cards__badge">Bestseller</span>
+          </div>
+          <div class="showcase-product-cards__body">
+            <h3 class="showcase-product-cards__name">Country sourdough</h3>
+            <p class="showcase-product-cards__note k-muted">36-hour ferment, whole wheat and rye. Keeps for a week.</p>
+            <div class="showcase-product-cards__foot">
+              <p class="showcase-product-cards__price"><span class="k-sr-only">Price </span>$9.50</p>
+              <button class="k-btn k-btn--ghost showcase-product-cards__add" type="button">Add to bag</button>
+            </div>
+          </div>
+        </article>
+      </li>
+      <li class="showcase-product-cards__item" data-reveal>
+        <article class="showcase-product-cards__card">
+          <div class="k-media showcase-product-cards__media">
+            <img src="kit-art:portrait:2" alt="Golden croissants stacked on a wooden board" width="1200" height="1500" loading="lazy">
+          </div>
+          <div class="showcase-product-cards__body">
+            <h3 class="showcase-product-cards__name">All-butter croissant</h3>
+            <p class="showcase-product-cards__note k-muted">Laminated over three days. Shatters at the first bite.</p>
+            <div class="showcase-product-cards__foot">
+              <p class="showcase-product-cards__price"><span class="k-sr-only">Price </span>$4.25</p>
+              <button class="k-btn k-btn--ghost showcase-product-cards__add" type="button">Add to bag</button>
+            </div>
+          </div>
+        </article>
+      </li>
+      <li class="showcase-product-cards__item" data-reveal>
+        <article class="showcase-product-cards__card">
+          <div class="k-media showcase-product-cards__media">
+            <img src="kit-art:landscape:1" alt="Cinnamon knots with a glossy glaze on a pale plate" width="1600" height="1000" loading="lazy">
+            <span class="showcase-product-cards__badge showcase-product-cards__badge--new">New</span>
+          </div>
+          <div class="showcase-product-cards__body">
+            <h3 class="showcase-product-cards__name">Cardamom knots</h3>
+            <p class="showcase-product-cards__note k-muted">Brown butter dough, orange zest, a spoon of honey glaze.</p>
+            <div class="showcase-product-cards__foot">
+              <p class="showcase-product-cards__price"><span class="k-sr-only">Price </span>$5.00</p>
+              <button class="k-btn k-btn--ghost showcase-product-cards__add" type="button">Add to bag</button>
+            </div>
+          </div>
+        </article>
+      </li>
+      <li class="showcase-product-cards__item" data-reveal>
+        <article class="showcase-product-cards__card">
+          <div class="k-media showcase-product-cards__media">
+            <img src="kit-art:square:2" alt="Dark chocolate tart cut in wedges on a ceramic plate" width="1200" height="1200" loading="lazy">
+            <span class="showcase-product-cards__badge showcase-product-cards__badge--out">Sold out today</span>
+          </div>
+          <div class="showcase-product-cards__body">
+            <h3 class="showcase-product-cards__name">Dark chocolate tart</h3>
+            <p class="showcase-product-cards__note k-muted">Sea salt, espresso cream, a cocoa shortcrust base.</p>
+            <div class="showcase-product-cards__foot">
+              <p class="showcase-product-cards__price"><span class="k-sr-only">Price </span>$28.00</p>
+              <button class="k-btn k-btn--ghost showcase-product-cards__add" type="button" disabled>Sold out</button>
+            </div>
+          </div>
+        </article>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.showcase-product-cards__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); }
+.showcase-product-cards__intro { display: grid; gap: 1rem; }
+.showcase-product-cards__title { font-size: clamp(2.5rem, 5vw, 4.25rem); }
+.showcase-product-cards__title em { color: var(--k-accent-text); }
+.showcase-product-cards__all { font-weight: 600; }
+
+.showcase-product-cards__grid { display: grid; grid-template-columns: 1fr; gap: clamp(2.5rem, 5vw, 3.5rem) var(--k-gutter); }
+@media (min-width: 620px) { .showcase-product-cards__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) {
+  .showcase-product-cards__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .showcase-product-cards__item:nth-child(even) { margin-top: 3rem; }
+}
+
+.showcase-product-cards__card { display: grid; gap: 1.1rem; height: 100%; align-content: start; }
+.showcase-product-cards__media { aspect-ratio: 4 / 5; border-radius: var(--k-radius-lg); }
+.showcase-product-cards__media img { transition: transform 800ms var(--k-ease); }
+.showcase-product-cards__card:hover .showcase-product-cards__media img { transform: scale(1.04); }
+.showcase-product-cards__badge {
+  position: absolute; top: 0.9rem; left: 0.9rem;
+  padding: 0.4em 0.85em; border-radius: var(--k-btn-radius);
+  background: var(--k-bg); color: var(--k-ink);
+  font-size: var(--k-step--1); font-weight: 600; letter-spacing: 0.04em; line-height: 1;
+}
+.showcase-product-cards__badge--new { background: var(--k-accent); color: var(--k-on-accent); }
+.showcase-product-cards__badge--out { background: var(--k-surface-2); color: var(--k-ink-muted); }
+
+.showcase-product-cards__body { display: grid; gap: 0.45rem; }
+.showcase-product-cards__name { font-size: var(--k-step-2); }
+.showcase-product-cards__note { font-size: var(--k-step--1); line-height: 1.5; max-width: 30ch; }
+.showcase-product-cards__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.6rem; padding-top: 0.9rem; border-top: var(--k-border) solid var(--k-line); }
+.showcase-product-cards__price { font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-2); letter-spacing: var(--k-display-tracking); }
+.showcase-product-cards__add { min-height: 2.75rem; padding: 0.55em 1.1em; font-size: var(--k-step--1); }
+.showcase-product-cards__add:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+</style>

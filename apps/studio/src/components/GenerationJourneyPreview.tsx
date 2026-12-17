@@ -37,11 +37,6 @@ export function GenerationJourneyPreview() {
   return (
     <section
       aria-label="How Aakaar turns your answers into a website"
-      style={{
-        borderTop: '1px solid var(--border-hairline)',
-        paddingTop: 56,
-        paddingBottom: 64,
-      }}
     >
       <div
         style={{
@@ -54,27 +49,13 @@ export function GenerationJourneyPreview() {
         }}
       >
         <div>
-          <p
-            className="aakaar-mono"
-            style={{
-              fontSize: 11,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              color: 'var(--ink-muted)',
-              margin: '0 0 8px 0',
-            }}
-          >
-            Architectural Process
-          </p>
+          <p className="eyebrow">After you finish</p>
           <h2
+            id="journey"
             className="aakaar-display"
-            style={{
-              fontSize: 'clamp(28px, 3.6vw, 40px)',
-              margin: 0,
-              color: 'var(--ink-primary)',
-            }}
+            style={{ fontSize: 'clamp(36px, 5vw, 60px)', margin: 0 }}
           >
-            From your answers to a realized website.
+            From your answers to a <em>realized</em> website.
           </h2>
         </div>
         <p
@@ -105,7 +86,6 @@ export function GenerationJourneyPreview() {
         {ARCHITECTURE_STAGES.map((stage) => (
           <div
             key={stage.index}
-            data-gsap="wireframe-block"
             style={{
               backgroundColor: 'var(--bg-elevated)',
               padding: '24px 22px',

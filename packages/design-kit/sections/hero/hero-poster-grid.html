@@ -1,0 +1,61 @@
+<section class="hero-poster-grid k-section" data-kit-section="hero-poster-grid" aria-labelledby="hero-poster-grid-title">
+  <div class="k-container">
+    <div class="hero-poster-grid__board">
+      <div class="hero-poster-grid__cell hero-poster-grid__cell--title" data-reveal>
+        <p class="k-eyebrow hero-poster-grid__eyebrow">Issue 07 — Autumn Night Market</p>
+        <h1 id="hero-poster-grid-title" class="hero-poster-grid__title">Three nights on the dock.</h1>
+      </div>
+      <figure class="hero-poster-grid__cell hero-poster-grid__cell--image" data-reveal="scale">
+        <div class="k-media hero-poster-grid__media">
+          <img src="kit-art:landscape" alt="Strings of lanterns over stalls on a waterfront boardwalk at dusk" width="1600" height="1000" loading="eager" fetchpriority="high">
+        </div>
+      </figure>
+      <dl class="hero-poster-grid__cell hero-poster-grid__cell--info" data-reveal>
+        <div><dt>When</dt><dd>Fri 12 – Sun 14 Sept, 5pm – late</dd></div>
+        <div><dt>Where</dt><dd>Dock 4, Harbor &amp; Pine Yard</dd></div>
+        <div><dt>Entry</dt><dd>Free before 7pm</dd></div>
+      </dl>
+      <p class="hero-poster-grid__cell hero-poster-grid__cell--foot" data-reveal>Forty makers, three kitchens and one very long table. Dogs welcome, bring a jumper.</p>
+      <div class="hero-poster-grid__cell hero-poster-grid__cell--cta" data-reveal>
+        <p class="hero-poster-grid__cta-label">Tickets from $8</p>
+        <a class="k-btn k-btn--light" href="#tickets">Get tickets</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.hero-poster-grid__board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--k-border);
+  background: var(--k-line);
+  border: var(--k-border) solid var(--k-line);
+}
+.hero-poster-grid__cell { background: var(--k-bg); padding: clamp(1.25rem, 2.6vw, 2.25rem); min-width: 0; margin: 0; }
+.hero-poster-grid__cell--title { grid-column: 1 / 8; grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 2.5rem; }
+.hero-poster-grid__cell--image { grid-column: 8 / 13; grid-row: 1; padding: 0; overflow: hidden; }
+.hero-poster-grid__cell--info { grid-column: 1 / 6; grid-row: 2; display: grid; gap: 0; align-content: start; }
+.hero-poster-grid__cell--foot { grid-column: 6 / 9; grid-row: 2; font-size: var(--k-step--1); color: var(--k-ink-muted); align-self: end; }
+.hero-poster-grid__cell--cta { grid-column: 9 / 13; grid-row: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; }
+.hero-poster-grid__cell--cta { background: var(--k-primary); color: var(--k-on-primary); }
+.hero-poster-grid__cell--cta .k-btn--light { --_bg: var(--k-on-primary); --_fg: var(--k-primary); --_bd: var(--k-on-primary); }
+
+.hero-poster-grid__eyebrow { color: var(--k-ink-muted); }
+.hero-poster-grid__title { font-size: clamp(3.2rem, 8.4vw, 8.75rem); line-height: 0.9; max-width: 9ch; }
+.hero-poster-grid__media { height: 100%; min-height: 22rem; border-radius: 0; }
+.hero-poster-grid__media > img { height: 100%; object-fit: cover; }
+.hero-poster-grid__cell--info > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 1rem; padding: 0.9rem 0; border-top: var(--k-border) solid var(--k-line); }
+.hero-poster-grid__cell--info > div:last-child { border-bottom: var(--k-border) solid var(--k-line); }
+.hero-poster-grid__cell--info dt { font-size: var(--k-step--1); letter-spacing: 0.1em; text-transform: uppercase; color: var(--k-ink-muted); padding-top: 0.2rem; }
+.hero-poster-grid__cell--info dd { margin: 0; font-weight: 600; font-size: var(--k-step-1); line-height: 1.25; }
+.hero-poster-grid__cta-label { font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-3); letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform); line-height: 1; }
+
+@media (max-width: 860px) {
+  .hero-poster-grid__board { grid-template-columns: 1fr; }
+  .hero-poster-grid__cell { grid-column: 1 / -1 !important; grid-row: auto !important; }
+  .hero-poster-grid__cell--title { gap: 1.5rem; }
+  .hero-poster-grid__media { min-height: 16rem; aspect-ratio: 4 / 3; height: auto; }
+  .hero-poster-grid__cell--cta .k-btn { width: 100%; }
+}
+</style>

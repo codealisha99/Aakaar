@@ -1,4 +1,5 @@
 export type QuestionInputType =
+  | 'business_identity'
   | 'textarea_voice'
   | 'multi_select_text'
   | 'multi_select'
@@ -15,6 +16,7 @@ export interface QuestionOption {
 
 export interface DiscoveryQuestion {
   id:
+    | 'q_business_identity'
     | 'q_business_overview'
     | 'q_unique_value'
     | 'q_target_audience'
@@ -26,6 +28,8 @@ export interface DiscoveryQuestion {
     | 'q_visual_style'
     | 'q_additional_notes';
   order: number;
+  /** Short chapter label shown in the progress rail */
+  section: string;
   title: string;
   description: string;
   inputType: QuestionInputType;
@@ -40,8 +44,21 @@ export interface DiscoveryQuestion {
 
 export const DISCOVERY_QUESTIONS: readonly DiscoveryQuestion[] = [
   {
-    id: 'q_business_overview',
+    id: 'q_business_identity',
     order: 1,
+    section: 'Name',
+    title: 'First, what is your business called?',
+    description:
+      'Your business name and the kind of business it is. We use these exactly as you write them — never invented.',
+    inputType: 'business_identity',
+    required: true,
+    skippable: false,
+    voiceSupported: false,
+  },
+  {
+    id: 'q_business_overview',
+    order: 2,
+    section: 'About',
     title: 'Tell us about your business.',
     description:
       'What do you do? What do you sell? Share anything in your own words — no special wording needed.',
@@ -56,11 +73,12 @@ export const DISCOVERY_QUESTIONS: readonly DiscoveryQuestion[] = [
       'An independent interior design studio for homes and cafes',
       'A local organic spice and tea shop shipping across India',
     ],
-    minLength: 10,
+    minLength: 30,
   },
   {
     id: 'q_unique_value',
-    order: 2,
+    order: 3,
+    section: 'What sets you apart',
     title: 'What makes your business special?',
     description:
       'What makes your products, service, or approach different from others in your area?',
@@ -75,11 +93,12 @@ export const DISCOVERY_QUESTIONS: readonly DiscoveryQuestion[] = [
       'Handmade in small batches using regional ingredients',
       'Transparent upfront pricing with zero hidden fees',
     ],
-    minLength: 8,
+    minLength: 15,
   },
   {
     id: 'q_target_audience',
-    order: 3,
+    order: 4,
+    section: 'Customers',
     title: 'Who usually buys from you?',
     description:
       'Select the kinds of customers you serve most, and add any details about who you want to reach.',
@@ -99,7 +118,8 @@ export const DISCOVERY_QUESTIONS: readonly DiscoveryQuestion[] = [
   },
   {
     id: 'q_website_goals',
-    order: 4,
+    order: 5,
+    section: 'Website goals',
     title: 'What would you like people to do when they visit your website?',
     description: 'Pick one or more actions that matter most for your business.',
     inputType: 'multi_select',
@@ -118,7 +138,8 @@ export const DISCOVERY_QUESTIONS: readonly DiscoveryQuestion[] = [
   },
   {
     id: 'q_products_services',
-    order: 5,
+    order: 6,
+    section: 'Offerings',
     title: 'Tell us about your products or services.',
     description:
       'Add your main offerings, packages, or menu items below — or describe them in your own words.',
@@ -130,7 +151,8 @@ export const DISCOVERY_QUESTIONS: readonly DiscoveryQuestion[] = [
   },
   {
     id: 'q_brand_story',
-    order: 6,
+    order: 7,
+    section: 'Story',
     title: 'Tell us the story behind your business.',
     description:
       'How did it start? Why did you start it? Sharing your story helps visitors connect with the people behind the work.',
@@ -143,35 +165,38 @@ export const DISCOVERY_QUESTIONS: readonly DiscoveryQuestion[] = [
   },
   {
     id: 'q_contact_details',
-    order: 7,
+    order: 8,
+    section: 'Contact',
     title: 'Where can customers find or contact you?',
     description:
-      'Share only the details you want displayed on your website. Leave anything blank if you prefer not to share it yet.',
+      'Visitors need at least one way to reach you — a phone/WhatsApp number or an email. Everything here is shown on your website exactly as you type it.',
     inputType: 'contact_group',
-    required: false,
-    skippable: true,
+    required: true,
+    skippable: false,
     voiceSupported: true,
   },
   {
     id: 'q_business_materials',
-    order: 8,
-    title: 'Do you have anything that shows us your business?',
+    order: 9,
+    section: 'Photos & logo',
+    title: 'Show us your business.',
     description:
-      'Upload photos, PDFs, menus, catalogues, brochures, or short videos — or paste links to your social pages.',
+      'Upload at least one real photo or your logo — your website will be built around them, not stock images. Menus, brochures, and links to your social pages help too.',
     inputType: 'file_upload_links',
-    required: false,
-    skippable: true,
+    required: true,
+    skippable: false,
     voiceSupported: false,
   },
   {
     id: 'q_visual_style',
-    order: 9,
+    order: 10,
+    section: 'Look & feel',
     title: 'What kind of look and feeling do you like?',
     description:
-      'Choose the mood that feels closest to your business, and optionally share links to websites you admire.',
+      'Pick at least one mood that feels like your business. Optionally share colours you love or websites you admire.',
     inputType: 'style_preferences',
-    required: false,
-    skippable: true,
+    required: true,
+    skippable: false,
     voiceSupported: true,
     options: [
       { id: 'warm_welcoming', label: 'Warm & welcoming', hint: 'Soft tones, approachable, personal' },
@@ -184,7 +209,8 @@ export const DISCOVERY_QUESTIONS: readonly DiscoveryQuestion[] = [
   },
   {
     id: 'q_additional_notes',
-    order: 10,
+    order: 11,
+    section: 'Final notes',
     title: 'Is there anything else we should know?',
     description:
       'Share any special requests, things to avoid, languages you serve, or details we have not asked about yet.',

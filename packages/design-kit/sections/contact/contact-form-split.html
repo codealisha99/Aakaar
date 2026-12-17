@@ -1,0 +1,99 @@
+<section class="contact-form-split k-section" data-kit-section="contact-form-split" aria-labelledby="contact-form-split-title">
+  <div class="k-container contact-form-split__grid">
+    <div class="contact-form-split__intro" data-reveal-group>
+      <p class="k-eyebrow" data-reveal>Contact</p>
+      <h2 id="contact-form-split-title" class="contact-form-split__title" data-reveal>Tell us what you are <em>planning.</em></h2>
+      <p class="k-lede" data-reveal>Weddings, office orders, a stack of sourdough for a Sunday market. Send a few lines and we reply within one working day.</p>
+
+      <dl class="contact-form-split__direct" data-reveal>
+        <div>
+          <dt class="k-eyebrow">Email</dt>
+          <dd><a class="k-link" href="mailto:hello@harborandpine.co">hello@harborandpine.co</a></dd>
+        </div>
+        <div>
+          <dt class="k-eyebrow">Phone</dt>
+          <dd><a class="k-link" href="tel:+15035550142">(503) 555-0142</a></dd>
+        </div>
+        <div>
+          <dt class="k-eyebrow">Studio</dt>
+          <dd>418 Hearthstone Lane, Portland</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="contact-form-split__panel k-card" data-reveal="scale">
+      <form class="contact-form-split__form" aria-describedby="contact-form-split-note" action="/contact" method="post">
+        <div class="contact-form-split__row">
+          <div class="k-field">
+            <label class="k-label" for="contact-form-split-name">Name <span aria-hidden="true" class="contact-form-split__req">*</span></label>
+            <input class="k-input" id="contact-form-split-name" name="name" type="text" autocomplete="name" required aria-required="true">
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="contact-form-split-email">Email <span aria-hidden="true" class="contact-form-split__req">*</span></label>
+            <input class="k-input" id="contact-form-split-email" name="email" type="email" autocomplete="email" required aria-required="true">
+          </div>
+        </div>
+
+        <div class="k-field">
+          <label class="k-label" for="contact-form-split-topic">Topic <span aria-hidden="true" class="contact-form-split__req">*</span></label>
+          <select class="k-input" id="contact-form-split-topic" name="topic" required aria-required="true">
+            <option value="">Choose a topic</option>
+            <option>Custom order</option>
+            <option>Catering</option>
+            <option>Wholesale</option>
+            <option>Something else</option>
+          </select>
+        </div>
+
+        <div class="k-field">
+          <label class="k-label" for="contact-form-split-message">Message <span aria-hidden="true" class="contact-form-split__req">*</span></label>
+          <textarea class="k-input" id="contact-form-split-message" name="message" rows="5" required aria-required="true"></textarea>
+        </div>
+
+        <div class="contact-form-split__foot">
+          <button class="k-btn" type="submit">Send message
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <p class="k-small k-muted" id="contact-form-split-note">Fields marked <span aria-hidden="true">*</span> are required.</p>
+        </div>
+        <p class="contact-form-split__status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+.contact-form-split__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(2.5rem, 6vw, 6rem);
+  align-items: start;
+}
+.contact-form-split__intro { display: grid; gap: clamp(1.25rem, 2.4vw, 2rem); position: sticky; top: 6rem; }
+.contact-form-split__title { font-size: clamp(2.6rem, 5vw, 4.5rem); max-width: 12ch; }
+.contact-form-split__title em { color: var(--k-accent-text); }
+.contact-form-split__direct {
+  display: grid; gap: 0; margin-top: clamp(0.5rem, 2vw, 1.5rem);
+  border-top: var(--k-border) solid var(--k-line);
+}
+.contact-form-split__direct > div {
+  display: grid; grid-template-columns: minmax(6rem, 0.35fr) 1fr; align-items: baseline; gap: 1rem;
+  padding-block: 1rem; border-bottom: var(--k-border) solid var(--k-line);
+}
+.contact-form-split__direct dt { color: var(--k-ink-muted); }
+.contact-form-split__direct dd { margin: 0; overflow-wrap: anywhere; }
+
+.contact-form-split__panel { padding: clamp(1.5rem, 3.4vw, 3rem); }
+.contact-form-split__form { display: grid; gap: clamp(1.1rem, 2vw, 1.5rem); }
+.contact-form-split__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: clamp(1.1rem, 2vw, 1.5rem); }
+.contact-form-split__req { color: var(--k-accent-text); font-weight: 700; }
+.contact-form-split__form select.k-input { appearance: auto; }
+.contact-form-split__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; margin-top: 0.5rem; }
+.contact-form-split__foot .k-btn { font-size: var(--k-step-0); }
+.contact-form-split__status { min-height: 1.5em; font-weight: 600; color: var(--k-accent-text); }
+
+@media (max-width: 860px) {
+  .contact-form-split__grid { grid-template-columns: 1fr; }
+  .contact-form-split__intro { position: static; }
+}
+</style>

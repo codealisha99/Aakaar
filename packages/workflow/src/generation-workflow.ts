@@ -38,6 +38,7 @@ import {
 import type { AakaarRepository } from '@aakaar/database';
 import type { SandboxManager } from '@aakaar/sandbox';
 import type { BrowserController, ToolRegistry } from '@aakaar/tools';
+import { applySpecColors, getPreset, kitSiteFiles } from '@aakaar/design-kit';
 import { ArtifactPersistenceService } from './artifact-persistence.js';
 import { validateDesignCompliance } from './design-compliance.js';
 
@@ -355,6 +356,9 @@ export class GenerationWorkflowRunner {
     }
 
     await this.ensureSandbox(generationId);
+    if (!options?.isRepair && !options?.revisionInstructions) {
+      await this.seedDesignKit(generationId, designSpec);
+    }
 
     const task = await this.deps.repository.createTask({
       generationId,
@@ -432,6 +436,24 @@ export class GenerationWorkflowRunner {
       previewContainerPort: 3000,
     });
     await this.deps.repository.saveSandboxSession(managed.session);
+  }
+
+  /** Writes the chosen preset's kit files (tokens, base css/js, stand-in art) before the first build. */
+  private async seedDesignKit(generationId: string, designSpec: DesignSpecification): Promise<void> {
+    const preset = designSpec.stylePresetId ? getPreset(designSpec.stylePresetId) : undefined;
+    const manager = this.deps.sandboxManager;
+    if (!preset || !manager?.has(generationId)) return;
+    const workspace = manager.get(generationId);
+    const files = kitSiteFiles(applySpecColors(preset, designSpec.colorTokens), {
+      sectionIds: designSpec.pageStructure.flatMap((page) =>
+        page.sections.map((section) => section.kitVariant ?? '')
+      ),
+      // The preset has no secondary slot; expose it so the brand token is still available.
+      extraVariables: { '--k-secondary': designSpec.colorTokens.secondary },
+    });
+    for (const [filePath, content] of Object.entries(files)) {
+      await workspace.filesystem.writeFile(filePath, content);
+    }
   }
 
   /** Revision seed: copies the parent's DesignSpecification and workspace files into this generation's sandbox. */

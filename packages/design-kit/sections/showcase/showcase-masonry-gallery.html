@@ -1,0 +1,101 @@
+<section class="showcase-masonry-gallery k-section" data-kit-section="showcase-masonry-gallery" aria-labelledby="showcase-masonry-gallery-title">
+  <div class="k-container">
+    <header class="showcase-masonry-gallery__head" data-reveal>
+      <p class="k-eyebrow">Selected work</p>
+      <h2 id="showcase-masonry-gallery-title" class="showcase-masonry-gallery__title">Rooms, bakes and quiet corners <em>we have made</em>.</h2>
+      <p class="k-lede">Six recent projects, photographed in the light they were made for. Hover or tab through to read where each one lives.</p>
+    </header>
+
+    <ul role="list" class="showcase-masonry-gallery__grid" data-reveal-group>
+      <li class="showcase-masonry-gallery__item" data-reveal>
+        <figure class="showcase-masonry-gallery__figure" tabindex="0">
+          <div class="k-media showcase-masonry-gallery__media showcase-masonry-gallery__media--tall">
+            <img src="kit-art:tall:1" alt="Tall cedar shelving holding stoneware in a sunlit kitchen" width="1000" height="1500" loading="lazy">
+          </div>
+          <figcaption class="showcase-masonry-gallery__caption"><span class="showcase-masonry-gallery__no">01</span>Cedar kitchen, Eastside</figcaption>
+        </figure>
+      </li>
+      <li class="showcase-masonry-gallery__item" data-reveal>
+        <figure class="showcase-masonry-gallery__figure" tabindex="0">
+          <div class="k-media showcase-masonry-gallery__media showcase-masonry-gallery__media--land">
+            <img src="kit-art:landscape:2" alt="Long oak dining table set for a long lunch under pendant lamps" width="1600" height="1000" loading="lazy">
+          </div>
+          <figcaption class="showcase-masonry-gallery__caption"><span class="showcase-masonry-gallery__no">02</span>Long table, Harbor Hall</figcaption>
+        </figure>
+      </li>
+      <li class="showcase-masonry-gallery__item" data-reveal>
+        <figure class="showcase-masonry-gallery__figure" tabindex="0">
+          <div class="k-media showcase-masonry-gallery__media showcase-masonry-gallery__media--square">
+            <img src="kit-art:square:3" alt="Round loaves arranged on linen beside a bowl of cherries" width="1200" height="1200" loading="lazy">
+          </div>
+          <figcaption class="showcase-masonry-gallery__caption"><span class="showcase-masonry-gallery__no">03</span>Morning loaves, Pine St.</figcaption>
+        </figure>
+      </li>
+      <li class="showcase-masonry-gallery__item" data-reveal>
+        <figure class="showcase-masonry-gallery__figure" tabindex="0">
+          <div class="k-media showcase-masonry-gallery__media showcase-masonry-gallery__media--portrait">
+            <img src="kit-art:portrait:2" alt="Ceramic pitchers grouped on a pale plaster shelf" width="1200" height="1500" loading="lazy">
+          </div>
+          <figcaption class="showcase-masonry-gallery__caption"><span class="showcase-masonry-gallery__no">04</span>Pottery wall, Lark Studio</figcaption>
+        </figure>
+      </li>
+      <li class="showcase-masonry-gallery__item" data-reveal>
+        <figure class="showcase-masonry-gallery__figure" tabindex="0">
+          <div class="k-media showcase-masonry-gallery__media showcase-masonry-gallery__media--square">
+            <img src="kit-art:square:1" alt="Pale green reading nook with a single armchair by a window" width="1200" height="1200" loading="lazy">
+          </div>
+          <figcaption class="showcase-masonry-gallery__caption"><span class="showcase-masonry-gallery__no">05</span>Reading nook, Alder Row</figcaption>
+        </figure>
+      </li>
+      <li class="showcase-masonry-gallery__item" data-reveal>
+        <figure class="showcase-masonry-gallery__figure" tabindex="0">
+          <div class="k-media showcase-masonry-gallery__media showcase-masonry-gallery__media--land">
+            <img src="kit-art:landscape:3" alt="Warm courtyard with a stone bench and climbing jasmine" width="1600" height="1000" loading="lazy">
+          </div>
+          <figcaption class="showcase-masonry-gallery__caption"><span class="showcase-masonry-gallery__no">06</span>Courtyard garden, Fig Lane</figcaption>
+        </figure>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.showcase-masonry-gallery { --_gap: clamp(0.75rem, 2vw, 1.5rem); }
+.showcase-masonry-gallery__head { display: grid; gap: 1.1rem; max-width: 46rem; margin-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+.showcase-masonry-gallery__title { font-size: clamp(2.5rem, 5.4vw, 4.75rem); }
+.showcase-masonry-gallery__title em { color: var(--k-accent-text); }
+
+.showcase-masonry-gallery__grid { column-count: 2; column-gap: var(--_gap); }
+.showcase-masonry-gallery__item { break-inside: avoid; margin: 0 0 var(--_gap); }
+@media (min-width: 860px) { .showcase-masonry-gallery__grid { column-count: 3; } }
+
+.showcase-masonry-gallery__figure { position: relative; margin: 0; border-radius: var(--k-radius); }
+.showcase-masonry-gallery__figure:focus-visible { outline-offset: 5px; }
+.showcase-masonry-gallery__media { border-radius: var(--k-radius); }
+.showcase-masonry-gallery__media img { transition: transform 900ms var(--k-ease); }
+.showcase-masonry-gallery__media--tall { aspect-ratio: 2 / 3; }
+.showcase-masonry-gallery__media--portrait { aspect-ratio: 4 / 5; }
+.showcase-masonry-gallery__media--square { aspect-ratio: 1; }
+.showcase-masonry-gallery__media--land { aspect-ratio: 4 / 3; }
+.showcase-masonry-gallery__figure:is(:hover, :focus-visible) .showcase-masonry-gallery__media img { transform: scale(1.04); }
+
+.showcase-masonry-gallery__caption {
+  position: absolute; inset-inline: 0; bottom: 0;
+  display: flex; align-items: baseline; gap: 0.6rem;
+  padding: 3.5rem 1rem 1rem;
+  border-radius: 0 0 var(--k-radius) var(--k-radius);
+  background: linear-gradient(to top, color-mix(in srgb, var(--k-ink) 88%, transparent), transparent);
+  color: var(--k-bg);
+  font-family: var(--k-font-display);
+  font-size: var(--k-step-0);
+  letter-spacing: var(--k-display-tracking);
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 320ms var(--k-ease), transform 320ms var(--k-ease);
+}
+.showcase-masonry-gallery__figure:is(:hover, :focus-visible) .showcase-masonry-gallery__caption { opacity: 1; transform: none; }
+.showcase-masonry-gallery__no { font-family: var(--k-font-body); font-size: var(--k-step--1); letter-spacing: 0.12em; opacity: 0.8; }
+
+@media (hover: none) { .showcase-masonry-gallery__caption { opacity: 1; transform: none; } }
+</style>

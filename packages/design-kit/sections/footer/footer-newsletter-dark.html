@@ -1,0 +1,111 @@
+<footer class="footer-newsletter-dark" data-kit-section="footer-newsletter-dark">
+  <div class="k-container footer-newsletter-dark__grid">
+    <div class="footer-newsletter-dark__signup">
+      <p class="footer-newsletter-dark__eyebrow k-eyebrow">The Sunday letter</p>
+      <h2 class="footer-newsletter-dark__title">One letter a week. <em>Whatever came out of the oven.</em></h2>
+      <p class="footer-newsletter-dark__lede">Bake times, seasonal loaves and first call on the holiday pre-orders.</p>
+
+      <form class="footer-newsletter-dark__form" action="/subscribe" method="post" aria-describedby="footer-newsletter-dark-note">
+        <div class="footer-newsletter-dark__field">
+          <label class="footer-newsletter-dark__label" for="footer-newsletter-dark-email">Email address</label>
+          <div class="footer-newsletter-dark__row">
+            <input class="footer-newsletter-dark__input" id="footer-newsletter-dark-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required aria-required="true">
+            <button class="k-btn footer-newsletter-dark__submit" type="submit">Subscribe</button>
+          </div>
+        </div>
+        <p class="footer-newsletter-dark__note k-small" id="footer-newsletter-dark-note">One email a week. Unsubscribe any time.</p>
+        <p class="footer-newsletter-dark__status k-small" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div class="footer-newsletter-dark__nav">
+      <nav aria-labelledby="footer-newsletter-dark-explore">
+        <p class="footer-newsletter-dark__heading k-eyebrow" id="footer-newsletter-dark-explore">Explore</p>
+        <ul role="list">
+          <li><a class="k-link" href="#menu">Menu</a></li>
+          <li><a class="k-link" href="#visit">Visit</a></li>
+          <li><a class="k-link" href="#catering">Catering</a></li>
+          <li><a class="k-link" href="#journal">Journal</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footer-newsletter-dark-follow">
+        <p class="footer-newsletter-dark__heading k-eyebrow" id="footer-newsletter-dark-follow">Follow</p>
+        <ul role="list">
+          <li><a class="k-link" href="https://instagram.com" rel="noopener">Instagram</a></li>
+          <li><a class="k-link" href="https://facebook.com" rel="noopener">Facebook</a></li>
+          <li><a class="k-link" href="mailto:hello@harborandpine.co">hello@harborandpine.co</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <div class="k-container footer-newsletter-dark__legal k-small">
+    <p>© 2026 Harbor &amp; Pine</p>
+    <p><a class="k-link" href="#privacy">Privacy</a> · <a class="k-link" href="#terms">Terms</a></p>
+  </div>
+</footer>
+
+<style>
+/* Always-dark band in every preset via the shade tokens. */
+.footer-newsletter-dark {
+  --fnd-band: var(--k-shade);
+  --fnd-fg: var(--k-on-shade);
+  --fnd-muted: color-mix(in srgb, var(--fnd-fg) 68%, transparent);
+  --fnd-line: color-mix(in srgb, var(--fnd-fg) 20%, transparent);
+  --fnd-field: color-mix(in srgb, var(--fnd-fg) 8%, transparent);
+  --fnd-accent: hsl(from var(--k-accent) h s max(l, 68%));
+  background: var(--fnd-band);
+  color: var(--fnd-fg);
+  padding-block: clamp(3.5rem, 7vw, 6rem) clamp(1.5rem, 3vw, 2rem);
+}
+.footer-newsletter-dark__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: clamp(2.5rem, 6vw, 5rem);
+  align-items: start;
+}
+.footer-newsletter-dark__eyebrow { color: var(--fnd-muted); }
+.footer-newsletter-dark__title { color: var(--fnd-fg); font-size: clamp(2.2rem, 4.6vw, 4rem); max-width: 16ch; margin-top: 0.9rem; }
+.footer-newsletter-dark__title em { color: var(--fnd-accent); }
+.footer-newsletter-dark__lede { margin-top: 1.25rem; max-width: 42ch; color: var(--fnd-muted); font-size: var(--k-step-0); }
+
+.footer-newsletter-dark__form { margin-top: clamp(1.5rem, 3vw, 2.25rem); display: grid; gap: 0.75rem; max-width: 36rem; }
+.footer-newsletter-dark__field { display: grid; gap: 0.5rem; }
+.footer-newsletter-dark__label { font-size: var(--k-step--1); font-weight: 600; }
+.footer-newsletter-dark__row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.footer-newsletter-dark__input {
+  flex: 1 1 14rem; min-height: 3.25rem; padding: 0.75em 1em;
+  border: var(--k-border) solid var(--fnd-line); border-radius: var(--k-radius);
+  background: var(--fnd-field); color: var(--fnd-fg); font-size: var(--k-step-0);
+  transition: border-color 200ms ease;
+}
+.footer-newsletter-dark__input::placeholder { color: var(--fnd-muted); opacity: 1; }
+.footer-newsletter-dark__input:focus { outline: none; border-color: var(--fnd-fg); }
+.footer-newsletter-dark__input:focus-visible { outline: 3px solid var(--k-accent); outline-offset: 2px; }
+.footer-newsletter-dark__submit {
+  --_bg: var(--fnd-fg); --_fg: var(--fnd-band); --_bd: var(--fnd-fg);
+  min-height: 3.25rem; flex: 0 0 auto;
+}
+.footer-newsletter-dark__note { color: var(--fnd-muted); }
+.footer-newsletter-dark__status { min-height: 1.2em; color: var(--fnd-accent); font-weight: 600; }
+
+.footer-newsletter-dark__nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+.footer-newsletter-dark__heading { color: var(--fnd-muted); padding-bottom: 0.9rem; margin-bottom: 0.4rem; border-bottom: var(--k-border) solid var(--fnd-line); }
+.footer-newsletter-dark__nav ul { display: grid; gap: 0.7rem; font-size: var(--k-step-0); }
+.footer-newsletter-dark__nav a { justify-self: start; }
+.footer-newsletter-dark__nav a[href^='mailto'] { white-space: nowrap; }
+
+.footer-newsletter-dark__legal {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem;
+  margin-top: clamp(3rem, 6vw, 5rem); padding-top: 1.5rem; border-top: var(--k-border) solid var(--fnd-line);
+  color: var(--fnd-muted);
+}
+.footer-newsletter-dark__legal a { color: var(--fnd-fg); }
+
+@media (max-width: 760px) {
+  .footer-newsletter-dark__grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .footer-newsletter-dark__nav { grid-template-columns: 1fr; }
+}
+</style>

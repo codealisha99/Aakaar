@@ -40,7 +40,9 @@ export function loadModelConfigs(env: Record<string, string | undefined> = proce
       role: 'designer',
       modelId: env.AAKAAR_MODEL_DESIGNER || globalDefault || DEFAULT_MODEL_IDS.designer,
       temperature: 0.5,
-      maxTokens: 12288,
+      // Reasoning tokens share this budget; with the design-kit menus the designer reasons
+      // ~7k tokens before a ~6-8k spec, which truncated at 12k.
+      maxTokens: 24576,
       maxSteps: DEFAULT_LIMITS.PER_AGENT_MODEL_REQUEST_LIMITS.designer,
       timeoutMs: DEFAULT_LIMITS.DEFAULT_AGENT_TIMEOUT_MS,
     },

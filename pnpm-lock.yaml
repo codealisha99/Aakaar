@@ -332,6 +332,9 @@ importers:
       '@aakaar/ai':
         specifier: workspace:*
         version: link:../ai
+      '@aakaar/design-kit':
+        specifier: workspace:*
+        version: link:../design-kit
       '@aakaar/shared':
         specifier: workspace:*
         version: link:../shared
@@ -389,6 +392,18 @@ importers:
       tsx:
         specifier: ^4.19.2
         version: 4.23.16
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  packages/design-kit:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.8
+      playwright:
+        specifier: ^1.49.1
+        version: 1.66.0
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -458,6 +473,9 @@ importers:
       '@aakaar/database':
         specifier: workspace:*
         version: link:../database
+      '@aakaar/design-kit':
+        specifier: workspace:*
+        version: link:../design-kit
       '@aakaar/sandbox':
         specifier: workspace:*
         version: link:../sandbox

@@ -1,0 +1,86 @@
+<header class="nav-centered-logo" data-kit-section="nav-centered-logo" data-nav>
+  <a class="nav-centered-logo__brand" href="/" aria-label="Harbor &amp; Pine home">Harbor &amp; Pine</a>
+  <button class="nav-centered-logo__toggle" type="button" aria-expanded="false" aria-controls="nav-centered-logo-menu" data-nav-toggle>
+    <span class="k-sr-only">Menu</span>
+    <span class="nav-centered-logo__burger" aria-hidden="true"></span>
+  </button>
+  <nav class="nav-centered-logo__menu" id="nav-centered-logo-menu" aria-label="Main">
+    <ul role="list" class="nav-centered-logo__links nav-centered-logo__links--start">
+      <li><a class="k-link" href="#menu">Menu</a></li>
+      <li><a class="k-link" href="#rooms">Rooms</a></li>
+    </ul>
+    <ul role="list" class="nav-centered-logo__links nav-centered-logo__links--end">
+      <li><a class="k-link" href="#story">Our story</a></li>
+      <li><a class="k-link" href="#reserve">Reserve</a></li>
+    </ul>
+  </nav>
+</header>
+
+<style>
+.nav-centered-logo {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--k-bg) 92%, transparent);
+  border-bottom: var(--k-border) solid transparent;
+  transition: border-color 300ms ease, background-color 300ms ease;
+}
+.nav-centered-logo.is-scrolled { border-bottom-color: var(--k-line); }
+.nav-centered-logo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  width: 100%;
+  max-width: calc(var(--k-container) + 2 * var(--k-gutter));
+  margin-inline: auto;
+  padding: 1.5rem var(--k-gutter);
+}
+.nav-centered-logo__brand {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  font-family: var(--k-font-display);
+  font-weight: var(--k-display-weight);
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  letter-spacing: var(--k-display-tracking);
+  line-height: 1;
+  text-transform: var(--k-display-transform);
+  font-style: var(--k-display-style);
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* The menu wrapper disappears on desktop so both link lists sit either side of the wordmark. */
+.nav-centered-logo__menu { display: contents; }
+.nav-centered-logo__links { display: flex; align-items: center; gap: clamp(1.25rem, 2.6vw, 2.5rem); font-size: var(--k-step--1); font-weight: 500; letter-spacing: 0.04em; }
+.nav-centered-logo__links--start { grid-column: 1; grid-row: 1; justify-self: start; }
+.nav-centered-logo__links--end { grid-column: 3; grid-row: 1; justify-self: end; }
+.nav-centered-logo__toggle { display: none; }
+
+@media (max-width: 860px) {
+  .nav-centered-logo { display: flex; justify-content: center; padding-block: 1.1rem; }
+  .nav-centered-logo__brand { font-size: var(--k-step-2); }
+  .nav-centered-logo__toggle {
+    display: grid; place-items: center; position: absolute; right: var(--k-gutter); top: 50%; transform: translateY(-50%);
+    width: 2.75rem; height: 2.75rem; background: none; border: 0; padding: 0; z-index: 2;
+  }
+  .nav-centered-logo__burger, .nav-centered-logo__burger::before, .nav-centered-logo__burger::after {
+    display: block; width: 1.4rem; height: 2px; background: currentColor; transition: transform 300ms var(--k-ease), opacity 200ms;
+  }
+  .nav-centered-logo__burger { position: relative; }
+  .nav-centered-logo__burger::before, .nav-centered-logo__burger::after { content: ''; position: absolute; left: 0; }
+  .nav-centered-logo__burger::before { top: -7px; }
+  .nav-centered-logo__burger::after { top: 7px; }
+  [aria-expanded='true'] .nav-centered-logo__burger { background: transparent; }
+  [aria-expanded='true'] .nav-centered-logo__burger::before { transform: translateY(7px) rotate(45deg); }
+  [aria-expanded='true'] .nav-centered-logo__burger::after { transform: translateY(-7px) rotate(-45deg); }
+  .nav-centered-logo__menu {
+    display: flex; position: fixed; inset: 0; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.25rem; padding: var(--k-gutter); background: var(--k-bg);
+    opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 300ms;
+  }
+  .nav-centered-logo__menu[data-open] { opacity: 1; visibility: visible; }
+  .nav-centered-logo__links { flex-direction: column; gap: 1.1rem; text-align: center; font-family: var(--k-font-display); font-size: var(--k-step-4); letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform); }
+  .nav-centered-logo__links--start, .nav-centered-logo__links--end { grid-column: auto; grid-row: auto; justify-self: center; }
+}
+</style>

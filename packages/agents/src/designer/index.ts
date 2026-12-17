@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BusinessSpecificationSchema, DesignSpecificationSchema } from '@aakaar/shared';
+import { STYLE_PRESETS, presetMenu, sectionMenu } from '@aakaar/design-kit';
 import { BaseAgent } from '../core/base-agent.js';
 
 export const DesignerInputSchema = z.object({
@@ -37,6 +38,10 @@ export class DesignerAgent extends BaseAgent<
         'Preserve all supplied factual business information (business name, products, prices, contact details) and tag fact provenance as owner_confirmed, inferred, unknown, or needs_confirmation.',
         'Never invent missing street addresses, phone numbers, emails, operating hours, testimonials, awards, or uploaded assets.',
         'Include businessIdentity, audienceProfile, customerJourney, motionSpecification, assetUsage, contentSpecification, builderInstructions, unresolvedQuestions, colorTokens, typography, spacingSystem, pageStructure, componentSpecifications, responsiveRules, interactionRequirements, and accessibilityRequirements.',
+        'DESIGN KIT (mandatory): pick exactly one style preset from the supplied menu that best fits the industry, audience and brand tone, and set stylePresetId to its id. Prefer presets whose "Best for" matches; never pick one whose "Avoid for" matches.',
+        'Adopt the preset: typography.headingFont and bodyFont are the preset fonts; colorTokens start from the preset palette. Only swap primary/accent for supplied brand colours, keeping text contrast at WCAG AA.',
+        'For every pageStructure section set kitVariant to a section variant id from the menu (★ marks the preset\'s recommendations). Vary variants across pages; do not repeat the same variant on one page; one nav and one footer variant site-wide.',
+        'Write designDirection in the preset\'s voice and list the preset signature moves you want in builderInstructions.',
         'You must NEVER attempt to edit code files or run terminal commands.',
       ].join('\n'),
       inputSchema: DesignerInputSchema,
@@ -54,6 +59,11 @@ export class DesignerAgent extends BaseAgent<
         ? `\nPersisted BusinessSpecification:\n${JSON.stringify(input.businessSpec, null, 2)}`
         : '',
       `\nAvailable Assets: ${JSON.stringify(input.availableAssets)}`,
+      input.availableAssets.length === 0
+        ? 'No photos were supplied: plan for the kit\'s generated stand-in art and say so in assetUsage.'
+        : '',
+      `\nSTYLE PRESET MENU:\n${presetMenu(STYLE_PRESETS)}`,
+      `\nSECTION VARIANT MENU:\n${sectionMenu()}`,
       '',
       'Design a complete, implementation-ready DesignSpecification (including MotionSpecification, FactProvenance, BuilderInstructions, and UnresolvedQuestions) and return the validated JSON.',
     ]

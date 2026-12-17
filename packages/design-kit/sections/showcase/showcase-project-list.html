@@ -1,0 +1,141 @@
+<section class="showcase-project-list k-section" data-kit-section="showcase-project-list" aria-labelledby="showcase-project-list-title">
+  <div class="k-container">
+    <header class="showcase-project-list__head" data-reveal>
+      <p class="k-eyebrow">Index of work</p>
+      <h2 id="showcase-project-list-title" class="showcase-project-list__title">Recent <em>commissions</em></h2>
+    </header>
+
+    <div class="showcase-project-list__body" data-reveal>
+      <ol role="list" class="showcase-project-list__list">
+        <li class="showcase-project-list__item is-current" data-index="1">
+          <a class="showcase-project-list__link" href="#project-juniper">
+            <span class="showcase-project-list__no">01</span>
+            <span class="showcase-project-list__name">Juniper Street Townhouse</span>
+            <span class="showcase-project-list__disc">Architecture</span>
+            <span class="showcase-project-list__year">2026</span>
+          </a>
+        </li>
+        <li class="showcase-project-list__item" data-index="2">
+          <a class="showcase-project-list__link" href="#project-lark">
+            <span class="showcase-project-list__no">02</span>
+            <span class="showcase-project-list__name">Lark Studio Identity</span>
+            <span class="showcase-project-list__disc">Brand</span>
+            <span class="showcase-project-list__year">2025</span>
+          </a>
+        </li>
+        <li class="showcase-project-list__item" data-index="3">
+          <a class="showcase-project-list__link" href="#project-alder">
+            <span class="showcase-project-list__no">03</span>
+            <span class="showcase-project-list__name">Alder Row Interiors</span>
+            <span class="showcase-project-list__disc">Interiors</span>
+            <span class="showcase-project-list__year">2025</span>
+          </a>
+        </li>
+        <li class="showcase-project-list__item" data-index="4">
+          <a class="showcase-project-list__link" href="#project-fig">
+            <span class="showcase-project-list__no">04</span>
+            <span class="showcase-project-list__name">Fig Lane Courtyard</span>
+            <span class="showcase-project-list__disc">Landscape</span>
+            <span class="showcase-project-list__year">2024</span>
+          </a>
+        </li>
+        <li class="showcase-project-list__item" data-index="5">
+          <a class="showcase-project-list__link" href="#project-harbor">
+            <span class="showcase-project-list__no">05</span>
+            <span class="showcase-project-list__name">Harbor Hall Refit</span>
+            <span class="showcase-project-list__disc">Restoration</span>
+            <span class="showcase-project-list__year">2024</span>
+          </a>
+        </li>
+      </ol>
+
+      <div class="showcase-project-list__preview" aria-hidden="true">
+        <figure class="showcase-project-list__frame is-active" data-for="1">
+          <div class="k-media showcase-project-list__media"><img src="kit-art:landscape:1" alt="" width="1600" height="1000" loading="lazy"></div>
+        </figure>
+        <figure class="showcase-project-list__frame" data-for="2">
+          <div class="k-media showcase-project-list__media"><img src="kit-art:landscape:2" alt="" width="1600" height="1000" loading="lazy"></div>
+        </figure>
+        <figure class="showcase-project-list__frame" data-for="3">
+          <div class="k-media showcase-project-list__media"><img src="kit-art:landscape:3" alt="" width="1600" height="1000" loading="lazy"></div>
+        </figure>
+        <figure class="showcase-project-list__frame" data-for="4">
+          <div class="k-media showcase-project-list__media"><img src="kit-art:square:2" alt="" width="1200" height="1200" loading="lazy"></div>
+        </figure>
+        <figure class="showcase-project-list__frame" data-for="5">
+          <div class="k-media showcase-project-list__media"><img src="kit-art:landscape:2" alt="" width="1600" height="1000" loading="lazy"></div>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.showcase-project-list__head { display: grid; gap: 1rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); }
+.showcase-project-list__title { font-size: clamp(2.5rem, 5.2vw, 4.5rem); }
+.showcase-project-list__title em { color: var(--k-accent-text); }
+
+.showcase-project-list__body { display: grid; gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+.showcase-project-list__list { border-bottom: var(--k-border) solid var(--k-line); }
+.showcase-project-list__item { border-top: var(--k-border) solid var(--k-line); }
+.showcase-project-list__link {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
+  align-items: baseline; column-gap: clamp(0.75rem, 2vw, 1.75rem); row-gap: 0.4rem;
+  padding: clamp(1rem, 2.2vw, 1.6rem) 0.25rem;
+  text-decoration: none;
+  transition: padding-left 320ms var(--k-ease), color 220ms ease;
+}
+.showcase-project-list__no { font-size: var(--k-step--1); letter-spacing: 0.12em; color: var(--k-ink-muted); }
+.showcase-project-list__name {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight);
+  font-size: clamp(1.45rem, 2.5vw, 2.6rem); line-height: 1.05;
+  letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform);
+  transition: color 220ms ease;
+}
+.showcase-project-list__disc { font-size: var(--k-step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k-ink-muted); white-space: nowrap; }
+.showcase-project-list__year { font-size: var(--k-step--1); color: var(--k-ink-muted); font-variant-numeric: tabular-nums; }
+.showcase-project-list__link:is(:hover, :focus-visible, .is-current) .showcase-project-list__name { color: var(--k-accent-text); }
+.showcase-project-list__link:hover { padding-left: 0.9rem; }
+.showcase-project-list__item.is-current .showcase-project-list__no { color: var(--k-accent-text); }
+
+.showcase-project-list__preview { display: none; }
+@media (min-width: 860px) {
+  .showcase-project-list__body { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr); }
+  .showcase-project-list__preview { display: grid; position: sticky; top: 6rem; }
+  .showcase-project-list__frame { grid-area: 1 / 1; margin: 0; opacity: 0; transform: scale(0.98); transition: opacity 420ms var(--k-ease), transform 600ms var(--k-ease); }
+  .showcase-project-list__frame.is-active { opacity: 1; transform: none; }
+  .showcase-project-list__media { aspect-ratio: 4 / 5; border-radius: var(--k-radius-lg); }
+}
+
+@media (max-width: 859px) {
+  .showcase-project-list__link { grid-template-columns: 2.25rem minmax(0, 1fr) auto; }
+  .showcase-project-list__name { grid-column: 2 / 4; }
+  .showcase-project-list__disc { grid-column: 2; grid-row: 2; }
+  .showcase-project-list__year { grid-column: 3; grid-row: 2; }
+  .showcase-project-list__link:hover { padding-left: 0.25rem; }
+}
+</style>
+
+<script>
+(() => {
+  const root = document.querySelector('[data-kit-section="showcase-project-list"]');
+  if (!root) return;
+  const items = [...root.querySelectorAll('[data-index]')];
+  const frames = [...root.querySelectorAll('[data-for]')];
+  const show = (index) => {
+    items.forEach((li) => {
+      const current = li.dataset.index === index;
+      li.classList.toggle('is-current', current);
+      li.querySelector('a')?.toggleAttribute('aria-current', current);
+    });
+    frames.forEach((f) => f.classList.toggle('is-active', f.dataset.for === index));
+  };
+  items.forEach((li) => {
+    const link = li.querySelector('a');
+    if (!link) return;
+    link.addEventListener('pointerenter', () => show(li.dataset.index));
+    link.addEventListener('focus', () => show(li.dataset.index));
+  });
+})();
+</script>

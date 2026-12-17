@@ -1,0 +1,74 @@
+<footer class="footer-big-wordmark" data-kit-section="footer-big-wordmark">
+  <div class="k-container footer-big-wordmark__top">
+    <nav aria-label="Footer">
+      <ul role="list" class="footer-big-wordmark__links">
+        <li><a class="k-link" href="#menu">Menu</a></li>
+        <li><a class="k-link" href="#visit">Visit</a></li>
+        <li><a class="k-link" href="#contact">Contact</a></li>
+        <li><a class="k-link" href="https://instagram.com" rel="noopener">Instagram</a></li>
+      </ul>
+    </nav>
+    <p class="footer-big-wordmark__address k-small k-muted">418 Hearthstone Lane, Portland<br>Tuesday to Sunday, 7am to 3pm</p>
+  </div>
+
+  <div class="k-container footer-big-wordmark__stage">
+    <p class="footer-big-wordmark__mark" data-fit><span data-fit-text>Harbor &amp; Pine</span></p>
+  </div>
+
+  <div class="k-container footer-big-wordmark__legal k-small k-muted">
+    <p>© 2026 Harbor &amp; Pine</p>
+    <p><a class="k-link" href="#privacy">Privacy</a> · <a class="k-link" href="#terms">Terms</a> · <a class="k-link" href="#top">Back to top ↑</a></p>
+  </div>
+</footer>
+
+<style>
+.footer-big-wordmark {
+  padding-block: clamp(3rem, 6vw, 5rem) clamp(1.25rem, 2.5vw, 2rem);
+  background: var(--k-surface);
+  border-top: var(--k-border) solid var(--k-line);
+  overflow: hidden;
+}
+.footer-big-wordmark__top {
+  display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 2.5rem;
+  padding-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+.footer-big-wordmark__links { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; font-family: var(--k-font-display); font-size: var(--k-step-2); letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform); }
+.footer-big-wordmark__address { text-align: right; line-height: 1.6; }
+
+/* Container-relative sizing: the mark is fitted to the container width by base measurement below. */
+.footer-big-wordmark__stage { container-type: inline-size; }
+.footer-big-wordmark__mark {
+  font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-style: var(--k-display-style);
+  font-size: 17cqi; line-height: 0.82; letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform);
+  white-space: nowrap; color: var(--k-accent-text); margin: 0; width: max-content;
+  padding-block: 0.04em 0.02em;
+}
+.footer-big-wordmark__legal {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem); padding-top: 1.25rem; border-top: var(--k-border) solid var(--k-line);
+}
+
+@media (max-width: 640px) {
+  .footer-big-wordmark__address { text-align: left; }
+}
+</style>
+
+<script>
+(() => {
+  const mark = document.querySelector('.footer-big-wordmark [data-fit]');
+  if (!mark) return;
+  const text = mark.querySelector('[data-fit-text]');
+  const fit = () => {
+    const parent = mark.parentElement;
+    const pad = parseFloat(getComputedStyle(parent).paddingLeft) + parseFloat(getComputedStyle(parent).paddingRight);
+    const available = parent.clientWidth - pad;
+    const natural = text.getBoundingClientRect().width;
+    const size = parseFloat(getComputedStyle(mark).fontSize);
+    if (!available || !natural) return;
+    mark.style.fontSize = `${(size * available) / natural}px`;
+  };
+  fit();
+  if (document.fonts) document.fonts.ready.then(fit);
+  window.addEventListener('resize', () => { mark.style.fontSize = ''; fit(); });
+})();
+</script>

@@ -11,6 +11,8 @@ export interface BusinessSpecificationDraft {
   sessionId: string;
   capturedAt: string;
   businessIdentity: {
+    businessNameRaw?: string;
+    industryRaw?: string;
     overviewRaw?: string;
     uniqueValueRaw?: string;
     brandStoryRaw?: string;
@@ -140,6 +142,8 @@ export function mapQuestionnaireToBusinessSpecDraft(
     sessionId: state.sessionId,
     capturedAt: new Date().toISOString(),
     businessIdentity: {
+      businessNameRaw: a.q_business_identity?.identity?.businessName,
+      industryRaw: a.q_business_identity?.identity?.industry,
       overviewRaw: a.q_business_overview?.text,
       uniqueValueRaw: a.q_unique_value?.text,
       brandStoryRaw: a.q_brand_story?.text,
@@ -229,10 +233,11 @@ export function normalizeToBusinessSpecification(
   const a = state.answers;
   const missingFields: MissingConfirmationField[] = [];
 
-  const businessName = conf.businessName?.trim() ?? '';
+  const identity = a.q_business_identity?.identity;
+  const businessName = conf.businessName?.trim() || identity?.businessName?.trim() || '';
   if (!businessName) missingFields.push('businessName');
 
-  const industry = conf.industry?.trim() ?? '';
+  const industry = conf.industry?.trim() || identity?.industry?.trim() || '';
   if (!industry) missingFields.push('industry');
 
   const descriptionParts = [

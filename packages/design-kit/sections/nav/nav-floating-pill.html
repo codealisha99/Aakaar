@@ -1,0 +1,90 @@
+<header class="nav-floating-pill" data-kit-section="nav-floating-pill">
+  <div class="k-container nav-floating-pill__wrap">
+    <div class="nav-floating-pill__bar">
+      <a class="nav-floating-pill__brand" href="/" aria-label="Harbor &amp; Pine home">
+        <span class="nav-floating-pill__mark" aria-hidden="true"></span>
+        <span>Harbor &amp; Pine</span>
+      </a>
+      <nav class="nav-floating-pill__menu" id="nav-floating-pill-menu" aria-label="Main">
+        <ul role="list" class="nav-floating-pill__links">
+          <li><a href="#work">Work</a></li>
+          <li><a href="#services">Services</a></li>
+          <li><a href="#studio">Studio</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+      <a class="k-btn nav-floating-pill__cta" href="#contact">Start a project</a>
+      <button class="nav-floating-pill__toggle" type="button" aria-expanded="false" aria-controls="nav-floating-pill-panel" data-nav-toggle>
+        <span class="k-sr-only">Menu</span>
+        <span class="nav-floating-pill__burger" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="nav-floating-pill__panel" id="nav-floating-pill-panel">
+      <ul role="list" class="nav-floating-pill__panel-links">
+        <li><a class="k-link" href="#work">Work</a></li>
+        <li><a class="k-link" href="#services">Services</a></li>
+        <li><a class="k-link" href="#studio">Studio</a></li>
+        <li><a class="k-link" href="#contact">Contact</a></li>
+      </ul>
+      <a class="k-btn" href="#contact">Start a project</a>
+    </div>
+  </div>
+</header>
+
+<style>
+.nav-floating-pill {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding-block: 0.875rem;
+}
+.nav-floating-pill__wrap { position: relative; }
+.nav-floating-pill__bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+  min-height: 3.75rem;
+  padding: 0.45rem 0.45rem 0.45rem clamp(1rem, 2vw, 1.4rem);
+  border: var(--k-border) solid var(--k-line);
+  border-radius: var(--k-radius-lg);
+  background: color-mix(in srgb, var(--k-surface) 84%, transparent);
+  -webkit-backdrop-filter: saturate(1.5) blur(14px);
+  backdrop-filter: saturate(1.5) blur(14px);
+  box-shadow: var(--k-shadow);
+}
+.nav-floating-pill__brand { display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; font-family: var(--k-font-display); font-weight: var(--k-display-weight); font-size: var(--k-step-0); letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform); white-space: nowrap; }
+.nav-floating-pill__mark { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--k-accent); box-shadow: inset 0 0 0 2px var(--k-primary); }
+.nav-floating-pill__menu { margin-inline: auto; }
+.nav-floating-pill__links { display: flex; gap: clamp(1rem, 2.2vw, 1.9rem); font-size: var(--k-step--1); font-weight: 500; }
+.nav-floating-pill__links a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.2rem; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--k-dur) var(--k-ease); }
+.nav-floating-pill__links a:hover, .nav-floating-pill__links a:focus-visible { background-size: 100% 1px; }
+.nav-floating-pill__cta { min-height: 2.9rem; padding: 0.6em 1.2em; font-size: var(--k-step--1); }
+.nav-floating-pill__toggle { display: none; }
+.nav-floating-pill__panel { display: none; }
+
+@media (max-width: 860px) {
+  .nav-floating-pill__menu, .nav-floating-pill__cta { display: none; }
+  .nav-floating-pill__toggle {
+    display: grid; place-items: center; width: 2.9rem; height: 2.9rem; margin-right: 0.1rem;
+    background: none; border: 0; padding: 0; color: inherit;
+  }
+  .nav-floating-pill__burger, .nav-floating-pill__burger::before, .nav-floating-pill__burger::after {
+    display: block; width: 1.3rem; height: 2px; background: currentColor; transition: transform 300ms var(--k-ease), opacity 200ms;
+  }
+  .nav-floating-pill__burger { position: relative; }
+  .nav-floating-pill__burger::before, .nav-floating-pill__burger::after { content: ''; position: absolute; left: 0; }
+  .nav-floating-pill__burger::before { top: -6px; }
+  .nav-floating-pill__burger::after { top: 6px; }
+  [aria-expanded='true'] .nav-floating-pill__burger { background: transparent; }
+  [aria-expanded='true'] .nav-floating-pill__burger::before { transform: translateY(6px) rotate(45deg); }
+  [aria-expanded='true'] .nav-floating-pill__burger::after { transform: translateY(-6px) rotate(-45deg); }
+  .nav-floating-pill__panel {
+    display: grid; gap: 1.25rem; position: absolute; top: calc(100% + 0.5rem); left: 0; right: 0;
+    padding: 1.5rem; border: var(--k-border) solid var(--k-line); border-radius: var(--k-radius-lg);
+    background: var(--k-surface); box-shadow: var(--k-shadow);
+    opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity 250ms ease, transform 250ms var(--k-ease), visibility 250ms;
+  }
+  .nav-floating-pill__panel[data-open] { opacity: 1; visibility: visible; transform: none; }
+  .nav-floating-pill__panel-links { display: grid; gap: 0.25rem; font-family: var(--k-font-display); font-size: var(--k-step-2); letter-spacing: var(--k-display-tracking); text-transform: var(--k-display-transform); }
+  .nav-floating-pill__panel-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .nav-floating-pill__panel .k-btn { width: 100%; }
+}
+</style>

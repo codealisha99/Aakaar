@@ -14,6 +14,7 @@ export default defineConfig({
       '@aakaar/database/worker': r('packages/database/src/worker.ts'),
       '@aakaar/database': r('packages/database/src/index.ts'),
       '@aakaar/workflow': r('packages/workflow/src/index.ts'),
+      '@aakaar/design-kit': r('packages/design-kit/src/index.ts'),
       'ai/test': r('packages/agents/node_modules/ai/test/dist/index.mjs'),
       'ai': r('packages/agents/node_modules/ai/dist/index.mjs'),
     },
