@@ -101,6 +101,9 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
+        <Link href={account.href} className={cx(button('text', 'sm'), 'max-[760px]:hidden')}>
+          {account.label}
+        </Link>
         <Link href="/discover" className={cx(button('primary', 'sm'), 'ml-1 max-[760px]:ml-auto')}>
           <RollLabel text="Start your website" />
         </Link>
@@ -118,6 +121,9 @@ export function SiteHeader() {
                 {l.label}
               </a>
             ))}
+            <Link href={account.href} onClick={closeMenu} className="rounded-md px-3.5 py-3 font-medium hover:bg-mist">
+              {account.label}
+            </Link>
           </div>
         </details>
       </div>
