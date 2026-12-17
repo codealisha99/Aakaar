@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import type { ObjectStorageAdapter } from '@aakaar/shared';
+import type { ObjectStorageAdapter, PrefixCopyOverride } from '@aakaar/shared';
 
 /**
  * ObjectStorageAdapter on Neon Postgres (table `stored_objects`, migration 0005).
@@ -34,12 +34,40 @@ export class PostgresObjectStorageAdapter implements ObjectStorageAdapter {
   }
 
   async listObjects(prefix: string): Promise<string[]> {
-    const pattern = `${prefix.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+    const pattern = likePrefixPattern(prefix);
     const rows = (await this.sql`SELECT key FROM stored_objects WHERE key LIKE ${pattern} ORDER BY key`) as Array<{
       key: string;
     }>;
     return rows.map((r) => r.key);
   }
+
+  /**
+   * Server-side copy: one HTTP request (one Worker subrequest) regardless of object count.
+   * The copy and the overrides run in a single Neon transaction, so a failure leaves no partial copy.
+   */
+  async copyPrefix(fromPrefix: string, toPrefix: string, overrides: PrefixCopyOverride[] = []): Promise<void> {
+    const copy = this.sql`
+      INSERT INTO stored_objects (key, content_type, data_base64, updated_at)
+      SELECT ${toPrefix} || substr(key, ${fromPrefix.length + 1}), content_type, data_base64, NOW()
+      FROM stored_objects
+      WHERE key LIKE ${likePrefixPattern(fromPrefix)}
+      ON CONFLICT (key) DO UPDATE
+        SET content_type = EXCLUDED.content_type, data_base64 = EXCLUDED.data_base64, updated_at = NOW()`;
+    // Overrides come after the copy so they win when a destination key is written by both.
+    const writes = overrides.map(
+      (o) => this.sql`
+        INSERT INTO stored_objects (key, content_type, data_base64, updated_at)
+        VALUES (${o.key}, ${o.contentType ?? null}, ${toBase64(new TextEncoder().encode(o.body))}, NOW())
+        ON CONFLICT (key) DO UPDATE
+          SET content_type = EXCLUDED.content_type, data_base64 = EXCLUDED.data_base64, updated_at = NOW()`
+    );
+    await this.sql.transaction([copy, ...writes]);
+  }
+}
+
+/** LIKE pattern matching keys that start with `prefix` (LIKE metacharacters escaped). */
+function likePrefixPattern(prefix: string): string {
+  return `${prefix.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 }
 
 function toBase64(bytes: Uint8Array): string {

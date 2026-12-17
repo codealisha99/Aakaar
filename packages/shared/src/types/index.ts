@@ -1,8 +1,17 @@
+export interface PrefixCopyOverride {
+  /** Full destination key; replaces whatever the copy would have written there. */
+  key: string;
+  body: string;
+  contentType?: string;
+}
+
 export interface ObjectStorageAdapter {
   putObject(key: string, body: string | Uint8Array, contentType?: string): Promise<void>;
   getObject(key: string): Promise<Uint8Array | null>;
   deleteObject(key: string): Promise<void>;
   listObjects(prefix: string): Promise<string[]>;
+  /** Copies every object under `fromPrefix` to `toPrefix`, then applies `overrides` (keys are destination keys). */
+  copyPrefix(fromPrefix: string, toPrefix: string, overrides?: PrefixCopyOverride[]): Promise<void>;
 }
 
 export interface R2Config {
@@ -30,6 +39,15 @@ export class InMemoryObjectStorageAdapter implements ObjectStorageAdapter {
 
   async listObjects(prefix: string): Promise<string[]> {
     return Array.from(this.store.keys()).filter((k) => k.startsWith(prefix));
+  }
+
+  async copyPrefix(fromPrefix: string, toPrefix: string, overrides: PrefixCopyOverride[] = []): Promise<void> {
+    for (const key of await this.listObjects(fromPrefix)) {
+      this.store.set(toPrefix + key.slice(fromPrefix.length), this.store.get(key)!);
+    }
+    for (const o of overrides) {
+      this.store.set(o.key, new TextEncoder().encode(o.body));
+    }
   }
 }
 

@@ -17,7 +17,9 @@ import { DockerSandboxProvider, SandboxManager } from '@aakaar/sandbox';
 import { ConsoleLogger } from '@aakaar/shared';
 import { createDefaultToolRegistry, PlaywrightBrowserController } from '@aakaar/tools';
 import { GenerationWorkflowRunner } from '@aakaar/workflow';
+import { Hono } from 'hono';
 import { createApiApp } from './app.js';
+import { createDiscoveryApp } from './discovery.js';
 import { createSimulationModelsForSpec } from './simulation-models.js';
 
 const port = Number.parseInt(process.env.PORT ?? '8787', 10);
@@ -101,4 +103,17 @@ if (repository instanceof FileAakaarRepository) {
   console.log(`Using FileAakaarRepository: ${repository.filePath}`);
 }
 console.log(`Using FilesystemObjectStorageAdapter: ${storage.rootDir}`);
-serve({ fetch: app.fetch, port });
+// Discovery helpers (uploads, website import, hints, voice, cross-device drafts) are mounted before the main API.
+const root = new Hono();
+root.route(
+  '/',
+  createDiscoveryApp({
+    storage,
+    openRouterApiKey: process.env.OPENROUTER_API_KEY?.trim() || undefined,
+    followUpModel: process.env.AAKAAR_DISCOVERY_MODEL,
+    transcriptionModel: process.env.AAKAAR_TRANSCRIBE_MODEL,
+  })
+);
+root.route('/', app);
+
+serve({ fetch: root.fetch, port });

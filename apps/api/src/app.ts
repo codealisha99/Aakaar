@@ -13,6 +13,7 @@ import {
 import type { AakaarRepository } from '@aakaar/database';
 import type { SandboxManager } from '@aakaar/sandbox';
 import { buildZipArchive } from './zip.js';
+import { CreateEditRequestSchema, createManualVersion } from './edits.js';
 
 export const CreateGenerationRequestSchema = z.object({
   projectName: z.string().min(1),
@@ -280,6 +281,44 @@ export function createApiApp(deps: ApiDependencies): Hono {
         status: revision.status,
       },
       202
+    );
+  });
+
+  // Direct visual edits: a completed version built from the parent with the given files replaced (no LLM).
+  app.post('/generations/:id/edits', async (c) => {
+    const parentId = c.req.param('id');
+    const parsed = CreateEditRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return c.json(
+        { error: 'VALIDATION_ERROR', message: 'Invalid edit request payload.', issues: parsed.error.issues },
+        400
+      );
+    }
+    const parent = await deps.repository.getGeneration(parentId);
+    if (!parent) {
+      throw new NotFoundError('Generation', parentId);
+    }
+    if (parent.status !== 'completed') {
+      return c.json(
+        {
+          error: 'PARENT_NOT_READY',
+          message: `Generation ${parentId} is ${parent.status}; only completed versions can be edited.`,
+        },
+        409
+      );
+    }
+    if (!deps.storage) {
+      return c.json({ error: 'CONFIGURATION_ERROR', message: 'Artifact storage is not configured.' }, 500);
+    }
+    const version = await createManualVersion({ repository: deps.repository, storage: deps.storage }, parent, parsed.data);
+    return c.json(
+      {
+        generationId: version.id,
+        projectId: version.projectId,
+        parentGenerationId: parent.id,
+        status: version.status,
+      },
+      201
     );
   });
 

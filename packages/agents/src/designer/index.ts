@@ -60,7 +60,7 @@ export class DesignerAgent extends BaseAgent<
         : '',
       `\nAvailable Assets: ${JSON.stringify(input.availableAssets)}`,
       input.availableAssets.length === 0
-        ? 'No photos were supplied: plan for the kit\'s generated stand-in art and say so in assetUsage.'
+        ? 'No photos were supplied: set photoQueries to 4-6 concrete stock-photo searches of 2-5 words describing things a camera can see for this business (e.g. "sourdough loaves cooling rack", "physiotherapist treating knee"); no brand or business names. Real photos found for them fill the photo slots; the kit\'s abstract art covers the rest. Say so in assetUsage.'
         : '',
       `\nSTYLE PRESET MENU:\n${presetMenu(STYLE_PRESETS)}`,
       `\nSECTION VARIANT MENU:\n${sectionMenu()}`,

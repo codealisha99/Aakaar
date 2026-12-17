@@ -7,6 +7,9 @@ import { PreviewStage } from './PreviewStage';
 import { BuildProgress } from './BuildProgress';
 import { FailedNotice } from './FailedNotice';
 import { SidePanel, type SideTab } from './SidePanel';
+import { EditPanel } from './EditPanel';
+import { EditStage } from './EditStage';
+import { useEditSession } from './use-edit-session';
 import { useSiteGeneration } from './use-site-generation';
 import { hasRunningRevisionOf, useSiteVersions } from './use-site-versions';
 import { noticeText } from './styles';
@@ -33,7 +36,20 @@ export function SiteWorkspace({ generationId }: Props) {
     projectId,
     isTerminal ? status : 'live',
   );
-  const [tab, setTab] = useState<SideTab>('improve');
+  const [requestedTab, setTab] = useState<SideTab>('improve');
+  const editable = status === 'completed';
+  const tab: SideTab = requestedTab === 'edit' && !editable ? 'improve' : requestedTab;
+  const session = useEditSession(
+    generationId,
+    inspection?.artifacts.map((a) => a.path) ?? [],
+    tab === 'edit' && editable,
+  );
+
+  // Leaving the editor drops unsaved edits, so ask first.
+  const changeTab = (next: SideTab) => {
+    if (tab === 'edit' && next !== 'edit' && !session.requestLeave()) return;
+    setTab(next);
+  };
 
   const openImprove = useCallback(() => {
     setTab('improve');
@@ -74,7 +90,9 @@ export function SiteWorkspace({ generationId }: Props) {
   const revisionRunning = hasRunningRevisionOf(payload, generationId);
 
   let stage: ReactNode;
-  if (status === 'completed') {
+  if (status === 'completed' && tab === 'edit') {
+    stage = <EditStage session={session} />;
+  } else if (status === 'completed') {
     stage = <PreviewStage previewUrl={previewUrl} siteName={siteName} />;
   } else if (status === 'failed') {
     stage = (
@@ -111,13 +129,14 @@ export function SiteWorkspace({ generationId }: Props) {
         <aside className="sw-aside">
           <SidePanel
             tab={tab}
-            onTabChange={setTab}
+            onTabChange={changeTab}
             generationId={generationId}
             projectId={projectId}
             blockedReason={editBlockReason(status, revisionRunning)}
             versions={versions}
             onRetryVersions={reloadVersions}
             onRestored={reloadVersions}
+            editPanel={editable ? <EditPanel session={session} /> : null}
           />
         </aside>
       </div>

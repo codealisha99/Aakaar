@@ -1,15 +1,16 @@
 'use client';
 
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ImprovePanel } from './ImprovePanel';
 import { VersionsPanel } from './VersionsPanel';
 import type { VersionsState } from './use-site-versions';
 import { surface } from './styles';
 
-export type SideTab = 'improve' | 'versions';
+export type SideTab = 'improve' | 'versions' | 'edit';
 
-const TABS: ReadonlyArray<{ key: SideTab; label: string }> = [
+const ALL_TABS: ReadonlyArray<{ key: SideTab; label: string }> = [
   { key: 'improve', label: 'Improve' },
+  { key: 'edit', label: 'Edit' },
   { key: 'versions', label: 'Versions' },
 ];
 
@@ -22,6 +23,8 @@ interface Props {
   versions: VersionsState;
   onRetryVersions: () => void;
   onRestored: () => void;
+  /** The Edit tab exists only for completed versions; `editPanel` is its content. */
+  editPanel: ReactNode | null;
 }
 
 export function SidePanel({
@@ -33,10 +36,13 @@ export function SidePanel({
   versions,
   onRetryVersions,
   onRestored,
+  editPanel,
 }: Props) {
+  const TABS = ALL_TABS.filter((t) => t.key !== 'edit' || editPanel !== null);
   const tabRefs = useRef<Record<SideTab, HTMLButtonElement | null>>({
     improve: null,
     versions: null,
+    edit: null,
   });
 
   const handleKey = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -61,7 +67,7 @@ export function SidePanel({
         aria-label="Site tools"
         style={{
           display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
+          gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`,
           borderBottom: '1px solid var(--border-hairline)',
         }}
       >
@@ -109,6 +115,18 @@ export function SidePanel({
       >
         <ImprovePanel generationId={generationId} blockedReason={blockedReason} />
       </div>
+
+      {editPanel !== null && (
+        <div
+          id="sw-panel-edit"
+          role="tabpanel"
+          aria-labelledby="sw-tab-edit"
+          hidden={tab !== 'edit'}
+          style={{ padding: 20 }}
+        >
+          {editPanel}
+        </div>
+      )}
 
       <div
         id="sw-panel-versions"

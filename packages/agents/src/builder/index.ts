@@ -4,7 +4,7 @@ import {
   BusinessSpecificationSchema,
   DesignSpecificationSchema,
 } from '@aakaar/shared';
-import { builderKitBrief, getPreset, presetBrief } from '@aakaar/design-kit';
+import { builderKitBrief, getPreset, photoBrief, presetBrief, type StockPhoto } from '@aakaar/design-kit';
 import { BaseAgent } from '../core/base-agent.js';
 
 /** Kit context for the builder: full section sources on the first build, the short brief on repairs. */
@@ -27,6 +27,8 @@ export const BuilderInputSchema = z.object({
   businessSpec: BusinessSpecificationSchema,
   designSpec: DesignSpecificationSchema,
   repairInstructions: z.string().optional(),
+  /** Real stock photos found for a site whose owner supplied none (first build only). */
+  stockPhotos: z.array(z.custom<StockPhoto>()).default([]),
   revisionInstructions: z.string().optional(),
 });
 export type BuilderInput = z.infer<typeof BuilderInputSchema>;
@@ -93,6 +95,8 @@ export class BuilderAgent extends BaseAgent<
       `Design Specification:\n${JSON.stringify(input.designSpec, null, 2)}`,
       '',
       builderKitContext(input),
+      '',
+      photoBrief(input.stockPhotos),
       '',
       'Implement or repair the website inside the sandbox, run the build, publish the preview, and return BuilderOutput.',
     ].join('\n');

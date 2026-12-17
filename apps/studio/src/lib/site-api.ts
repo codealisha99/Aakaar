@@ -156,6 +156,35 @@ export function getSuggestions(
   return request(`/generations/${encodeURIComponent(generationId)}/suggestions`, { signal });
 }
 
+/** `POST /generations/:id/edits` (201): a completed version built from direct edits. */
+export interface ManualEditAccepted {
+  generationId: string;
+  projectId: string;
+  parentGenerationId: string;
+  status: string;
+}
+
+export interface ManualEditFile {
+  path: string;
+  content: string;
+}
+
+export function saveManualEdit(
+  generationId: string,
+  files: ManualEditFile[],
+  summary: string,
+): Promise<ManualEditAccepted> {
+  return request(
+    `/generations/${encodeURIComponent(generationId)}/edits`,
+    postJson({ files, summary }),
+  );
+}
+
+/** Raw bytes of a workspace file, served as text. */
+export function artifactUrlFor(generationId: string, artifactPath: string): string {
+  return `${API_URL}/generations/${encodeURIComponent(generationId)}/artifact?path=${encodeURIComponent(artifactPath)}`;
+}
+
 export function previewUrlFor(generationId: string): string {
   return `${API_URL}/generations/${encodeURIComponent(generationId)}/preview/`;
 }

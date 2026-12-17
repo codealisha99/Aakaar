@@ -284,6 +284,8 @@ export const DesignSpecificationSchema = z.object({
   brandInterpretation: z.string().min(1),
   /** Design-kit style preset the site is built on (see @aakaar/design-kit). */
   stylePresetId: z.string().min(1).optional(),
+  /** Stock-photo search queries used when the owner supplied no photos. */
+  photoQueries: z.array(z.string().min(1)).max(8).optional(),
   businessIdentity: BusinessIdentitySchema.optional(),
   audienceProfile: AudienceProfileSchema.optional(),
   customerJourney: CustomerJourneySchema.optional(),

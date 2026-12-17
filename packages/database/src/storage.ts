@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { ObjectStorageAdapter, PathTraversalError } from '@aakaar/shared';
+import { ObjectStorageAdapter, PathTraversalError, type PrefixCopyOverride } from '@aakaar/shared';
 import { findWorkspaceRoot } from './workspace-root.js';
 
 export function resolveSafeStorageKey(baseDir: string, key: string): string {
@@ -82,5 +82,15 @@ export class FilesystemObjectStorageAdapter implements ObjectStorageAdapter {
 
     await walk(this.rootDir, '');
     return results.sort();
+  }
+
+  async copyPrefix(fromPrefix: string, toPrefix: string, overrides: PrefixCopyOverride[] = []): Promise<void> {
+    for (const key of await this.listObjects(fromPrefix)) {
+      const bytes = await this.getObject(key);
+      if (bytes) await this.putObject(toPrefix + key.slice(fromPrefix.length), bytes);
+    }
+    for (const o of overrides) {
+      await this.putObject(o.key, o.body);
+    }
   }
 }

@@ -44,6 +44,18 @@ export function createNeonDb(
 
 export type NeonDb = ReturnType<typeof createNeonDb>;
 
+/** Artifact row for a manual version; the repository mints `id` and stamps `generationId`. */
+export type ManualVersionArtifact = Omit<FileArtifact, 'id' | 'createdAt' | 'updatedAt' | 'generationId'>;
+
+export interface ManualVersionInput {
+  /** Caller-minted, so the storage copy can use the same generation id before rows are written. */
+  id: string;
+  parent: Generation;
+  revisionRequest: string;
+  designSpec: DesignSpecification | null;
+  artifacts: ManualVersionArtifact[];
+}
+
 export interface AakaarRepository extends ProjectStateStore {
   createProject(input: { id?: string; userId?: string | null; name: string; businessSpec: BusinessSpecification }): Promise<Project>;
   updateProjectBusinessSpec?(projectId: string, partial: Partial<BusinessSpecification>): Promise<Project>;
@@ -60,6 +72,12 @@ export interface AakaarRepository extends ProjectStateStore {
   listGenerations(): Promise<Generation[]>;
   listProjectGenerations(projectId: string): Promise<Generation[]>;
   setProjectCurrentGeneration(projectId: string, generationId: string): Promise<Project>;
+  /**
+   * Creates a version that is already `completed` (a direct manual edit, no workflow run).
+   * Bypasses the status transition guard on purpose; the caller must have copied the bytes already.
+   * Also sets the project's current version.
+   */
+  createManualVersion(input: ManualVersionInput): Promise<Generation>;
   incrementGenerationIteration(generationId: string): Promise<Generation>;
   incrementRepairAttempts(generationId: string): Promise<Generation>;
   updateTaskStatus(taskId: string, status: TaskStatus): Promise<Task>;
@@ -260,6 +278,38 @@ export class InMemoryAakaarRepository implements AakaarRepository {
     }
     this.onMutate();
     return updated;
+  }
+
+  async createManualVersion(input: ManualVersionInput): Promise<Generation> {
+    const now = new Date().toISOString();
+    const version: Generation = {
+      id: input.id,
+      projectId: input.parent.projectId,
+      ...(input.parent.userId !== undefined ? { userId: input.parent.userId } : {}),
+      parentGenerationId: input.parent.id,
+      revisionRequest: input.revisionRequest,
+      status: 'completed',
+      executionStatus: 'completed',
+      validationStatus: input.parent.validationStatus ?? 'pending',
+      repairAttempts: 0,
+      maxRepairAttempts: input.parent.maxRepairAttempts,
+      iterationCount: 0,
+      maxIterations: input.parent.maxIterations,
+      createdAt: now,
+      updatedAt: now,
+      completedAt: now,
+    };
+    this.generations.set(version.id, version);
+    if (input.designSpec) await this.saveDesignSpecification(version.id, input.designSpec);
+    for (const artifact of input.artifacts) {
+      await this.saveFileArtifact({ ...artifact, generationId: version.id });
+    }
+    const project = this.projects.get(version.projectId);
+    if (project) {
+      this.projects.set(project.id, { ...project, currentGenerationId: version.id, updatedAt: now });
+    }
+    this.onMutate();
+    return version;
   }
 
   async incrementGenerationIteration(generationId: string): Promise<Generation> {
@@ -758,6 +808,82 @@ export class PostgresAakaarRepository implements AakaarRepository {
     const updated = await this.getGeneration(generationId);
     if (!updated) throw new NotFoundError('Generation', generationId);
     return updated;
+  }
+
+  async createManualVersion(input: ManualVersionInput): Promise<Generation> {
+    const { id, parent } = input;
+    const now = new Date();
+    const writes = [
+      this.db.insert(schema.generations).values({
+        id,
+        projectId: parent.projectId,
+        userId: parent.userId ?? null,
+        parentGenerationId: parent.id,
+        revisionRequest: input.revisionRequest,
+        status: 'completed',
+        executionStatus: 'completed',
+        validationStatus: parent.validationStatus ?? 'pending',
+        repairAttempts: 0,
+        maxRepairAttempts: parent.maxRepairAttempts,
+        iterationCount: 0,
+        maxIterations: parent.maxIterations,
+        createdAt: now,
+        updatedAt: now,
+        completedAt: now,
+      }),
+      ...(input.designSpec
+        ? [
+            this.db.insert(schema.designSpecifications).values({
+              id: `dspec_${randomUUID().slice(0, 8)}`,
+              generationId: id,
+              version: input.designSpec.version ?? 1,
+              specification: input.designSpec,
+            }),
+          ]
+        : []),
+      ...(input.artifacts.length > 0
+        ? [
+            this.db.insert(schema.fileArtifacts).values(
+              input.artifacts.map((a) => ({
+                id: `art_${randomUUID().slice(0, 8)}`,
+                generationId: id,
+                path: a.path,
+                storageKey: a.storageKey,
+                checksum: a.checksum,
+                category: a.category ?? 'source',
+                sizeBytes: a.sizeBytes,
+                contentType: a.contentType,
+                createdByAgent: a.createdByAgent,
+                createdAt: now,
+                updatedAt: now,
+              }))
+            ),
+          ]
+        : []),
+      this.db
+        .update(schema.projects)
+        .set({ currentGenerationId: id, updatedAt: now })
+        .where(eq(schema.projects.id, parent.projectId)),
+    ];
+    // Query budget: one Neon batch (one HTTP request) for the whole version, however many artifacts.
+    await this.db.batch(writes as unknown as Parameters<NeonDb['batch']>[0]);
+    return {
+      id,
+      projectId: parent.projectId,
+      ...(parent.userId !== undefined ? { userId: parent.userId } : {}),
+      parentGenerationId: parent.id,
+      revisionRequest: input.revisionRequest,
+      status: 'completed',
+      executionStatus: 'completed',
+      validationStatus: parent.validationStatus ?? 'pending',
+      repairAttempts: 0,
+      maxRepairAttempts: parent.maxRepairAttempts,
+      iterationCount: 0,
+      maxIterations: parent.maxIterations,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+      completedAt: now.toISOString(),
+    };
   }
 
   async incrementGenerationIteration(generationId: string): Promise<Generation> {

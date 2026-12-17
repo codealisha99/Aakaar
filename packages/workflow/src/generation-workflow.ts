@@ -38,7 +38,7 @@ import {
 import type { AakaarRepository } from '@aakaar/database';
 import type { SandboxManager } from '@aakaar/sandbox';
 import type { BrowserController, ToolRegistry } from '@aakaar/tools';
-import { applySpecColors, getPreset, kitSiteFiles } from '@aakaar/design-kit';
+import { applySpecColors, findStockPhotos, getPreset, kitSiteFiles, type StockPhoto } from '@aakaar/design-kit';
 import { ArtifactPersistenceService } from './artifact-persistence.js';
 import { validateDesignCompliance } from './design-compliance.js';
 
@@ -74,6 +74,17 @@ export interface GenerationWorkflowPayload {
 const REPAIR_TIME_BUDGET_MS = 120_000;
 
 const WORKSPACE_PREFIX = 'workspace/';
+const IMAGE_EXTENSION = /\.(jpe?g|png|webp|avif|gif|svg)$/i;
+
+/** Images the owner uploaded through discovery (stored references only). */
+function hasUploadedImages(spec: Project['businessSpec']): boolean {
+  const refs = (spec.assets as { uploadedAssetReferences?: unknown } | undefined)?.uploadedAssetReferences;
+  return Array.isArray(refs) && refs.some(
+    (ref) => typeof ref === 'object' && ref !== null &&
+      String((ref as { mimeType?: unknown }).mimeType ?? '').startsWith('image/') &&
+      Boolean((ref as { r2ObjectKey?: unknown }).r2ObjectKey)
+  );
+}
 const REVISION_TASK = 'Revise the existing website';
 
 type BuildStageOutcome =
@@ -359,6 +370,10 @@ export class GenerationWorkflowRunner {
     if (!options?.isRepair && !options?.revisionInstructions) {
       await this.seedDesignKit(generationId, designSpec);
     }
+    const stockPhotos =
+      !options?.isRepair && !options?.revisionInstructions
+        ? await this.findPhotosForBuild(generationId, project, designSpec)
+        : [];
 
     const task = await this.deps.repository.createTask({
       generationId,
@@ -381,6 +396,7 @@ export class GenerationWorkflowRunner {
         designSpec,
         repairInstructions: options?.repairInstructions,
         revisionInstructions: options?.revisionInstructions,
+        stockPhotos,
       },
       this.buildAgentDeps('builder', generationId, project.id)
     );
@@ -439,6 +455,41 @@ export class GenerationWorkflowRunner {
   }
 
   /** Writes the chosen preset's kit files (tokens, base css/js, stand-in art) before the first build. */
+  /**
+   * Real stock photos when the owner uploaded no images. Never fails the build: on any
+   * error the site falls back to the kit's generated art.
+   */
+  private async findPhotosForBuild(
+    generationId: string,
+    project: Project,
+    designSpec: DesignSpecification
+  ): Promise<StockPhoto[]> {
+    try {
+      const uploads = this.deps.storage ? await this.deps.storage.listObjects(`projects/${project.id}/`) : [];
+      if (uploads.some((key) => IMAGE_EXTENSION.test(key)) || hasUploadedImages(project.businessSpec)) return [];
+      const spec = project.businessSpec;
+      const queries = designSpec.photoQueries?.length
+        ? designSpec.photoQueries
+        : [spec.industry, ...(spec.productsOrServices ?? []).slice(0, 3).map((p) => p.name)].filter(
+            (q): q is string => Boolean(q)
+          );
+      const { provider, photos, errors } = await findStockPhotos(queries);
+      this.logger.info('Stock photos found', { generationId, provider, count: photos.length, errors });
+      const workspace = this.deps.sandboxManager?.has(generationId)
+        ? this.deps.sandboxManager.get(generationId)
+        : undefined;
+      // Credits record kept with the site (hotlinked photos keep their licence terms).
+      await workspace?.filesystem.writeFile('kit/photos.json', JSON.stringify(photos, null, 2));
+      return photos;
+    } catch (error) {
+      this.logger.warn('Stock photo lookup failed; using generated art', {
+        generationId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return [];
+    }
+  }
+
   private async seedDesignKit(generationId: string, designSpec: DesignSpecification): Promise<void> {
     const preset = designSpec.stylePresetId ? getPreset(designSpec.stylePresetId) : undefined;
     const manager = this.deps.sandboxManager;

@@ -8,6 +8,7 @@ import {
   type AakaarRepository,
 } from '@aakaar/database/worker';
 import { createApiApp } from './app.js';
+import { createDiscoveryApp } from './discovery.js';
 
 export interface WorkerEnv {
   AAKAAR_ENV?: string;
@@ -19,6 +20,9 @@ export interface WorkerEnv {
   EXECUTION_RUNNER_URL?: string;
   EXECUTION_RUNNER_TOKEN?: string;
   AAKAAR_MAX_GENERATIONS_PER_HOUR?: string;
+  /** Optional overrides for the discovery helpers (follow-up hints, speech-to-text). */
+  AAKAAR_DISCOVERY_MODEL?: string;
+  AAKAAR_TRANSCRIBE_MODEL?: string;
 }
 
 export interface WorkerEnvValidation {
@@ -173,9 +177,20 @@ export function createWorkerApp(
       signal: AbortSignal.timeout(timeoutMs),
     });
 
+  const storage = env.DATABASE_URL ? new PostgresObjectStorageAdapter(env.DATABASE_URL) : undefined;
+  workerApp.route(
+    '/',
+    createDiscoveryApp({
+      storage,
+      openRouterApiKey: env.OPENROUTER_API_KEY?.trim() || undefined,
+      followUpModel: env.AAKAAR_DISCOVERY_MODEL,
+      transcriptionModel: env.AAKAAR_TRANSCRIBE_MODEL,
+    })
+  );
+
   const apiApp = createApiApp({
     repository,
-    storage: env.DATABASE_URL ? new PostgresObjectStorageAdapter(env.DATABASE_URL) : undefined,
+    storage,
     isWorkflowAvailable: () => envStatus.workflowRunnerConfigured,
     workflowUnavailableReason: unavailableMessage,
     triggerWorkflow: async ({ generationId, projectId, goal, revision }) => {

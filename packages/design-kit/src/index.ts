@@ -11,6 +11,7 @@ export * from './sections.js';
 export * from './contrast.js';
 export * from './guide.js';
 export * from './site-files.js';
+export * from './photos.js';
 
 export const STYLE_PRESETS: readonly StylePreset[] = [
   ...SERIF_PRESETS,

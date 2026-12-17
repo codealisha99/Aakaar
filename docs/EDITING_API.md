@@ -26,6 +26,24 @@ Body: `{ "instructions": string (1..4000), "source"?: "prompt" | "guided" }`
 - Shares the hourly generation cap (429 `RATE_LIMITED`) and 503 `WORKFLOW_UNAVAILABLE` behaviour of `POST /generations`.
 - 202 → `{ "generationId", "projectId", "parentGenerationId", "status" }`
 
+### `POST /generations/:id/edits` (direct visual edits, no LLM)
+Body: `{ "files": Array<{ "path": string; "content": string }> (1..20), "summary"?: string (≤500) }`
+- Parent must exist (404) and be `completed` (409 `PARENT_NOT_READY`).
+- Each `path` must start with `workspace/`, contain no `..` or NUL, have a text extension
+  (`.html .htm .css .js .mjs .json .svg .txt .md`), be ≤ 512 KB as UTF-8, appear once, and already exist among the
+  parent's `workspace/*` artifacts. Otherwise 400 `VALIDATION_ERROR`.
+- Creates a version in the parent's project: `parentGenerationId = parent`, `revisionRequest = summary` (or `"Manual edits"`),
+  `status = completed`, `executionStatus = completed`, `validationStatus` copied from the parent (not re-validated),
+  `completedAt` set. The parent's `workspace/*` bytes are copied server-side, the edited files replace their copies,
+  the parent's design spec is copied (so later AI revisions of this version still work), and the project's current
+  version moves to the new one. No workflow run, no hourly cap.
+- Repository method: `createManualVersion` (InMemory, Postgres, and FileAakaarRepository via InMemory). It bypasses the
+  generation transition guard on purpose.
+- Storage: `ObjectStorageAdapter.copyPrefix(from, to, overrides)`. Postgres runs the copy and overrides in one Neon transaction.
+- Worker subrequests (Postgres): parent lookup, parent artifacts, parent design spec, one storage transaction, one
+  repository batch = 5, independent of file count.
+- 201 → `{ "generationId", "projectId", "parentGenerationId", "status": "completed" }`
+
 ### `GET /projects/:projectId/versions`
 200 →
 ```json
