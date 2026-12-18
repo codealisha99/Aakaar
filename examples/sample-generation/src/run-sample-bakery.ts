@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { MockLanguageModelV1 } from 'ai/test';
-import { FileAakaarRepository, FilesystemObjectStorageAdapter } from '@aakaar/database';
+import { FileAakaarRepository, FilesystemObjectStorageAdapter, loadRootEnv } from '@aakaar/database';
 import { DockerSandboxProvider, SandboxManager } from '@aakaar/sandbox';
 import {
   BusinessSpecification,
@@ -490,6 +490,7 @@ async function checkPreviewReachable(url?: string): Promise<boolean> {
 }
 
 async function main() {
+  loadRootEnv();
   const retainSandbox =
     process.argv.includes('--retain-sandbox') || process.env.AAKAAR_RETAIN_SANDBOX === 'true';
 

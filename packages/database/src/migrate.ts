@@ -2,8 +2,10 @@ import * as path from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import { ConfigurationError } from '@aakaar/shared';
 import { runMigrations } from './migrator.js';
+import { loadRootEnv } from './workspace-root.js';
 
 async function main() {
+  loadRootEnv();
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new ConfigurationError('DATABASE_URL must be set to run database migrations.');

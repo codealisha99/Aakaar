@@ -40,6 +40,15 @@ function resolveChromiumExecutablePath(): string | undefined {
   return systemCandidates.find((p) => existsSync(p));
 }
 
+async function launchHeadlessChromium(): Promise<Browser> {
+  const executablePath = resolveChromiumExecutablePath();
+  return chromium.launch({
+    headless: true,
+    args: ['--disable-gpu', '--no-sandbox'],
+    ...(executablePath ? { executablePath } : {}),
+  });
+}
+
 export class PlaywrightBrowserController implements BrowserController {
   private browser: Browser | null = null;
   private page: Page | null = null;
@@ -50,11 +59,7 @@ export class PlaywrightBrowserController implements BrowserController {
 
   private async ensurePage(): Promise<Page> {
     if (!this.browser) {
-      const executablePath = resolveChromiumExecutablePath();
-      this.browser = await chromium.launch({
-        headless: true,
-        ...(executablePath ? { executablePath } : {}),
-      });
+      this.browser = await launchHeadlessChromium();
     }
     if (!this.page) {
       const context = await this.browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -210,11 +215,7 @@ export class PlaywrightBrowserController implements BrowserController {
     url: string,
     options?: { routes?: string[]; screenshotDir?: string }
   ): Promise<QAReport> {
-    const executablePath = resolveChromiumExecutablePath();
-    const isolatedBrowser = await chromium.launch({
-      headless: true,
-      ...(executablePath ? { executablePath } : {}),
-    });
+    const isolatedBrowser = await launchHeadlessChromium();
 
     const qaExecutionId = `qa_exec_${randomUUID().slice(0, 8)}`;
     const browserContextId = `ctx_${randomUUID().slice(0, 8)}`;

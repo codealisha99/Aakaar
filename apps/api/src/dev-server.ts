@@ -12,6 +12,7 @@ import {
   FileAakaarRepository,
   FilesystemObjectStorageAdapter,
   InMemoryAuthStore,
+  loadRootEnv,
   PostgresAakaarRepository,
   PostgresAuthStore,
 } from '@aakaar/database';
@@ -23,6 +24,8 @@ import { Hono } from 'hono';
 import { createApiApp } from './app.js';
 import { createDiscoveryApp } from './discovery.js';
 import { createSimulationModelsForSpec } from './simulation-models.js';
+
+loadRootEnv();
 
 const port = Number.parseInt(process.env.PORT ?? '8787', 10);
 const logger = new ConsoleLogger('AakaarAPI');
